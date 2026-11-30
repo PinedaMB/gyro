@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    AlignLeft,
     Check,
     LocateFixed,
     Music,
@@ -18,6 +19,7 @@
     computeFeatheredSweepGradient,
     computeLetterFrame,
     getWordPhase,
+    groupKaraokeWords,
     hasJoiningScript,
     letterInlineStyle,
   } from "../../lib/karaokeAnim";
@@ -45,6 +47,7 @@
   let selecting = $state(false);
   let selectedIndices = $state<number[]>([]);
   let cardModalOpen = $state(false);
+  let readingMarkerIdx = $state<number | null>(null);
 
   let plainParsed = $derived(
     player.lyrics.type === "Plain"
@@ -143,6 +146,7 @@
       selecting = false;
       selectedIndices = [];
       cardModalOpen = false;
+      readingMarkerIdx = null;
     }
   });
 
@@ -357,7 +361,7 @@
         data-lyrics-align={player.lyricsAlign}
         role="region"
         aria-label={t("lyrics.title")}
-        class="lyrics-fade flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-8 pb-32 px-1 pr-3 flex flex-col gap-2.5"
+        class="lyrics-fade lyrics-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-8 pb-32 flex flex-col gap-2.5"
         onwheel={markUserScroll}
         ontouchmove={markUserScroll}
       >
@@ -405,30 +409,24 @@
                 {/if}
               </span>
             {/if}
-            <span class="flex-1">
+            <span class="flex-1 min-w-0 break-words">
               {#if active && line.words && line.words.length > 0}
-                {#each line.words as word}
-                  {@const phase = getWordPhase(word, liveKaraokePos)}
-                  {#if phase === "settled"}
-                    <span class="karaoke-word-sung">{word.text}</span>
-                  {:else if phase === "pending"}
-                    <span class="karaoke-word-pending">{word.text}</span>
-                  {:else if hasJoiningScript(word.text)}
-                    <span
-                      class="karaoke-word-active"
-                      style="background-image: {computeFeatheredSweepGradient(word, liveKaraokePos)};"
-                    >{word.text}</span>
-                  {:else}
-                    {@const chars = Array.from(word.text)}
-                    <span class="karaoke-word-group">{#each chars as ch, cIdx}{#if ch === " "}{" "}{:else}<span
+                {#each groupKaraokeWords(line.words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="karaoke-word-sung">{seg.text}</span>{:else if phase === "pending"}<span class="karaoke-word-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
+                            class="karaoke-word-active"
+                            style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
+                          >{seg.text}</span>{:else}{#each Array.from(seg.text) as ch, offset}<span
                             class="karaoke-letter"
                             style={letterInlineStyle(
-                              computeLetterFrame(word, cIdx, chars.length, liveKaraokePos, reducedMotion),
+                              computeLetterFrame(
+                                seg.word,
+                                seg.charStart + offset,
+                                seg.wordCharCount,
+                                liveKaraokePos,
+                                reducedMotion,
+                              ),
                               false,
                             )}
-                          >{ch}</span>{/if}{/each}</span>
-                  {/if}
-                {/each}
+                          >{ch}</span>{/each}{/if}{/each}</span>{/if}{/each}
               {:else}
                 {line.text}
               {/if}
@@ -468,19 +466,24 @@
         data-lyrics-align={player.lyricsAlign}
         role="region"
         aria-label={t("lyrics.title")}
-        class="lyrics-fade flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-4 pb-24 px-1.5 space-y-4"
+        class="lyrics-fade lyrics-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-6 pb-32 space-y-6"
       >
         {#if !selecting}
-          <p class="text-[12px] font-medium text-[var(--text-muted)]/70 px-1.5 pb-1 select-none">
-            {t("lyrics.unsynced_notice")}
-          </p>
+          <div class="sb-static-align-wrap flex">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--surface)]/75 border border-[var(--border)] text-[var(--text-muted)] select-none">
+              <AlignLeft size={11} class="text-[var(--accent-bright)] opacity-85" />
+              {t("lyrics.unsynced_notice")}
+            </span>
+          </div>
         {/if}
         {#each plainParsed.stanzas as stanza, sIdx (sIdx)}
-          <div class="flex flex-col gap-1.5">
+          <div class="flex flex-col gap-2">
             {#each stanza as item, lIdx (`${sIdx}:${lIdx}`)}
               {#if item.isHeader}
-                <div class="text-[10.5px] font-extrabold uppercase tracking-[0.11em] text-[var(--accent-bright)]/80 pt-1 pb-0.5 px-1.5 select-none">
-                  {item.text}
+                <div class="sb-static-align-wrap flex pt-1 pb-0.5 select-none">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-[0.1em] bg-[var(--accent-soft)]/80 text-[var(--accent-bright)] border border-[var(--accent-border)]/40">
+                    {item.text}
+                  </span>
                 </div>
               {:else if selecting && item.selectableIdx != null}
                 {@const sIndex = item.selectableIdx}
@@ -503,16 +506,38 @@
                       <Check size={10} strokeWidth={3} />
                     {/if}
                   </span>
-                  <span class="flex-1">{item.text}</span>
+                  <span class="flex-1 min-w-0 break-words">{item.text}</span>
                 </button>
               {:else}
-                <p dir="auto" class="sb-static-line px-1.5">
+                {@const sIndex = item.selectableIdx}
+                {@const marked = sIndex != null && readingMarkerIdx === sIndex}
+                {@const dimmed = readingMarkerIdx != null && !marked}
+                <button
+                  type="button"
+                  dir="auto"
+                  class="sb-static-line sb-static-interactive text-left w-full rounded-xl {marked
+                    ? 'sb-static-marked'
+                    : ''}"
+                  style={dimmed ? "opacity: 0.48;" : undefined}
+                  onclick={() => {
+                    if (sIndex == null) return;
+                    readingMarkerIdx = readingMarkerIdx === sIndex ? null : sIndex;
+                  }}
+                >
                   {item.text}
-                </p>
+                </button>
               {/if}
             {/each}
           </div>
         {/each}
+
+        <div class="sb-static-align-wrap flex pt-2 pb-4 opacity-30 select-none" aria-hidden="true">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-1 h-1 rounded-full bg-[var(--text-muted)]"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)]"></span>
+            <span class="w-1 h-1 rounded-full bg-[var(--text-muted)]"></span>
+          </span>
+        </div>
       </div>
 
       {#if selecting}
@@ -621,14 +646,21 @@
     display: none;
   }
 
+  .lyrics-scroll-pad {
+    padding-inline: max(14px, 3.5%);
+  }
+
   .sb-lyric-line {
+    width: 100%;
+    max-width: 100%;
     font-family: var(--lyrics-font);
     font-size: 17px;
     font-weight: 700;
     line-height: 1.44;
     letter-spacing: -0.015em;
+    overflow-wrap: break-word;
     color: var(--text);
-    padding: 5px 10px;
+    padding: 6px 10px;
     border: 1px solid transparent;
     -webkit-tap-highlight-color: transparent;
     outline: none;
@@ -690,6 +722,10 @@
 
   .karaoke-word-active {
     display: inline;
+    padding-block: 0.12em;
+    margin-block: -0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -698,6 +734,11 @@
 
   .karaoke-word-group {
     display: inline;
+  }
+
+  .karaoke-word-nowrap {
+    display: inline-block;
+    white-space: nowrap;
   }
 
   .karaoke-letter {
@@ -713,14 +754,54 @@
     color: var(--text);
   }
 
+  [data-lyrics-align="center"] .sb-static-align-wrap {
+    justify-content: center;
+  }
+
+  [data-lyrics-align="right"] .sb-static-align-wrap {
+    justify-content: flex-end;
+  }
+
   .sb-static-line {
     font-family: var(--lyrics-font);
-    font-size: 16.5px;
-    font-weight: 600;
-    line-height: 1.5;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.48;
     letter-spacing: -0.015em;
-    color: color-mix(in srgb, var(--text) 85%, transparent);
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+    color: color-mix(in srgb, var(--text) 88%, transparent);
     margin: 0;
+  }
+
+  .sb-static-interactive {
+    padding: 4px 10px;
+    border: 1px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+    transition:
+      opacity 220ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .sb-static-interactive:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sb-static-interactive:hover {
+      background: color-mix(in srgb, var(--surface-hover) 50%, transparent);
+      color: var(--text);
+    }
+  }
+
+  .sb-static-marked {
+    background: color-mix(in srgb, var(--accent-soft) 75%, transparent);
+    border-color: color-mix(in srgb, var(--accent-border) 50%, transparent);
+    color: var(--text);
   }
 
   @media (prefers-reduced-motion: reduce) {

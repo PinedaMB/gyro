@@ -26,7 +26,19 @@ export function parsePlainStanzas(text: string): ParsedPlainLyrics {
     )
     .filter((lines) => lines.length > 0);
 
-  const stanzas: PlainStanzaLine[][] = rawBlocks.map((block) =>
+  // Many static sources (e.g. YouTube Music) omit blank lines completely, producing a
+  // single 30-60 line wall of text. Chunk into 4-line quatrains for comfortable reading
+  // when there are no blank-line breaks or explicit [Section] headers.
+  const normalizedBlocks: string[][] =
+    rawBlocks.length === 1 &&
+    rawBlocks[0].length >= 8 &&
+    !rawBlocks[0].some((l) => SECTION_HEADER_RE.test(l))
+      ? Array.from({ length: Math.ceil(rawBlocks[0].length / 4) }, (_, idx) =>
+          rawBlocks[0].slice(idx * 4, idx * 4 + 4),
+        )
+      : rawBlocks;
+
+  const stanzas: PlainStanzaLine[][] = normalizedBlocks.map((block) =>
     block.map((line) => {
       if (SECTION_HEADER_RE.test(line)) {
         return { text: line.slice(1, -1).trim(), isHeader: true, selectableIdx: null };

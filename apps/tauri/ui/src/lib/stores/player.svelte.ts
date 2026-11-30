@@ -843,7 +843,7 @@ class PlayerStore {
           Math.abs((opt.data.lines[0]?.time_secs ?? -999) - first.time_secs) < 0.25,
       );
       if (byFirst) return byFirst.id;
-      return list.find((opt) => opt.data.type === "Synced")?.id ?? list[0]?.id ?? null;
+      return list.find((opt) => opt.data.type === "Synced")?.id ?? null;
     }
     if (cur.type === "Plain") {
       const curTrim = cur.text.trim();
@@ -851,7 +851,7 @@ class PlayerStore {
         (opt) => opt.data.type === "Plain" && opt.data.text.trim() === curTrim,
       );
       if (exact) return exact.id;
-      return list.find((opt) => opt.data.type === "Plain")?.id ?? list[0]?.id ?? null;
+      return list.find((opt) => opt.data.type === "Plain")?.id ?? null;
     }
     return null;
   }

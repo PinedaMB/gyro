@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    AlignLeft,
     Heart,
     LocateFixed,
     Music,
@@ -20,6 +21,7 @@
     computeFeatheredSweepGradient,
     computeLetterFrame,
     getWordPhase,
+    groupKaraokeWords,
     hasJoiningScript,
     letterInlineStyle,
   } from "../lib/karaokeAnim";
@@ -41,6 +43,7 @@
   let lastTrackId = $state<string | null>(null);
   let liveKaraokePos = $state(0);
   let cancelScrollAnim: (() => void) | null = null;
+  let readingMarkerIdx = $state<number | null>(null);
 
   let isFav = $derived(player.currentTrack ? player.isFavorite(player.currentTrack.id) : false);
   let progressPct = $derived(
@@ -54,6 +57,7 @@
     if (tid !== lastTrackId) {
       lastTrackId = tid;
       autoScrollPaused = false;
+      readingMarkerIdx = null;
     }
   });
 
@@ -404,7 +408,7 @@
             data-lyrics-align={player.lyricsAlign}
             role="region"
             aria-label={t("lyrics.title")}
-            class="party-lyrics-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-10 pb-24 lg:pt-16 lg:pb-36 px-1 pr-4 lg:pr-10 flex flex-col gap-5 lg:gap-6"
+            class="party-lyrics-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-10 pb-24 lg:pt-16 lg:pb-36 flex flex-col gap-5 lg:gap-6"
             onwheel={markUserScroll}
             ontouchmove={markUserScroll}
           >
@@ -431,28 +435,22 @@
                 }}
               >
                 {#if active && line.words && line.words.length > 0}
-                  {#each line.words as word}
-                    {@const phase = getWordPhase(word, liveKaraokePos)}
-                    {#if phase === "settled"}
-                      <span class="party-karaoke-sung">{word.text}</span>
-                    {:else if phase === "pending"}
-                      <span class="party-karaoke-pending">{word.text}</span>
-                    {:else if hasJoiningScript(word.text)}
-                      <span
-                        class="party-karaoke-active"
-                        style="background-image: {computeFeatheredSweepGradient(word, liveKaraokePos)};"
-                      >{word.text}</span>
-                    {:else}
-                      {@const chars = Array.from(word.text)}
-                      <span class="party-karaoke-group">{#each chars as ch, cIdx}{#if ch === " "}{" "}{:else}<span
+                  {#each groupKaraokeWords(line.words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "party-karaoke-nowrap" : "party-karaoke-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="party-karaoke-sung">{seg.text}</span>{:else if phase === "pending"}<span class="party-karaoke-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
+                              class="party-karaoke-active"
+                              style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
+                            >{seg.text}</span>{:else}{#each Array.from(seg.text) as ch, offset}<span
                               class="party-karaoke-letter"
                               style={letterInlineStyle(
-                                computeLetterFrame(word, cIdx, chars.length, liveKaraokePos, reducedMotion),
+                                computeLetterFrame(
+                                  seg.word,
+                                  seg.charStart + offset,
+                                  seg.wordCharCount,
+                                  liveKaraokePos,
+                                  reducedMotion,
+                                ),
                                 true,
                               )}
-                            >{ch}</span>{/if}{/each}</span>
-                    {/if}
-                  {/each}
+                            >{ch}</span>{/each}{/if}{/each}</span>{/if}{/each}
                 {:else}
                   {line.text}
                 {/if}
@@ -488,26 +486,53 @@
           data-lyrics-align={player.lyricsAlign}
           role="region"
           aria-label={t("lyrics.title")}
-          class="party-lyrics-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-6 pb-24 lg:pt-10 lg:pb-32 px-1 pr-3 lg:pr-8 space-y-5 lg:space-y-6"
+          class="party-lyrics-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-7 pb-28 lg:pt-12 lg:pb-36 space-y-7 lg:space-y-9"
         >
-          <p class="text-[13px] font-medium text-[var(--text-muted)]/70 pb-1 select-none">
-            {t("lyrics.unsynced_notice")}
-          </p>
+          <div class="party-static-align-wrap flex">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)]/75 border border-[var(--border)] text-[var(--text-muted)] select-none">
+              <AlignLeft size={12} class="text-[var(--accent-bright)] opacity-85" />
+              {t("lyrics.unsynced_notice")}
+            </span>
+          </div>
           {#each plainStanzas as stanza, sIdx (sIdx)}
-            <div class="flex flex-col gap-2">
+            <div class="flex flex-col gap-2.5 lg:gap-3">
               {#each stanza as item, lIdx (`${sIdx}:${lIdx}`)}
                 {#if item.isHeader}
-                  <div class="text-[11.5px] lg:text-[12.5px] font-extrabold uppercase tracking-[0.12em] text-[var(--accent-bright)]/85 pt-1 pb-0.5 select-none">
-                    {item.text}
+                  <div class="party-static-align-wrap flex pt-1 pb-0.5 select-none">
+                    <span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] lg:text-[12px] font-extrabold uppercase tracking-[0.11em] bg-[var(--accent-soft)]/80 text-[var(--accent-bright)] border border-[var(--accent-border)]/40">
+                      {item.text}
+                    </span>
                   </div>
                 {:else}
-                  <p dir="auto" class="party-static-line">
+                  {@const sIndex = item.selectableIdx}
+                  {@const marked = sIndex != null && readingMarkerIdx === sIndex}
+                  {@const dimmed = readingMarkerIdx != null && !marked}
+                  <button
+                    type="button"
+                    dir="auto"
+                    class="party-static-line party-static-interactive text-left w-full rounded-2xl {marked
+                      ? 'party-static-marked'
+                      : ''}"
+                    style={dimmed ? "opacity: 0.46;" : undefined}
+                    onclick={() => {
+                      if (sIndex == null) return;
+                      readingMarkerIdx = readingMarkerIdx === sIndex ? null : sIndex;
+                    }}
+                  >
                     {item.text}
-                  </p>
+                  </button>
                 {/if}
               {/each}
             </div>
           {/each}
+
+          <div class="party-static-align-wrap flex pt-2 pb-4 opacity-30 select-none" aria-hidden="true">
+            <span class="inline-flex items-center gap-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)]"></span>
+              <span class="w-2 h-2 rounded-full bg-[var(--accent-bright)]"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--text-muted)]"></span>
+            </span>
+          </div>
         </div>
       {:else}
         <div class="flex-1 flex flex-col items-center justify-center text-center gap-3 text-[var(--text-muted)]">
@@ -626,15 +651,22 @@
     display: none;
   }
 
+  .party-scroll-pad {
+    padding-inline: max(16px, 4%);
+  }
+
   .party-line {
     position: relative;
+    width: 100%;
+    max-width: 100%;
     font-family: var(--lyrics-font);
     font-size: clamp(20px, 5.2vw, 34px);
     font-weight: 700;
     line-height: 1.38;
     letter-spacing: -0.02em;
+    overflow-wrap: break-word;
     color: var(--text);
-    padding: 5px 10px;
+    padding: 6px 10px;
     transition:
       opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -695,6 +727,10 @@
 
   .party-karaoke-active {
     display: inline;
+    padding-block: 0.12em;
+    margin-block: -0.12em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -705,6 +741,11 @@
     display: inline;
   }
 
+  .party-karaoke-nowrap {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
   .party-karaoke-letter {
     display: inline-block;
     color: var(--text);
@@ -712,14 +753,54 @@
     will-change: transform, opacity;
   }
 
+  [data-lyrics-align="center"] .party-static-align-wrap {
+    justify-content: center;
+  }
+
+  [data-lyrics-align="right"] .party-static-align-wrap {
+    justify-content: flex-end;
+  }
+
   .party-static-line {
     font-family: var(--lyrics-font);
     font-size: clamp(19px, 4.4vw, 25px);
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.48;
     letter-spacing: -0.02em;
-    color: color-mix(in srgb, var(--text) 85%, transparent);
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+    color: color-mix(in srgb, var(--text) 88%, transparent);
     margin: 0;
+  }
+
+  .party-static-interactive {
+    padding: 5px 10px;
+    border: 1px solid transparent;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+    transition:
+      opacity 220ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .party-static-interactive:focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .party-static-interactive:hover {
+      background: color-mix(in srgb, var(--surface-hover) 50%, transparent);
+      color: var(--text);
+    }
+  }
+
+  .party-static-marked {
+    background: color-mix(in srgb, var(--accent-soft) 75%, transparent);
+    border-color: color-mix(in srgb, var(--accent-border) 50%, transparent);
+    color: var(--text);
   }
 
   [data-lyrics-size="sm"] .party-static-line {

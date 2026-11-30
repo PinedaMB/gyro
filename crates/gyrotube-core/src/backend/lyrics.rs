@@ -236,9 +236,19 @@ impl Backend {
             #[derive(serde::Deserialize)]
             #[serde(rename_all = "camelCase")]
             struct LrcResp {
+                #[serde(default)]
+                track_name: Option<String>,
+                #[serde(default)]
+                artist_name: Option<String>,
+                #[serde(default)]
+                duration: Option<f64>,
                 synced_lyrics: Option<String>,
                 plain_lyrics: Option<String>,
             }
+            let mut synced_out: Option<String> = None;
+            let mut plain_out: Option<String> = None;
+
+            // 1. Exact LRCLIB match
             let mut params = vec![
                 ("artist_name", artist_q.clone()),
                 ("track_name", track.title.clone()),
@@ -259,9 +269,76 @@ impl Backend {
                 && resp.status().is_success()
                 && let Ok(body) = resp.json::<LrcResp>().await
             {
-                return Some((body.synced_lyrics, body.plain_lyrics));
+                synced_out = body.synced_lyrics.filter(|s| !s.trim().is_empty());
+                plain_out = body.plain_lyrics.filter(|s| !s.trim().is_empty());
             }
-            None
+
+            // 2. Fallback to validated LRCLIB search (same matching rules as fetch_synced_lyrics)
+            if synced_out.is_none() {
+                let search_query = format!("{artist_q} {clean_title}");
+                if let Ok(resp) = self
+                    .http
+                    .get("https://lrclib.net/api/search")
+                    .query(&[("q", search_query.trim())])
+                    .header(reqwest::header::USER_AGENT, "GyroTube/1.0")
+                    .send()
+                    .await
+                    && resp.status().is_success()
+                    && let Ok(list) = resp.json::<Vec<LrcResp>>().await
+                {
+                    let expected_title = normalize_lyrics_match(&clean_title);
+                    let expected_artist = normalize_lyrics_match(&artist_q);
+                    let mut best_synced: Option<(f64, String)> = None;
+
+                    for item in list {
+                        let item_title =
+                            normalize_lyrics_match(item.track_name.as_deref().unwrap_or(""));
+                        let item_artist =
+                            normalize_lyrics_match(item.artist_name.as_deref().unwrap_or(""));
+                        let title_ok = expected_title.is_empty()
+                            || item_title == expected_title
+                            || item_title.contains(&expected_title)
+                            || expected_title.contains(&item_title);
+                        let artist_ok = expected_artist.is_empty()
+                            || item_artist.contains(&expected_artist)
+                            || expected_artist.contains(&item_artist);
+                        if !title_ok || !artist_ok {
+                            continue;
+                        }
+                        let dur_diff = match (track.duration_secs, item.duration) {
+                            (Some(exp), Some(got)) if exp > 0 && got > 0.0 => {
+                                (exp as f64 - got).abs()
+                            }
+                            _ => 0.0,
+                        };
+                        if dur_diff > 8.0 {
+                            continue;
+                        }
+                        if let Some(synced) = item.synced_lyrics.filter(|s| !s.trim().is_empty())
+                            && best_synced
+                                .as_ref()
+                                .is_none_or(|(best_diff, _)| dur_diff < *best_diff)
+                        {
+                            best_synced = Some((dur_diff, synced));
+                        }
+                        if plain_out.is_none()
+                            && let Some(plain) = item.plain_lyrics.filter(|s| !s.trim().is_empty())
+                        {
+                            plain_out = Some(plain);
+                        }
+                    }
+
+                    if let Some((_, synced)) = best_synced {
+                        synced_out = Some(synced);
+                    }
+                }
+            }
+
+            if synced_out.is_some() || plain_out.is_some() {
+                Some((synced_out, plain_out))
+            } else {
+                None
+            }
         };
 
         let (word_res, ytm_res, lrc_res) = tokio::join!(word_fut, ytm_fut, lrclib_fut);

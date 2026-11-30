@@ -23,9 +23,73 @@ const BASE_FLOAT_SECS = 0.46;
 // Joining scripts (Arabic, Syriac, Thaana, N'Ko, Mandaic) must keep whole-word sweeps
 // so cursive glyph shaping isn't broken by per-character spans.
 const JOINING_SCRIPT_RE = /[\u0600-\u06FF\u0700-\u077F\u0780-\u07BF\u07C0-\u07FF\u0840-\u08FF]/;
+// CJK scripts allow line breaks between characters without spaces.
+const CJK_SCRIPT_RE = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+const MAX_NOWRAP_CLUSTER_CHARS = 24;
 
 export function hasJoiningScript(text: string): boolean {
   return JOINING_SCRIPT_RE.test(text);
+}
+
+export interface KaraokeWordSegment {
+  word: LyricWord;
+  text: string;
+  /** Starting character index within `Array.from(word.text)` */
+  charStart: number;
+  /** Total character count of `Array.from(word.text)` */
+  wordCharCount: number;
+}
+
+export type KaraokeCluster =
+  | { kind: "space"; text: string }
+  | { kind: "word"; segments: KaraokeWordSegment[]; nowrap: boolean };
+
+/**
+ * Groups consecutive non-whitespace `LyricWord` segments (including syllable-level splits)
+ * into atomic word clusters separated by whitespace runs. Prevents per-letter `inline-block`
+ * spans from breaking mid-word across lines while still allowing CJK and very long tokens to wrap.
+ */
+export function groupKaraokeWords(words: LyricWord[]): KaraokeCluster[] {
+  const out: KaraokeCluster[] = [];
+  let segments: KaraokeWordSegment[] = [];
+  let charLen = 0;
+  let hasCjk = false;
+
+  const flush = () => {
+    if (segments.length === 0) return;
+    out.push({
+      kind: "word",
+      segments,
+      nowrap: !hasCjk && charLen <= MAX_NOWRAP_CLUSTER_CHARS,
+    });
+    segments = [];
+    charLen = 0;
+    hasCjk = false;
+  };
+
+  for (const word of words) {
+    const chars = Array.from(word.text);
+    const wordCharCount = chars.length;
+    let i = 0;
+    while (i < wordCharCount) {
+      if (/\s/.test(chars[i])) {
+        flush();
+        const start = i;
+        while (i < wordCharCount && /\s/.test(chars[i])) i += 1;
+        out.push({ kind: "space", text: chars.slice(start, i).join("") });
+      } else {
+        const start = i;
+        while (i < wordCharCount && !/\s/.test(chars[i])) i += 1;
+        const text = chars.slice(start, i).join("");
+        if (CJK_SCRIPT_RE.test(text)) hasCjk = true;
+        segments.push({ word, text, charStart: start, wordCharCount });
+        charLen += i - start;
+      }
+    }
+  }
+
+  flush();
+  return out;
 }
 
 function clamp01(v: number): number {

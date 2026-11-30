@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Play } from "lucide-svelte";
+  import { Play, SearchX } from "lucide-svelte";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import { formatSubscribers, type SearchResults } from "../../lib/types";
@@ -27,6 +27,26 @@
   let hideDuplicateArtists = $derived(
     filter === "all" && Boolean(topArtist) && results.artists.length === 1,
   );
+  let totalCount = $derived(
+    results.tracks.length +
+      results.albums.length +
+      results.artists.length +
+      results.playlists.length,
+  );
+  let activeCount = $derived.by(() => {
+    if (filter === "songs") return results.tracks.length;
+    if (filter === "albums") return results.albums.length;
+    if (filter === "artists") return results.artists.length;
+    if (filter === "playlists") return results.playlists.length;
+    return totalCount;
+  });
+  let activeCategoryLabel = $derived.by(() => {
+    if (filter === "songs") return t("explore.songs");
+    if (filter === "albums") return t("explore.albums");
+    if (filter === "artists") return t("explore.artists");
+    if (filter === "playlists") return t("explore.playlists");
+    return t("explore.all");
+  });
 </script>
 
 <div bind:this={filterBarEl} class="flex flex-wrap gap-2 mb-5">
@@ -57,6 +77,53 @@
     </button>
   {/each}
 </div>
+
+{#if activeCount === 0}
+  <div
+    role="status"
+    class="min-h-[46vh] flex flex-col items-center justify-center text-center gap-3.5 py-12 px-6"
+  >
+    <span
+      class="w-14 h-14 rounded-2xl bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] inline-flex items-center justify-center"
+      aria-hidden="true"
+    >
+      <SearchX size={24} />
+    </span>
+    <div class="space-y-1.5 max-w-sm">
+      <h2 class="m-0 text-[18px] font-extrabold tracking-tight text-[var(--text)]">
+        {totalCount === 0
+          ? t("explore.no_results_title")
+          : t("explore.no_results_tab_title", { category: activeCategoryLabel })}
+      </h2>
+      <p class="m-0 text-[13.5px] text-[var(--text-muted)] leading-relaxed break-words">
+        {#if totalCount === 0}
+          {player.searchQuery.trim()
+            ? t("explore.no_results_desc", { query: player.searchQuery.trim() })
+            : t("explore.no_results_desc_generic")}
+        {:else}
+          {t("explore.no_results_tab_desc")}
+        {/if}
+      </p>
+    </div>
+    {#if totalCount === 0}
+      <button
+        type="button"
+        class="pill-btn mt-1 !px-4 !py-2 !text-[13px]"
+        onclick={() => player.clearSearch()}
+      >
+        {t("header.clear_search")}
+      </button>
+    {:else}
+      <button
+        type="button"
+        class="pill-btn primary mt-1 !px-4 !py-2 !text-[13px]"
+        onclick={() => (filter = "all")}
+      >
+        {t("explore.all")}
+      </button>
+    {/if}
+  </div>
+{/if}
 
 {#if filter === "all" && (topArtist || topFourSongs.length > 0)}
   <div class="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-5 mb-6">
