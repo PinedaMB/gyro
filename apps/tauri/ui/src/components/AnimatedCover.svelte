@@ -29,6 +29,7 @@
     playing?: boolean;
     eager?: boolean;
     showStaticFallback?: boolean;
+    maxRenderPx?: number;
     onReadyChange?: (ready: boolean) => void;
     class?: string;
   }
@@ -41,6 +42,7 @@
     playing = true,
     eager = true,
     showStaticFallback = true,
+    maxRenderPx,
     onReadyChange,
     class: className = "",
   }: Props = $props();
@@ -66,9 +68,31 @@
   let blitter: WebGLVideoBlitter | null = null;
   let blitterCanvas: HTMLCanvasElement | null = null;
   let lastDrawnVideoTime = -1;
+  let canvasCssSize = 280;
 
   let shouldAnimate = $derived(Boolean(videoUrl && !reducedMotion && !failed));
   let shouldPlay = $derived(shouldAnimate && playing && !docHidden);
+
+  // Cache canvas CSS dimensions via ResizeObserver so drawVideoFrame never triggers layout reads
+  $effect(() => {
+    const canvas = canvasEl;
+    if (!useCanvasRenderer || !canvas) return;
+    const syncSize = () => {
+      const next = Math.max(canvas.clientWidth || 0, canvas.clientHeight || 0);
+      if (next > 0) canvasCssSize = next;
+    };
+    syncSize();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const box = entry.contentRect;
+        const next = Math.max(box.width, box.height);
+        if (next > 0) canvasCssSize = next;
+      }
+    });
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  });
 
   function drawVideoFrame(force = false) {
     if (!useCanvasRenderer) return;
@@ -89,8 +113,9 @@
     }
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssSize = Math.max(canvas.clientWidth || 280, canvas.clientHeight || 280);
-    const maxDim = Math.min(Math.max(vw, vh), Math.max(320, Math.round(cssSize * dpr)));
+    const desired = Math.max(240, Math.round(canvasCssSize * dpr));
+    const cappedDesired = maxRenderPx ? Math.min(desired, maxRenderPx) : desired;
+    const maxDim = Math.min(Math.max(vw, vh), cappedDesired);
     const scale = Math.min(1, maxDim / Math.max(vw, vh));
     const targetW = Math.max(2, Math.round(vw * scale));
     const targetH = Math.max(2, Math.round(vh * scale));
@@ -270,16 +295,40 @@
     }
   }
 
-  // Drive WebGL canvas blitting on Linux WebKitGTK while video is actively playing
+  // Drive WebGL canvas blitting on Linux WebKitGTK while video is actively playing.
+  // Prefer requestVideoFrameCallback when available so we only wake up on real decoded frames (24-30fps).
   $effect(() => {
-    if (!useCanvasRenderer || !shouldPlay || !ready) return;
+    const el = videoEl;
+    if (!useCanvasRenderer || !shouldPlay || !ready || !el) return;
+    drawVideoFrame(true);
+
+    type VideoWithRvfc = HTMLVideoElement & {
+      requestVideoFrameCallback?: (cb: () => void) => number;
+      cancelVideoFrameCallback?: (id: number) => void;
+    };
+    const v = el as VideoWithRvfc;
+    if (typeof v.requestVideoFrameCallback === "function") {
+      let rvfcId = 0;
+      let stopped = false;
+      const onFrame = () => {
+        if (stopped) return;
+        loopVideoIfNearEnd();
+        drawVideoFrame(false);
+        rvfcId = v.requestVideoFrameCallback!(onFrame);
+      };
+      rvfcId = v.requestVideoFrameCallback(onFrame);
+      return () => {
+        stopped = true;
+        v.cancelVideoFrameCallback?.(rvfcId);
+      };
+    }
+
     let rafId = 0;
     const tick = () => {
       loopVideoIfNearEnd();
       drawVideoFrame(false);
       rafId = window.requestAnimationFrame(tick);
     };
-    drawVideoFrame(true);
     rafId = window.requestAnimationFrame(tick);
     return () => {
       window.cancelAnimationFrame(rafId);

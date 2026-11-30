@@ -65,17 +65,22 @@
   let pointerStartY = 0;
   let pointerOffsetY = $state(0);
   let rowEls = $state<Record<number, HTMLDivElement>>({});
+  let cachedRowMidYs: number[] = [];
 
   function findRowIndexAtY(clientY: number): number | null {
-    const count = tracks.length;
+    const count = cachedRowMidYs.length;
     if (count === 0) return null;
-    for (let idx = 0; idx < count; idx++) {
-      const el = rowEls[idx];
-      if (!el) continue;
-      const rect = el.getBoundingClientRect();
-      if (clientY < rect.top + rect.height / 2) return idx;
+    let lo = 0;
+    let hi = count - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (clientY < cachedRowMidYs[mid]) {
+        hi = mid;
+      } else {
+        lo = mid + 1;
+      }
     }
-    return count - 1;
+    return lo;
   }
 
   function startPointerDrag(e: PointerEvent, index: number) {
@@ -86,6 +91,17 @@
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     } catch {
       // ignore
+    }
+    const count = tracks.length;
+    cachedRowMidYs = new Array<number>(count);
+    let lastMid = 0;
+    for (let idx = 0; idx < count; idx++) {
+      const el = rowEls[idx];
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        lastMid = rect.top + rect.height / 2;
+      }
+      cachedRowMidYs[idx] = lastMid;
     }
     pointerDragFrom = index;
     pointerDragOver = index;
@@ -109,6 +125,7 @@
     pointerDragFrom = null;
     pointerDragOver = null;
     pointerOffsetY = 0;
+    cachedRowMidYs = [];
     if (commit && playlist && to != null && from !== to) {
       player.movePlaylistTrack(playlist.id, from, to);
     }

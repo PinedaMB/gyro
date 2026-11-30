@@ -120,7 +120,7 @@
     </button>
 
     <div
-      class="flex-1 min-w-0 flex items-center gap-2 h-10 px-3.5 rounded-full bg-[var(--surface)] border border-[var(--border)] focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)] transition-all"
+      class="flex-1 min-w-0 flex items-center gap-2 h-10 px-3.5 rounded-full bg-[var(--surface)] border border-[var(--border)] focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)] transition-[transform,background-color,border-color,color,box-shadow]"
     >
       <Search size={15} class="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
       <input
@@ -421,7 +421,7 @@
                 {@const c = genreColor(g)}
                 <button
                   type="button"
-                  class="h-11 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-all duration-150 active:scale-[0.98]"
+                  class="h-11 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-[transform,background-color,border-color,color,box-shadow] duration-150 active:scale-[0.98]"
                   style="box-shadow: var(--card-shadow);"
                   onclick={() => submit(g.name)}
                 >

@@ -110,7 +110,7 @@
           {@const c = genreColor(g)}
           <button
             type="button"
-            class="group h-12 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99]"
+            class="group h-12 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-[transform,background-color,border-color,color] duration-150 hover:-translate-y-0.5 active:scale-[0.99]"
             style="box-shadow: var(--card-shadow);"
             onclick={() => void player.runSearch(g.name)}
           >
@@ -130,7 +130,7 @@
           {@const c = genreColor(g)}
           <button
             type="button"
-            class="group h-12 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.99] snap-start"
+            class="group h-12 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-[transform,background-color,border-color,color] duration-150 hover:-translate-y-0.5 active:scale-[0.99] snap-start"
             style="box-shadow: var(--card-shadow);"
             onclick={() => void player.runSearch(g.name)}
           >

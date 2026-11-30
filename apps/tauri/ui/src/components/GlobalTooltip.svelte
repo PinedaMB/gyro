@@ -60,11 +60,7 @@
     const tip = (el.getAttribute("title") ?? el.getAttribute("data-tooltip") ?? "").trim();
     if (!tip) return;
 
-    // For non-interactive text elements (like truncated titles), only show tooltip if actually truncated
     const isInteractive = el.matches("button, a, input, [role='button'], [role='menuitem']");
-    if (!isInteractive && el.scrollWidth <= el.clientWidth + 1) {
-      return;
-    }
 
     hide();
     activeEl = el;
@@ -76,6 +72,11 @@
     const delay = immediate ? 80 : performance.now() - lastHideAt < 240 ? 70 : 320;
     showTimer = window.setTimeout(() => {
       if (activeEl !== el || !document.contains(el)) return;
+      // Defer truncation layout check until the pointer actually rests on the element
+      if (!isInteractive && el.scrollWidth <= el.clientWidth + 1) {
+        hide();
+        return;
+      }
       text = tip;
       visible = true;
       positionFor(el);

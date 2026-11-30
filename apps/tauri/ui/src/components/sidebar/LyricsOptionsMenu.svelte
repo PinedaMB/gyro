@@ -249,7 +249,7 @@
             <div class="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                class="h-7 px-2.5 rounded-full text-[11.5px] font-bold bg-[var(--bg)]/60 hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--accent-bright)] border border-[var(--border)] active:scale-95 transition-all"
+                class="h-7 px-2.5 rounded-full text-[11.5px] font-bold bg-[var(--bg)]/60 hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--accent-bright)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
                 title={targetLangLabel}
                 onclick={() => player.setTranslationLang(targetLang === "es" ? "en" : "es")}
               >{targetLang.toUpperCase()}</button>
@@ -321,22 +321,22 @@
           <div class="grid grid-cols-4 gap-1.5">
             <button
               type="button"
-              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] active:scale-95 transition-all"
+              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
               onclick={() => player.adjustLyricsOffset(-0.5)}
             >-0.5s</button>
             <button
               type="button"
-              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)] active:scale-95 transition-all"
+              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
               onclick={() => player.adjustLyricsOffset(-0.1)}
             >-0.1s</button>
             <button
               type="button"
-              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)] active:scale-95 transition-all"
+              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
               onclick={() => player.adjustLyricsOffset(0.1)}
             >+0.1s</button>
             <button
               type="button"
-              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] active:scale-95 transition-all"
+              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
               onclick={() => player.adjustLyricsOffset(0.5)}
             >+0.5s</button>
           </div>
@@ -733,7 +733,7 @@
     {#if compact}
       <button
         type="button"
-        class="relative w-7 h-7 rounded-full inline-flex items-center justify-center transition-all active:scale-95 border {open
+        class="relative w-7 h-7 rounded-full inline-flex items-center justify-center transition-[transform,background-color,border-color,color,opacity] active:scale-95 border {open
           ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]'
           : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border-[var(--border)]'}"
         title={t("lyrics.options")}

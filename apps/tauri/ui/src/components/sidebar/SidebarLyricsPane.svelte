@@ -84,6 +84,16 @@
   );
 
   let reducedMotion = $state(false);
+  let docHidden = $state(typeof document !== "undefined" ? document.hidden : false);
+
+  $effect(() => {
+    if (typeof document === "undefined") return;
+    const onVisibility = () => {
+      docHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  });
 
   $effect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -98,7 +108,7 @@
 
   $effect(() => {
     liveKaraokePos = player.positionSecs + player.currentLyricsOffset + RICHSYNC_LEAD_SECS;
-    if (!hasWordLyrics || !player.isPlaying) return;
+    if (!hasWordLyrics || !player.isPlaying || player.partyMode || docHidden) return;
     let rafId = 0;
     const tick = () => {
       liveKaraokePos =
@@ -256,7 +266,7 @@
 {#snippet selectionBar()}
   <div
     transition:scale={{ start: 0.94, duration: 150, easing: cubicOut }}
-    class="absolute bottom-3 inset-x-0 flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[var(--bg-elevated)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+    class="absolute bottom-3 inset-x-0 flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[var(--bg-elevated)]/96 border border-[var(--border-strong)] shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
   >
     <span class="text-[12px] font-bold numeric text-[var(--text-muted)] pl-1">
       {selectedIndices.length}/{MAX_SELECTED_LYRIC_LINES}
@@ -321,7 +331,7 @@
       {#if selecting}
         <button
           type="button"
-          class="w-7 h-7 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-white transition-all active:scale-95"
+          class="w-7 h-7 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-white transition-[transform,background-color,border-color,color,opacity] active:scale-95"
           title={t("lyrics.cancel")}
           aria-label={t("lyrics.cancel")}
           onclick={cancelSelecting}
@@ -402,7 +412,7 @@
           >
             {#if selecting && selectable}
               <span
-                class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-all duration-150 {picked
+                class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked
                   ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-100'
                   : 'border-white/20 scale-95'}"
               >
@@ -524,7 +534,7 @@
                   onclick={() => toggleLineSelection(sIndex)}
                 >
                   <span
-                    class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-all duration-150 {picked
+                    class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked
                       ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-100'
                       : 'border-white/20 scale-95'}"
                   >
@@ -624,7 +634,7 @@
 
         <button
           type="button"
-          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-white shadow-[0_6px_18px_rgba(16,185,129,0.38)] transition-all active:scale-95"
+          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-white shadow-[0_6px_18px_rgba(16,185,129,0.38)] transition-[transform,background-color,border-color,color,opacity] active:scale-95"
           title={player.isPlaying ? t("player.paused") : t("home.play")}
           aria-label={player.isPlaying ? t("player.paused") : t("home.play")}
           onclick={() => void player.togglePlay()}

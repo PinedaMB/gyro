@@ -34,7 +34,13 @@
         .catch(() => {});
       return;
     }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "_" || e.key === "0") {
+        e.preventDefault();
+      }
+      return;
+    }
+    if (e.altKey) return;
     const target = e.target as HTMLElement | null;
     const tag = target?.tagName;
     if (
@@ -111,6 +117,7 @@
     };
 
     let unlistenResize: (() => void) | undefined;
+    let resizeDebounceTimer: number | null = null;
     if (isDesktopTauri) {
       const win = getCurrentWindow();
       const syncWindowFrame = () => {
@@ -123,7 +130,11 @@
       syncWindowFrame();
       void win
         .onResized(() => {
-          syncWindowFrame();
+          if (resizeDebounceTimer !== null) window.clearTimeout(resizeDebounceTimer);
+          resizeDebounceTimer = window.setTimeout(() => {
+            resizeDebounceTimer = null;
+            syncWindowFrame();
+          }, 100);
         })
         .then((fn) => {
           unlistenResize = fn;
@@ -144,9 +155,6 @@
         void player.syncDownloadedPlaylists();
       }
     };
-    const handleWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.metaKey) e.preventDefault();
-    };
     const androidBridge = getAndroidBridge();
     if (androidBridge?.getSafeAreaInsets) {
       const [top, bottom] = androidBridge.getSafeAreaInsets().split(",");
@@ -156,12 +164,11 @@
     player.isOffline = !navigator.onLine;
     window.addEventListener("offline", handleOffline);
     window.addEventListener("online", handleOnline);
-    window.addEventListener("wheel", handleWheel, { passive: false });
     return () => {
+      if (resizeDebounceTimer !== null) window.clearTimeout(resizeDebounceTimer);
       unlistenResize?.();
       window.removeEventListener("offline", handleOffline);
       window.removeEventListener("online", handleOnline);
-      window.removeEventListener("wheel", handleWheel);
     };
   });
 
@@ -268,7 +275,7 @@
   });
 </script>
 
-<svelte:window oncontextmenu={(e) => contextMenu.openAppMenu(e)} onkeydown={handleGlobalKeydown} />
+<svelte:window oncontextmenu={(e) => contextMenu.handleGlobalContextMenu(e)} onkeydown={handleGlobalKeydown} />
 
 <div
   class="h-screen w-screen overflow-hidden flex flex-col bg-[var(--bg)] text-[var(--text)] {isDesktopTauri && !windowEdgeToEdge

@@ -1,5 +1,4 @@
 import type { Track } from "../types";
-import { device } from "./device.svelte";
 
 export interface TrackContextPayload {
   kind: "track";
@@ -61,7 +60,7 @@ class ContextMenuStore {
     this.open = true;
   }
 
-  public openAppMenu(e: MouseEvent): void {
+  public handleGlobalContextMenu(e: MouseEvent): void {
     const target = e.target as HTMLElement | null;
     // Allow native Copy/Paste context menu inside text inputs
     if (
@@ -73,14 +72,7 @@ class ContextMenuStore {
       return;
     }
     e.preventDefault();
-    // On touch/mobile devices, block the native WebView menu without opening
-    // an accidental general menu while scrolling or resting a finger.
-    if (device.isTouch || device.isMobile) {
-      return;
-    }
-    this.payload = { kind: "app" };
-    this.place(e.clientX, e.clientY, 224, 290);
-    this.open = true;
+    this.close();
   }
 
   public close(): void {

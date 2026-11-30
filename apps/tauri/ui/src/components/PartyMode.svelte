@@ -113,6 +113,16 @@
   );
 
   let reducedMotion = $state(false);
+  let docHidden = $state(typeof document !== "undefined" ? document.hidden : false);
+
+  $effect(() => {
+    if (typeof document === "undefined") return;
+    const onVisibility = () => {
+      docHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  });
 
   $effect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
@@ -127,7 +137,7 @@
 
   $effect(() => {
     liveKaraokePos = player.positionSecs + player.currentLyricsOffset + RICHSYNC_LEAD_SECS;
-    if (!hasWordLyrics || !player.isPlaying || !player.partyMode) return;
+    if (!hasWordLyrics || !player.isPlaying || !player.partyMode || docHidden) return;
     let rafId = 0;
     const tick = () => {
       liveKaraokePos =
@@ -164,7 +174,8 @@
         showStaticFallback={false}
         videoUrl={player.animatedCoverTallUrl}
         playing={player.isPlaying}
-        class="w-full h-full opacity-35 scale-105 blur-[2px]"
+        maxRenderPx={360}
+        class="w-full h-full opacity-35 scale-105"
       />
       <div
         class="absolute inset-0"
