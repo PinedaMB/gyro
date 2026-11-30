@@ -85,6 +85,13 @@
   let seekFeedback = $state<{ side: "left" | "right"; delta: number } | null>(null);
   let seekFeedbackTimer: number | null = null;
 
+  $effect(() => () => {
+    if (seekFeedbackTimer !== null) {
+      window.clearTimeout(seekFeedbackTimer);
+      seekFeedbackTimer = null;
+    }
+  });
+
   function triggerSeekFeedback(side: "left" | "right") {
     const step = side === "right" ? 10 : -10;
     const target = Math.max(
@@ -318,7 +325,7 @@
                 {#if artistNames.length === 1}
                   <ChevronRight
                     size={13}
-                    class="shrink-0 w-0 opacity-0 group-hover:w-3.5 group-hover:ml-0.5 group-hover:opacity-80 transition-all overflow-hidden"
+                    class="shrink-0 opacity-0 -translate-x-1 group-hover:opacity-80 group-hover:translate-x-0 transition-[transform,opacity] duration-150"
                   />
                 {/if}
               </button>{#if i < artistNames.length - 1}<span class="text-[13px] font-bold text-[var(--text-muted)]/40 select-none" aria-hidden="true">·</span>{/if}

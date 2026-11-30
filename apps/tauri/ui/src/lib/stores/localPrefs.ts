@@ -151,13 +151,12 @@ export function writeAnimatedCoversEnabled(enabled: boolean): void {
 }
 
 export function readPartyAnimatedBackdrop(): boolean {
-  if (typeof localStorage === "undefined") return true;
+  if (typeof localStorage === "undefined") return false;
   try {
     const raw = localStorage.getItem(KEYS.partyAnimatedBackdrop);
-    if (raw === "0" || raw === "false") return false;
-    return true;
+    return raw === "1" || raw === "true";
   } catch {
-    return true;
+    return false;
   }
 }
 

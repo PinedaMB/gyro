@@ -64,6 +64,10 @@
     const mo = new MutationObserver(() => updateEdges());
     mo.observe(scroller, { childList: true });
     return () => {
+      if (scrollRaf !== null) {
+        cancelAnimationFrame(scrollRaf);
+        scrollRaf = null;
+      }
       ro.disconnect();
       mo.disconnect();
     };

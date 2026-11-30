@@ -120,6 +120,9 @@ export class WebGLVideoBlitter {
     }
 
     if (this.gl && this.texture) {
+      if (this.gl.isContextLost()) {
+        return;
+      }
       try {
         const gl = this.gl;
         gl.bindTexture(gl.TEXTURE_2D, this.texture);

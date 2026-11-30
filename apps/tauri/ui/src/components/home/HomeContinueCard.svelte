@@ -10,9 +10,11 @@
   let spinLive = $derived(
     player.spinStatus.local_active || player.spinStatus.remote_role !== "idle",
   );
-  let progressPct = $derived(
-    player.durationSecs > 0
-      ? Math.max(0, Math.min(100, (player.positionSecs / player.durationSecs) * 100))
+  let isHomeVisible = $derived(player.activeView.kind === "home");
+  let displayPos = $derived(isHomeVisible ? player.positionSecs : 0);
+  let progressRatio = $derived(
+    isHomeVisible && player.durationSecs > 0
+      ? Math.max(0, Math.min(1, player.positionSecs / player.durationSecs))
       : 0,
   );
   let sourceLabel = $derived(
@@ -63,7 +65,7 @@
           </span>
           {#if player.durationSecs > 0}
             <span class="text-[11px] text-[var(--text-muted)] numeric">
-              {formatDuration(player.positionSecs)} / {formatDuration(player.durationSecs)}
+              {formatDuration(displayPos)} / {formatDuration(player.durationSecs)}
             </span>
           {/if}
         </div>
@@ -102,7 +104,7 @@
 
         <button
           type="button"
-          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-white shadow-[0_6px_18px_rgba(16,185,129,0.34)] transition-all active:scale-95"
+          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-white shadow-[0_6px_18px_rgba(16,185,129,0.34)] transition-[transform,background-color] active:scale-95"
           title={player.isPlaying ? t("player.paused") : t("home.continue_resume")}
           aria-label={player.isPlaying ? t("player.paused") : t("home.continue_resume")}
           onclick={() => void player.togglePlay()}
@@ -117,10 +119,10 @@
     </div>
 
     {#if player.durationSecs > 0}
-      <div class="h-[3px] w-full bg-[var(--control-track)]/70">
+      <div class="h-[3px] w-full bg-[var(--control-track)]/70 overflow-hidden">
         <div
-          class="h-full bg-[var(--accent-bright)] transition-[width] duration-300 ease-linear"
-          style="width: {progressPct}%;"
+          class="h-full w-full bg-[var(--accent-bright)] origin-left transition-transform duration-300 ease-linear"
+          style="transform: scaleX({progressRatio});"
         ></div>
       </div>
     {/if}

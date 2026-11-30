@@ -11,6 +11,7 @@
   let scrollerEl = $state<HTMLDivElement | null>(null);
   let canPrev = $state(false);
   let canNext = $state(false);
+  let scrollRaf: number | null = null;
 
   function genreColor(g: Genre): string {
     return colorForGenre(g.name);
@@ -21,6 +22,21 @@
     canPrev = scrollerEl.scrollLeft > 4;
     canNext = scrollerEl.scrollLeft + scrollerEl.clientWidth < scrollerEl.scrollWidth - 4;
   }
+
+  function handleScroll() {
+    if (scrollRaf !== null) return;
+    scrollRaf = requestAnimationFrame(() => {
+      scrollRaf = null;
+      syncScrollButtons();
+    });
+  }
+
+  $effect(() => () => {
+    if (scrollRaf !== null) {
+      cancelAnimationFrame(scrollRaf);
+      scrollRaf = null;
+    }
+  });
 
   function scrollByPage(dir: -1 | 1) {
     if (!scrollerEl) return;
@@ -122,7 +138,7 @@
     {:else}
       <div
         bind:this={scrollerEl}
-        onscroll={syncScrollButtons}
+        onscroll={handleScroll}
         style={scrollerMaskStyle}
         class="genre-scroller grid grid-flow-col grid-rows-4 auto-cols-[minmax(164px,196px)] sm:auto-cols-[minmax(180px,212px)] gap-2.5 overflow-x-auto py-1 scroll-smooth snap-x snap-proximity"
       >

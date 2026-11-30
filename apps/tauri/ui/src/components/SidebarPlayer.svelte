@@ -111,7 +111,7 @@
 
 <aside
   class="w-full md:w-[388px] lg:w-[360px] xl:w-[388px] shrink-0 h-full flex flex-col border-l max-md:border-l-0 border-[var(--border)] bg-[var(--bg-sidebar)] overflow-hidden relative select-none"
-  style="background-image: linear-gradient(180deg, rgba(var(--ambient-rgb), 0.22) 0%, rgba(var(--ambient-rgb), 0.08) 52%, transparent 100%);{swipeDownY > 0
+  style="contain: layout paint; background-image: linear-gradient(180deg, rgba(var(--ambient-rgb), 0.22) 0%, rgba(var(--ambient-rgb), 0.08) 52%, transparent 100%);{swipeDownY > 0
     ? ` transform: translateY(${swipeDownY}px); transition: none;`
     : ' transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);'}"
   ontouchstart={handleTouchStart}
@@ -120,7 +120,10 @@
   ontouchcancel={handleTouchEnd}
 >
   {#if showTallBackdrop}
-    <div class="pointer-events-none absolute inset-x-0 top-0 h-[72%] z-0 overflow-hidden">
+    <div
+      class="pointer-events-none absolute inset-x-0 top-0 h-[72%] z-0 overflow-hidden"
+      style="transform: translateZ(0);"
+    >
       <div
         class="w-full h-full"
         style="-webkit-mask-image: linear-gradient(180deg, #000 0%, #000 48%, rgba(0,0,0,0.72) 68%, rgba(0,0,0,0.24) 86%, transparent 100%);

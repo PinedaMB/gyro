@@ -39,7 +39,7 @@
               fallbackSrc={player.offlineCoverUrl(track.id)}
               alt={track.title}
             />
-            <span class="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-black/65 backdrop-blur-sm text-white border border-white/15">
+            <span class="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-black/75 text-white border border-white/15">
               <Repeat size={10} class="text-[var(--accent-bright)]" />
               {t("home.on_repeat_plays", { count: entry.plays })}
             </span>

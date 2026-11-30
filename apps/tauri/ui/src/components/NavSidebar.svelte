@@ -14,11 +14,12 @@
   class="hidden md:flex flex-col shrink-0 h-full border-r border-[var(--border)] bg-[var(--bg-sidebar)] select-none transition-[width] duration-200 ease-out overflow-hidden {collapsed
     ? 'w-[74px]'
     : 'w-[240px]'}"
+  style="contain: layout paint;"
 >
   <!-- Primary navigation -->
   <nav class="p-3 space-y-1" aria-label={t("a11y.main_nav")}>
     <button
-      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all active:scale-[0.98] {collapsed
+      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'home'
         ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
@@ -33,7 +34,7 @@
     </button>
 
     <button
-      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all active:scale-[0.98] {collapsed
+      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'explore'
         ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
@@ -48,7 +49,7 @@
     </button>
 
     <button
-      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-all active:scale-[0.98] {collapsed
+      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'collection'
         ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'

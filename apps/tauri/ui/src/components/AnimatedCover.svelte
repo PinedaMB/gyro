@@ -18,7 +18,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { device } from "../lib/stores/device.svelte";
-  import { WebGLVideoBlitter } from "../lib/webglVideoBlitter";
   import CoverImage from "./CoverImage.svelte";
 
   interface Props {
@@ -58,17 +57,19 @@
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 
-  // On Linux WebKitGTK, direct HTML5 <video> DMABUF overlays can flicker on several GPUs.
-  // Blitting video frames through WebGL onto a <canvas> routes output through the normal DOM compositor.
+  // On Linux WebKitGTK, direct HTML5 <video> DMABUF overlays can flicker on several GPUs,
+  // and multiple WebGL contexts can flip Y / blank out when overlays open. Blitting onto
+  // a plain 2D <canvas> preserves the last frame automatically with zero orientation bugs.
   const useCanvasRenderer =
     typeof navigator !== "undefined" &&
     !device.isAndroid &&
     /Linux/i.test(navigator.userAgent);
 
-  let blitter: WebGLVideoBlitter | null = null;
-  let blitterCanvas: HTMLCanvasElement | null = null;
+  let ctx2d: CanvasRenderingContext2D | null = null;
+  let ctxCanvas: HTMLCanvasElement | null = null;
   let lastDrawnVideoTime = -1;
   let canvasCssSize = 280;
+  let fullDurationReady = false;
 
   let shouldAnimate = $derived(Boolean(videoUrl && !reducedMotion && !failed));
   let shouldPlay = $derived(shouldAnimate && playing && !docHidden);
@@ -89,6 +90,7 @@
         const next = Math.max(box.width, box.height);
         if (next > 0) canvasCssSize = next;
       }
+      drawVideoFrame(true);
     });
     ro.observe(canvas);
     return () => ro.disconnect();
@@ -106,11 +108,11 @@
     if (!force && video.currentTime === lastDrawnVideoTime) return;
     lastDrawnVideoTime = video.currentTime;
 
-    if (!blitter || blitterCanvas !== canvas) {
-      blitter?.dispose();
-      blitter = new WebGLVideoBlitter(canvas);
-      blitterCanvas = canvas;
+    if (!ctx2d || ctxCanvas !== canvas) {
+      ctx2d = canvas.getContext("2d", { alpha: false });
+      ctxCanvas = canvas;
     }
+    if (!ctx2d) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const desired = Math.max(240, Math.round(canvasCssSize * dpr));
@@ -120,7 +122,16 @@
     const targetW = Math.max(2, Math.round(vw * scale));
     const targetH = Math.max(2, Math.round(vh * scale));
 
-    blitter.draw(video, targetW, targetH);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    try {
+      ctx2d.drawImage(video, 0, 0, targetW, targetH);
+    } catch {
+      // Ignore transient frame decode errors
+    }
   }
 
   onMount(() => {
@@ -142,9 +153,8 @@
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       mq?.removeEventListener?.("change", onMotionChange);
-      blitter?.dispose();
-      blitter = null;
-      blitterCanvas = null;
+      ctx2d = null;
+      ctxCanvas = null;
     };
   });
 
@@ -172,8 +182,11 @@
 
     let cancelled = false;
     let hls: import("hls.js").default | null = null;
-    let recoveredMediaError = false;
+    let mediaRetries = 0;
+    let networkRetries = 0;
+    let retryTimer: number | null = null;
     let triedNativeFallback = false;
+    fullDurationReady = false;
 
     const startNative = () => {
       if (cancelled || triedNativeFallback) {
@@ -186,6 +199,7 @@
         hls = null;
       }
       if (el.canPlayType("application/vnd.apple.mpegurl")) {
+        fullDurationReady = true;
         el.src = url;
         el.load();
         if (shouldPlay) {
@@ -202,15 +216,16 @@
         if (cancelled) return;
 
         if (Hls.isSupported()) {
+          const isLowResBackdrop = Boolean(maxRenderPx && maxRenderPx <= 480);
           hls = new Hls({
             enableWorker: true,
             // When blitting to <canvas>, the hidden source <video> is 32x32 so capping
             // by video element size would force the lowest quality level.
             capLevelToPlayerSize: !useCanvasRenderer,
-            startLevel: -1,
-            abrEwmaDefaultEstimate: 5_000_000,
+            startLevel: isLowResBackdrop ? 0 : -1,
+            abrEwmaDefaultEstimate: isLowResBackdrop ? 1_000_000 : 5_000_000,
             lowLatencyMode: false,
-            maxBufferLength: 15,
+            maxBufferLength: 30,
             backBufferLength: Infinity,
           });
 
@@ -226,10 +241,25 @@
             }
           });
 
+          hls.on(Hls.Events.BUFFER_EOS, () => {
+            if (!cancelled) {
+              fullDurationReady = true;
+            }
+          });
+
           hls.on(Hls.Events.ERROR, (_event, data) => {
             if (cancelled || !data.fatal) return;
-            if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError && hls) {
-              recoveredMediaError = true;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 2 && hls) {
+              networkRetries += 1;
+              if (retryTimer !== null) window.clearTimeout(retryTimer);
+              retryTimer = window.setTimeout(() => {
+                retryTimer = null;
+                if (!cancelled && hls) hls.startLoad();
+              }, 250 * networkRetries);
+              return;
+            }
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < 2 && hls) {
+              mediaRetries += 1;
               hls.recoverMediaError();
               return;
             }
@@ -247,6 +277,10 @@
 
     return () => {
       cancelled = true;
+      if (retryTimer !== null) {
+        window.clearTimeout(retryTimer);
+        retryTimer = null;
+      }
       if (hls) {
         hls.destroy();
         hls = null;
@@ -297,8 +331,11 @@
       restartFromStart(el);
       return;
     }
+    // Only wrap before EOS once HLS.js has appended every segment (BUFFER_EOS);
+    // otherwise el.duration may reflect only the first buffered segment and loop halfway.
+    if (!fullDurationReady) return;
     const dur = el.duration;
-    if (Number.isFinite(dur) && dur > 0.5 && el.currentTime >= dur - 0.1) {
+    if (Number.isFinite(dur) && dur > 0.5 && el.currentTime >= dur - 0.08) {
       restartFromStart(el);
     }
   }
@@ -344,10 +381,14 @@
   });
 
   function handleVideoReady() {
-    ready = true;
-    drawVideoFrame(true);
-    if (shouldPlay && videoEl?.paused) {
-      void videoEl.play().catch(() => {});
+    const el = videoEl;
+    if (!el) return;
+    if (el.readyState >= 2 && el.videoWidth > 0) {
+      ready = true;
+      drawVideoFrame(true);
+    }
+    if (shouldPlay && el.paused) {
+      void el.play().catch(() => {});
     }
   }
 
@@ -386,9 +427,11 @@
       class={useCanvasRenderer
         ? "absolute top-0 left-0 w-8 h-8 opacity-[0.001] pointer-events-none"
         : `absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
+      onloadedmetadata={handleVideoReady}
       onloadeddata={handleVideoReady}
       oncanplay={handleVideoReady}
       onplaying={handleVideoReady}
+      onresize={handleVideoReady}
       ontimeupdate={loopVideoIfNearEnd}
       onended={handleVideoEnded}
       onerror={() => {

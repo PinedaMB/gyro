@@ -279,7 +279,7 @@
 
 <div
   class="h-screen w-screen overflow-hidden flex flex-col bg-[var(--bg)] text-[var(--text)] {isDesktopTauri && !windowEdgeToEdge
-    ? 'rounded-[14px] border border-[var(--border-strong)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+    ? 'border border-[var(--border-strong)]'
     : ''}"
 >
   <HeaderBar />
@@ -302,7 +302,7 @@
     <NavSidebar />
 
     <!-- Center scrollable main view (static ambient layer behind scrollport for GPU-composited scrolling) -->
-    <div class="flex-1 min-w-0 h-full relative overflow-hidden">
+    <div class="flex-1 min-w-0 h-full relative overflow-hidden" style="contain: layout paint;">
       <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
       <main class="relative z-10 w-full h-full overflow-hidden">
         {#if exploreMounted}

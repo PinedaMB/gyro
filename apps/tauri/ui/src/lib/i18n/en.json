@@ -434,6 +434,7 @@
   "whats_new.tag_improved": "Improved",
   "whats_new.tag_fixed": "Fixed",
   "whats_new.github_releases": "All releases on GitHub",
+  "whats_new.previous_versions": "Previous versions ({count})",
   "whats_new.got_it": "Got it",
   "party.animated_bg": "Animated background",
   "party.animated_bg_on": "Disable animated background",

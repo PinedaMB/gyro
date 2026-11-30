@@ -29,6 +29,10 @@
   let easterEggOpen = $state(false);
   let logoPop = $state(false);
 
+  $effect(() => () => {
+    window.clearTimeout(tapResetTimer);
+  });
+
   function handleLogoTap() {
     logoPop = true;
     window.setTimeout(() => {

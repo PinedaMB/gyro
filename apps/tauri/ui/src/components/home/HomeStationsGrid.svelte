@@ -184,7 +184,7 @@
           <!-- Card content -->
           <div class="relative z-10 flex items-center justify-end md:justify-between gap-2">
             <span
-              class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/45 text-white border border-white/15 backdrop-blur-xs"
+              class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/68 text-white border border-white/15"
             >
               <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background: {c};"></span>
               {t("home.station_badge")}

@@ -117,16 +117,16 @@ class PlayerStore {
   navCollapsed = $state(readNavCollapsed());
   sidebarTab = $state<"player" | "lyrics" | "queue" | "related">("player");
   chartCountry = $state<string | null>(readChartCountry());
-  relatedFeed = $state<RelatedFeed | null>(null);
+  relatedFeed = $state.raw<RelatedFeed | null>(null);
   relatedTrackId = $state<string | null>(null);
   relatedLoading = $state(false);
   spinOpen = $state(false);
   partyMode = $state(false);
-  playlistDraftTrack = $state<Track | null>(null);
+  playlistDraftTrack = $state.raw<Track | null>(null);
 
   // Playback state
-  queue = $state<Track[]>([]);
-  unshuffledQueue = $state<Track[]>([]);
+  queue = $state.raw<Track[]>([]);
+  unshuffledQueue = $state.raw<Track[]>([]);
   currentIndex = $state<number | null>(null);
   sourceName = $state("Not playing");
   isPlaying = $state(false);
@@ -162,7 +162,7 @@ class PlayerStore {
   }
 
   // Lyrics & per-track timing offsets
-  lyrics = $state<LyricsData>({ type: "None" });
+  lyrics = $state.raw<LyricsData>({ type: "None" });
   lyricsLoading = $state(false);
   activeLyricIndex = $state<number | null>(null);
   lyricsOffsets = $state<Record<string, number>>(readLyricsOffsets());
@@ -171,9 +171,9 @@ class PlayerStore {
   translationLangPref = $state<"es" | "en" | null>(readTranslationLang());
   lyricsFontSize = $state<LyricsFontSize>(readLyricsFontSize());
   lyricsAlign = $state<LyricsAlign>(readLyricsAlign());
-  translatedLines = $state<string[] | null>(null);
+  translatedLines = $state.raw<string[] | null>(null);
   translationLoading = $state(false);
-  lyricsSources = $state<LyricsSourceOption[]>([]);
+  lyricsSources = $state.raw<LyricsSourceOption[]>([]);
   lyricsSourcesLoading = $state(false);
   activeLyricsSourceId = $state<string | null>(null);
   private lyricsSourcesTrackId: string | null = null;
@@ -188,22 +188,22 @@ class PlayerStore {
   private scrobbleNowPlayingSent = false;
 
   // SponsorBlock segments for current track
-  sponsorSegments = $state<SponsorSegment[]>([]);
+  sponsorSegments = $state.raw<SponsorSegment[]>([]);
   private skippedSponsorKeys = new Set<string>();
 
   // Related / suggested tracks for Autoplay
-  suggestedTracks = $state<Track[]>([]);
+  suggestedTracks = $state.raw<Track[]>([]);
 
   // User data
-  favorites = $state<Track[]>([]);
-  recentTracks = $state<Track[]>([]);
-  userPlaylists = $state<UserPlaylist[]>([]);
-  searchHistory = $state<string[]>([]);
-  recentSearches = $state<RecentSearchEntry[]>(readRecentSearches());
-  pinnedPlaylistIds = $state<string[]>(readPinnedPlaylistIds());
+  favorites = $state.raw<Track[]>([]);
+  recentTracks = $state.raw<Track[]>([]);
+  userPlaylists = $state.raw<UserPlaylist[]>([]);
+  searchHistory = $state.raw<string[]>([]);
+  recentSearches = $state.raw<RecentSearchEntry[]>(readRecentSearches());
+  pinnedPlaylistIds = $state.raw<string[]>(readPinnedPlaylistIds());
   recentPlayedAt = $state<Record<string, number>>(readRecentPlayedAt());
   hiddenTrackIds = $state<Set<string>>(readHiddenTrackIds());
-  followedArtists = $state<Artist[]>([]);
+  followedArtists = $state.raw<Artist[]>([]);
 
   // Video mode (temporarily disabled — flip to `true` to re-enable video playback)
   public readonly videoFeatureEnabled = false;
@@ -225,12 +225,12 @@ class PlayerStore {
   private videoSyncFallbackTimer: number | null = null;
 
   // Catalog data
-  homeFeed = $state<HomeFeed | null>(null);
+  homeFeed = $state.raw<HomeFeed | null>(null);
   homeLoading = $state(false);
-  genres = $state<Genre[]>([]);
+  genres = $state.raw<Genre[]>([]);
   genresLoading = $state(false);
   searchQuery = $state("");
-  searchResults = $state<SearchResults | null>(null);
+  searchResults = $state.raw<SearchResults | null>(null);
   searchLoading = $state(false);
   private searchCache = new Map<string, SearchResults>();
   private searchGen = 0;
@@ -339,8 +339,9 @@ class PlayerStore {
         if (this.inFlightTransitionGen === this.loadGen && this.isLoadingAudio) {
           return;
         }
-        const minDelta = !this.videoMode && this.lyrics.type === "Synced" ? 0.1 : 0.25;
-        if (Math.abs(pos - this.positionSecs) >= minDelta || pos === 0) {
+        // Karaoke lyrics and SyncedVideoPlayer read `getExactPositionSecs()` directly,
+        // so throttling reactive `positionSecs` to 0.5s cuts 80% of UI re-renders during playback.
+        if (Math.abs(pos - this.positionSecs) >= 0.5 || pos === 0) {
           this.positionSecs = pos;
         }
         if (dur > 0 && Math.abs(dur - this.durationSecs) >= 0.5) {

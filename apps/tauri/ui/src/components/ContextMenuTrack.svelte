@@ -15,7 +15,8 @@
     Trash2,
     User,
   } from "lucide-svelte";
-  import { slide } from "svelte/transition";
+  import { cubicOut } from "svelte/easing";
+  import { fly } from "svelte/transition";
   import { api, isTauriRuntime } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
   import { contextMenu, type ContextPayload } from "../lib/stores/contextMenu.svelte";
@@ -232,7 +233,7 @@
 
 {#if showPlaylists}
   <div
-    transition:slide={{ duration: 150 }}
+    transition:fly={{ y: -4, duration: 130, easing: cubicOut }}
     class="mx-1 my-1.5 p-1.5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-0.5 max-h-40 overflow-y-auto scroll-y"
   >
     {#each player.userPlaylists as pl (pl.id)}

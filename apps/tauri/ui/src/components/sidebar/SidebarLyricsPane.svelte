@@ -383,7 +383,7 @@
           </div>
         {/if}
 
-        {#each player.lyrics.lines as line, i}
+        {#each player.lyrics.lines as line, i (`${line.time_secs}:${i}`)}
           {@const active = !selecting && player.activeLyricIndex === i}
           {@const selectable = isSelectableLine(i)}
           {@const picked = selecting && selectable && selectedIndices.includes(i)}
@@ -426,7 +426,7 @@
                 {#each groupKaraokeWords(line.words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="karaoke-word-sung">{seg.text}</span>{:else if phase === "pending"}<span class="karaoke-word-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
                             class="karaoke-word-active"
                             style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
-                          >{seg.text}</span>{:else}{#each Array.from(seg.text) as ch, offset}<span
+                          >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
                             class="karaoke-letter"
                             style={letterInlineStyle(
                               computeLetterFrame(
@@ -448,7 +448,7 @@
                     {#each groupKaraokeWords(line.bg_words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="karaoke-word-sung">{seg.text}</span>{:else if phase === "pending"}<span class="karaoke-word-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
                                 class="karaoke-word-active"
                                 style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
-                              >{seg.text}</span>{:else}{#each Array.from(seg.text) as ch, offset}<span
+                              >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
                                 class="karaoke-letter"
                                 style={letterInlineStyle(
                                   computeLetterFrame(
@@ -611,8 +611,8 @@
           }}
         >
           <div
-            class="h-full rounded-full bg-[var(--accent-bright)] transition-[width] duration-150 ease-linear"
-            style="width: {progressPct}%;"
+            class="h-full w-full rounded-full bg-[var(--accent-bright)] origin-left transition-transform duration-200 ease-linear"
+            style="transform: scaleX({progressPct / 100});"
           ></div>
         </div>
         <span class="text-[10.5px] font-semibold text-[var(--text-muted)] numeric w-8 shrink-0">

@@ -47,6 +47,7 @@
   let cancelScrollAnim: (() => void) | null = null;
   let readingMarkerIdx = $state<number | null>(null);
   let backdropActivated = $state(player.partyAnimatedBackdrop);
+  let backdropVideoUrl = $derived(player.animatedCoverTallUrl ?? player.animatedCoverSquareUrl);
 
   $effect(() => {
     if (player.partyAnimatedBackdrop) {
@@ -176,7 +177,7 @@
   class="fixed inset-0 z-50 flex flex-col bg-[var(--bg)] text-[var(--text)] select-none overflow-hidden"
   style="background-image: radial-gradient(ellipse at 26% 36%, rgba(var(--ambient-rgb), var(--ambient-party-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-party-b)) 42%, transparent 74%);"
 >
-  {#if !player.videoMode && backdropActivated && player.animatedCoverTallUrl}
+  {#if !player.videoMode && backdropActivated && backdropVideoUrl}
     <div
       class="pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-300 {player.partyAnimatedBackdrop
         ? 'opacity-100'
@@ -184,7 +185,7 @@
     >
       <AnimatedCover
         showStaticFallback={false}
-        videoUrl={player.animatedCoverTallUrl}
+        videoUrl={backdropVideoUrl}
         playing={player.isPlaying && player.partyAnimatedBackdrop}
         maxRenderPx={360}
         class="w-full h-full opacity-35 scale-105"
@@ -223,8 +224,8 @@
             : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] border-[var(--border)]'}"
           onclick={() => player.setPartyAnimatedBackdrop(!player.partyAnimatedBackdrop)}
         >
-          <Sparkles size={14} />
-          <span class="hidden sm:inline">{t("party.animated_bg")}</span>
+          <Sparkles size={14} class="shrink-0" />
+          <span>{t("party.animated_bg")}</span>
         </button>
       {/if}
 
@@ -318,8 +319,8 @@
           }}
         >
           <div
-            class="h-full rounded-full bg-[var(--accent-bright)] transition-[width] duration-150 ease-linear"
-            style="width: {progressPct}%"
+            class="h-full w-full rounded-full bg-[var(--accent-bright)] origin-left transition-transform duration-200 ease-linear"
+            style="transform: scaleX({progressPct / 100});"
           ></div>
         </div>
 
@@ -478,7 +479,7 @@
               </div>
             {/if}
 
-            {#each player.lyrics.lines as line, i}
+            {#each player.lyrics.lines as line, i (`${line.time_secs}:${i}`)}
               {@const active = player.activeLyricIndex === i}
               {@const prevLine = i > 0 ? player.lyrics.lines[i - 1] : null}
               {@const stanzaBreak = prevLine != null && line.time_secs - prevLine.time_secs >= 5.5}
@@ -498,7 +499,7 @@
                   {#each groupKaraokeWords(line.words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "party-karaoke-nowrap" : "party-karaoke-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="party-karaoke-sung">{seg.text}</span>{:else if phase === "pending"}<span class="party-karaoke-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
                               class="party-karaoke-active"
                               style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
-                            >{seg.text}</span>{:else}{#each Array.from(seg.text) as ch, offset}<span
+                            >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
                               class="party-karaoke-letter"
                               style={letterInlineStyle(
                                 computeLetterFrame(
@@ -520,7 +521,7 @@
                       {#each groupKaraokeWords(line.bg_words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "party-karaoke-nowrap" : "party-karaoke-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="party-karaoke-sung">{seg.text}</span>{:else if phase === "pending"}<span class="party-karaoke-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
                                   class="party-karaoke-active"
                                   style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
-                                >{seg.text}</span>{:else}{#each Array.from(seg.text) as ch, offset}<span
+                                >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
                                   class="party-karaoke-letter"
                                   style={letterInlineStyle(
                                     computeLetterFrame(
@@ -648,8 +649,8 @@
         }}
       >
         <div
-          class="h-full rounded-full bg-[var(--accent-bright)] transition-[width] duration-150 ease-linear"
-          style="width: {progressPct}%"
+          class="h-full w-full rounded-full bg-[var(--accent-bright)] origin-left transition-transform duration-200 ease-linear"
+          style="transform: scaleX({progressPct / 100});"
         ></div>
       </div>
       <div class="flex items-center justify-between text-[11.5px] font-medium text-[var(--text-muted)] numeric">

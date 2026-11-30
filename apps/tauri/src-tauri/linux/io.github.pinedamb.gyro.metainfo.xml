@@ -63,6 +63,11 @@
     <keyword>player</keyword>
   </keywords>
   <releases>
+    <release version="1.2.1" date="2026-11-30">
+      <description>
+        <p>Major UI smoothness and rendering upgrade: switched desktop window to opaque surface for compositor fast-path on Linux WebKitGTK, migrated immutable store collections to Svelte 5 $state.raw, memoized 60 FPS karaoke word clusters, switched progress bars to GPU scaleX transforms, added column paint containment, and split Lucide icons into lazy view chunks; fixed animated cover looping after full HLS buffering (BUFFER_EOS), resolved black/inverted animated cover frames when opening Settings by switching cover blitting to Canvas 2D, polished the What's New modal layout, and made the Party Mode animated background toggle clear on mobile and disabled by default.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-11-30">
       <description>
         <p>Added Apple Music animated album covers (square and full-bleed tall artwork with adaptive fade and seamless looping) in the player and Party Mode with toggles in Settings and Party Mode; enhanced karaoke lyrics with background vocals support and smoother word-sync interactions; introduced an automatic bilingual What's New changelog modal accessible from Settings; scoped the context menu strictly to tracks and text inputs; and optimized frontend smoothness with compositor-threaded scrolling, paused inactive animation loops, and reduced GPU overhead in Party Mode.</p>

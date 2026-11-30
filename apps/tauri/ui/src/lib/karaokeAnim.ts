@@ -34,6 +34,8 @@ export function hasJoiningScript(text: string): boolean {
 export interface KaraokeWordSegment {
   word: LyricWord;
   text: string;
+  /** Pre-split Unicode grapheme/codepoint array to avoid per-frame Array.from() allocations */
+  chars: string[];
   /** Starting character index within `Array.from(word.text)` */
   charStart: number;
   /** Total character count of `Array.from(word.text)` */
@@ -44,12 +46,17 @@ export type KaraokeCluster =
   | { kind: "space"; text: string }
   | { kind: "word"; segments: KaraokeWordSegment[]; nowrap: boolean };
 
+const karaokeClusterCache = new WeakMap<LyricWord[], KaraokeCluster[]>();
+
 /**
  * Groups consecutive non-whitespace `LyricWord` segments (including syllable-level splits)
- * into atomic word clusters separated by whitespace runs. Prevents per-letter `inline-block`
- * spans from breaking mid-word across lines while still allowing CJK and very long tokens to wrap.
+ * into atomic word clusters separated by whitespace runs. Results are memoized per `words`
+ * array reference so 60 FPS karaoke frames never re-allocate clusters or character arrays.
  */
 export function groupKaraokeWords(words: LyricWord[]): KaraokeCluster[] {
+  const cached = karaokeClusterCache.get(words);
+  if (cached) return cached;
+
   const out: KaraokeCluster[] = [];
   let segments: KaraokeWordSegment[] = [];
   let charLen = 0;
@@ -80,15 +87,17 @@ export function groupKaraokeWords(words: LyricWord[]): KaraokeCluster[] {
       } else {
         const start = i;
         while (i < wordCharCount && !/\s/.test(chars[i])) i += 1;
-        const text = chars.slice(start, i).join("");
+        const segChars = chars.slice(start, i);
+        const text = segChars.join("");
         if (CJK_SCRIPT_RE.test(text)) hasCjk = true;
-        segments.push({ word, text, charStart: start, wordCharCount });
+        segments.push({ word, text, chars: segChars, charStart: start, wordCharCount });
         charLen += i - start;
       }
     }
   }
 
   flush();
+  karaokeClusterCache.set(words, out);
   return out;
 }
 
