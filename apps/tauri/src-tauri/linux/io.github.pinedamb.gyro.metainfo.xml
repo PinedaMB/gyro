@@ -63,6 +63,11 @@
     <keyword>player</keyword>
   </keywords>
   <releases>
+    <release version="1.2.0" date="2026-11-30">
+      <description>
+        <p>Added Apple Music animated album covers (square and full-bleed tall artwork with adaptive fade and seamless looping) in the player and Party Mode with toggles in Settings and Party Mode; enhanced karaoke lyrics with background vocals support and smoother word-sync interactions; introduced an automatic bilingual What's New changelog modal accessible from Settings; scoped the context menu strictly to tracks and text inputs; and optimized frontend smoothness with compositor-threaded scrolling, paused inactive animation loops, and reduced GPU overhead in Party Mode.</p>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-11-27">
       <description>
         <p>Upgraded the pure-Rust desktop audio engine with a lock-free SPSC ring buffer and fixed ~42 ms ALSA/PipeWire output buffer (eliminating micro-dropouts and XRUN underruns), native 48 kHz Opus (~160 kbps) decoding via rusty-opus, 4-point Cubic Hermite resampling, YouTube loudnessDb ReplayGain normalization, and automatic EQ pre-amp; added letter-by-letter karaoke wave animations with snappier line-synced sweep timing, automatic active lyrics source highlighting, cleaner unsynced lyrics layout, and mobile touch hover fixes; enhanced shareable lyrics cards with per-line translations, alignment controls, and blurred cover art backgrounds; and improved ListenBrainz/Last.fm scrobble title normalization.</p>

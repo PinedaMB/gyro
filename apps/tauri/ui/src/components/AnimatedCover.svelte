@@ -211,6 +211,12 @@
             backBufferLength: Infinity,
           });
 
+          hls.on(Hls.Events.MEDIA_ATTACHED, () => {
+            if (!cancelled && hls) {
+              hls.loadSource(url);
+            }
+          });
+
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
             if (!cancelled && shouldPlay) {
               void el.play().catch(() => {});
@@ -227,7 +233,6 @@
             startNative();
           });
 
-          hls.loadSource(url);
           hls.attachMedia(el);
         } else {
           startNative();

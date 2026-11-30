@@ -11,6 +11,7 @@
     Shuffle,
     SkipBack,
     SkipForward,
+    Sparkles,
     X,
   } from "lucide-svelte";
   import { cubicOut } from "svelte/easing";
@@ -45,6 +46,13 @@
   let liveKaraokePos = $state(0);
   let cancelScrollAnim: (() => void) | null = null;
   let readingMarkerIdx = $state<number | null>(null);
+  let backdropActivated = $state(player.partyAnimatedBackdrop);
+
+  $effect(() => {
+    if (player.partyAnimatedBackdrop) {
+      backdropActivated = true;
+    }
+  });
 
   let isFav = $derived(player.currentTrack ? player.isFavorite(player.currentTrack.id) : false);
   let progressPct = $derived(
@@ -168,12 +176,16 @@
   class="fixed inset-0 z-50 flex flex-col bg-[var(--bg)] text-[var(--text)] select-none overflow-hidden"
   style="background-image: radial-gradient(ellipse at 26% 36%, rgba(var(--ambient-rgb), var(--ambient-party-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-party-b)) 42%, transparent 74%);"
 >
-  {#if !player.videoMode && player.animatedCoverTallUrl}
-    <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+  {#if !player.videoMode && backdropActivated && player.animatedCoverTallUrl}
+    <div
+      class="pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-300 {player.partyAnimatedBackdrop
+        ? 'opacity-100'
+        : 'opacity-0'}"
+    >
       <AnimatedCover
         showStaticFallback={false}
         videoUrl={player.animatedCoverTallUrl}
-        playing={player.isPlaying}
+        playing={player.isPlaying && player.partyAnimatedBackdrop}
         maxRenderPx={360}
         class="w-full h-full opacity-35 scale-105"
       />
@@ -200,14 +212,31 @@
       </span>
     </div>
 
-    <button
-      type="button"
-      class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors shrink-0"
-      onclick={() => player.closePartyMode()}
-    >
-      <X size={15} />
-      {t("party.exit")}
-    </button>
+    <div class="flex items-center gap-2 shrink-0">
+      {#if !player.videoMode && player.animatedCoversEnabled}
+        <button
+          type="button"
+          aria-pressed={player.partyAnimatedBackdrop}
+          title={player.partyAnimatedBackdrop ? t("party.animated_bg_on") : t("party.animated_bg_off")}
+          class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-[12px] sm:text-[12.5px] font-semibold border transition-colors shrink-0 {player.partyAnimatedBackdrop
+            ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]/55'
+            : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] border-[var(--border)]'}"
+          onclick={() => player.setPartyAnimatedBackdrop(!player.partyAnimatedBackdrop)}
+        >
+          <Sparkles size={14} />
+          <span class="hidden sm:inline">{t("party.animated_bg")}</span>
+        </button>
+      {/if}
+
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors shrink-0"
+        onclick={() => player.closePartyMode()}
+      >
+        <X size={15} />
+        {t("party.exit")}
+      </button>
+    </div>
   </header>
 
   <!-- Mobile compact now-playing header -->

@@ -27,6 +27,7 @@ import {
   readLyricsAlign,
   readLyricsFontSize,
   readLyricsOffsets,
+  readPartyAnimatedBackdrop,
   readPinnedPlaylistIds,
   readRecentPlayedAt,
   readRecentSearches,
@@ -42,6 +43,7 @@ import {
   writeLyricsAlign,
   writeLyricsFontSize,
   writeLyricsOffsets,
+  writePartyAnimatedBackdrop,
   writePinnedPlaylistIds,
   writeRecentPlayedAt,
   writeRecentSearches,
@@ -143,6 +145,7 @@ class PlayerStore {
   themePalette = $state<ThemePalette>(readThemePalette());
   sponsorBlockEnabled = $state<boolean>(readSponsorBlockEnabled());
   animatedCoversEnabled = $state<boolean>(readAnimatedCoversEnabled());
+  partyAnimatedBackdrop = $state<boolean>(readPartyAnimatedBackdrop());
   language = $state<AppLanguage>("Auto");
 
   // Dynamic ambient color extracted from current cover
@@ -701,6 +704,11 @@ class PlayerStore {
     } else if (this.currentTrack) {
       this.loadAnimatedCoverForTrack(this.currentTrack);
     }
+  }
+
+  public setPartyAnimatedBackdrop(enabled: boolean): void {
+    this.partyAnimatedBackdrop = enabled;
+    writePartyAnimatedBackdrop(enabled);
   }
 
   private loadAnimatedCoverForTrack(track: Track): void {
