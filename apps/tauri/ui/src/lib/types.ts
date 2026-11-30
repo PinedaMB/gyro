@@ -132,6 +132,9 @@ export interface SyncedLyricLine {
   text: string;
   words?: LyricWord[];
   romanized?: string | null;
+  is_bg?: boolean;
+  bg_text?: string | null;
+  bg_words?: LyricWord[];
 }
 
 export interface LastFmCreds {

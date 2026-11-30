@@ -582,6 +582,10 @@ pub struct LyricWord {
     pub text: String,
 }
 
+fn is_false(v: &bool) -> bool {
+    !*v
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SyncedLyricLine {
     pub time_secs: f64,
@@ -592,6 +596,12 @@ pub struct SyncedLyricLine {
     pub words: Vec<LyricWord>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub romanized: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub is_bg: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bg_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bg_words: Vec<LyricWord>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -729,6 +739,9 @@ pub fn parse_lrc(lrc: &str) -> Vec<SyncedLyricLine> {
                     text: clean_text,
                     words,
                     romanized: None,
+                    is_bg: false,
+                    bg_text: None,
+                    bg_words: Vec::new(),
                 });
             } else {
                 out.push(SyncedLyricLine {
@@ -737,6 +750,9 @@ pub fn parse_lrc(lrc: &str) -> Vec<SyncedLyricLine> {
                     text: rest.to_string(),
                     words: Vec::new(),
                     romanized: None,
+                    is_bg: false,
+                    bg_text: None,
+                    bg_words: Vec::new(),
                 });
             }
         }

@@ -31,6 +31,8 @@ export class DualDeckAudioEngine {
   private crossfadeFired = false;
   private fadeTimer: number | null = null;
   private fadeStep: (() => void) | null = null;
+  private playPauseTimer: number | null = null;
+  private pausingDeck: HTMLAudioElement | null = null;
   private loading = false;
   private opGen = 0;
   private lastPositionStateSync = 0;
@@ -141,7 +143,7 @@ export class DualDeckAudioEngine {
       // Keep crossfade progressing even if background timers are throttled by the OS
       if (this.fadeStep) {
         this.fadeStep();
-      } else if (Math.abs(audio.volume - this.volume) > 0.01) {
+      } else if (!this.playPauseTimer && Math.abs(audio.volume - this.volume) > 0.01) {
         audio.volume = this.volume;
       }
       const pos = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
@@ -288,6 +290,14 @@ export class DualDeckAudioEngine {
     return fresh;
   }
 
+  private cancelPlayPauseFade(): void {
+    if (this.playPauseTimer !== null) {
+      window.clearInterval(this.playPauseTimer);
+      this.playPauseTimer = null;
+    }
+    this.pausingDeck = null;
+  }
+
   private cancelFade(): void {
     if (this.fadeTimer !== null) {
       window.clearInterval(this.fadeTimer);
@@ -302,7 +312,9 @@ export class DualDeckAudioEngine {
 
   public setVolume(v: number): void {
     this.volume = Math.max(0, Math.min(1, v));
-    this.activeDeck.volume = this.volume;
+    if (!this.playPauseTimer) {
+      this.activeDeck.volume = this.volume;
+    }
   }
 
   public setCrossfadeSecs(secs: number): void {
@@ -316,6 +328,7 @@ export class DualDeckAudioEngine {
     startPaused = false,
   ): Promise<void> {
     this.cancelFade();
+    this.cancelPlayPauseFade();
     this.crossfadeFired = false;
     this.loading = true;
     const gen = ++this.opGen;
@@ -390,6 +403,7 @@ export class DualDeckAudioEngine {
           incoming.volume = Math.min(1, this.volume * t);
           if (t >= 1 || this.activeIndex !== incomingIndex || this.opGen !== gen) {
             this.cancelFade();
+    this.cancelPlayPauseFade();
             if (this.activeIndex === incomingIndex && this.opGen === gen) {
               incoming.volume = this.volume;
             }
@@ -449,29 +463,97 @@ export class DualDeckAudioEngine {
     }
   }
 
+  private rampVolumeIn(deck: HTMLAudioElement, fromVol: number, durationMs = 160): void {
+    this.cancelPlayPauseFade();
+    const startVol = Math.max(0, Math.min(1, fromVol));
+    try {
+      deck.volume = startVol;
+    } catch {
+      return;
+    }
+    if (this.volume <= 0.001 || durationMs <= 0) {
+      deck.volume = this.volume;
+      return;
+    }
+    const startedAt = performance.now();
+    this.playPauseTimer = window.setInterval(() => {
+      if (this.activeDeck !== deck || deck.paused) {
+        this.cancelPlayPauseFade();
+        return;
+      }
+      const p = Math.min(1, (performance.now() - startedAt) / durationMs);
+      const eased = Math.sin(p * Math.PI * 0.5);
+      deck.volume = Math.max(0, Math.min(1, startVol + (this.volume - startVol) * eased));
+      if (p >= 1) {
+        deck.volume = this.volume;
+        this.cancelPlayPauseFade();
+      }
+    }, 12);
+  }
+
   public async play(): Promise<void> {
     const deck = this.activeDeck;
     if (!deck.src) return;
+    if (this.pausingDeck === deck) {
+      // Mid-fade-out resume: cancel pause ramp and smoothly swell back up
+      const currentVol = deck.volume;
+      this.cancelPlayPauseFade();
+      this.setMediaSessionPlaybackState("playing");
+      this.callbacks.onPlayStateChange(true);
+      this.rampVolumeIn(deck, currentVol, 160);
+      return;
+    }
     if (deck.paused) {
+      this.cancelPlayPauseFade();
+      try {
+        deck.volume = 0;
+      } catch {
+        // Ignore on read-only volume platforms
+      }
       await deck.play();
+      this.rampVolumeIn(deck, 0, 160);
     }
   }
 
   public pause(): void {
     const deck = this.activeDeck;
-    if (!deck.src) return;
-    if (!deck.paused) {
+    if (!deck.src || deck.paused || this.pausingDeck === deck) return;
+    this.cancelPlayPauseFade();
+    const startVol = deck.volume;
+    if (startVol <= 0.01) {
       deck.pause();
+      deck.volume = this.volume;
+      return;
     }
+    this.pausingDeck = deck;
+    this.setMediaSessionPlaybackState("paused");
+    this.callbacks.onPlayStateChange(false);
+
+    const durationMs = 180;
+    const startedAt = performance.now();
+    this.playPauseTimer = window.setInterval(() => {
+      if (this.activeDeck !== deck || deck.paused) {
+        this.cancelPlayPauseFade();
+        return;
+      }
+      const p = Math.min(1, (performance.now() - startedAt) / durationMs);
+      const eased = Math.cos(p * Math.PI * 0.5);
+      deck.volume = Math.max(0, Math.min(1, startVol * eased));
+      if (p >= 1) {
+        this.cancelPlayPauseFade();
+        deck.pause();
+        deck.volume = this.volume;
+      }
+    }, 12);
   }
 
   public async togglePlay(): Promise<void> {
     const deck = this.activeDeck;
     if (!deck.src) return;
-    if (deck.paused) {
-      await deck.play();
+    if (this.pausingDeck === deck || deck.paused) {
+      await this.play();
     } else {
-      deck.pause();
+      this.pause();
     }
   }
 
@@ -489,6 +571,7 @@ export class DualDeckAudioEngine {
     ++this.opGen;
     this.loading = false;
     this.cancelFade();
+    this.cancelPlayPauseFade();
     this.resetDeck(0);
     this.resetDeck(1);
     this.setMediaSessionPlaybackState("none");

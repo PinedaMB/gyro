@@ -238,6 +238,9 @@ pub(super) fn collect_timed_lyrics(val: &Value, out: &mut Vec<SyncedLyricLine>) 
                             text: text.to_string(),
                             words: Vec::new(),
                             romanized: None,
+                            is_bg: false,
+                            bg_text: None,
+                            bg_words: Vec::new(),
                         });
                     }
                 }

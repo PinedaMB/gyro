@@ -218,7 +218,21 @@ impl Backend {
             .to_string();
         let clean_title = strip_lyrics_query_noise(&track.title);
 
-        let word_fut = self.fetch_word_synced_lyrics(track, &artist_q, &clean_title);
+        let bl_fut = self.fetch_better_lyrics_ttml(track, &artist_q, &clean_title);
+        let lp_fut = self.fetch_lyricsplus_from_url(
+            super::lyrics_word::LYRICSPLUS_URL,
+            track,
+            &artist_q,
+            &clean_title,
+            true,
+        );
+        let bini_fut = self.fetch_lyricsplus_from_url(
+            super::lyrics_word::BINILYRICS_URL,
+            track,
+            &artist_q,
+            &clean_title,
+            true,
+        );
 
         let ytm_fut = async {
             if !track.id.is_empty()
@@ -341,25 +355,38 @@ impl Backend {
             }
         };
 
-        let (word_res, ytm_res, lrc_res) = tokio::join!(word_fut, ytm_fut, lrclib_fut);
+        let (bl_res, lp_res, bini_res, ytm_res, lrc_res) =
+            tokio::join!(bl_fut, lp_fut, bini_fut, ytm_fut, lrclib_fut);
         let mut options: Vec<LyricsSourceOption> = Vec::new();
 
-        if let Some(mut lines) = word_res
-            && !lines.is_empty()
-        {
-            let has_real_words = lines.iter().any(|l| !l.words.is_empty());
-            ensure_word_timings(&mut lines);
-            enrich_romanization(&mut lines);
-            options.push(LyricsSourceOption {
-                id: "lyricsplus".into(),
-                label: "LyricsPlus / Apple".into(),
-                sync_kind: if has_real_words {
-                    LyricsSyncKind::Word
-                } else {
-                    LyricsSyncKind::Line
-                },
-                data: LyricsData::Synced(lines),
-            });
+        let push_synced_provider =
+            |options: &mut Vec<LyricsSourceOption>, id: &str, label: &str, mut lines: Vec<crate::models::SyncedLyricLine>| {
+                if lines.is_empty() {
+                    return;
+                }
+                let has_real_words = lines.iter().any(|l| !l.words.is_empty());
+                ensure_word_timings(&mut lines);
+                enrich_romanization(&mut lines);
+                options.push(LyricsSourceOption {
+                    id: id.into(),
+                    label: label.into(),
+                    sync_kind: if has_real_words {
+                        LyricsSyncKind::Word
+                    } else {
+                        LyricsSyncKind::Line
+                    },
+                    data: LyricsData::Synced(lines),
+                });
+            };
+
+        if let Some(lines) = bl_res {
+            push_synced_provider(&mut options, "better_lyrics", "Better Lyrics", lines);
+        }
+        if let Some(lines) = lp_res {
+            push_synced_provider(&mut options, "lyricsplus", "LyricsPlus", lines);
+        }
+        if let Some(lines) = bini_res {
+            push_synced_provider(&mut options, "binilyrics", "BiniLyrics", lines);
         }
 
         if let Some(data) = ytm_res {
@@ -414,6 +441,12 @@ impl Backend {
                 });
             }
         }
+
+        options.sort_by_key(|opt| match opt.sync_kind {
+            LyricsSyncKind::Word => 0u8,
+            LyricsSyncKind::Line => 1u8,
+            LyricsSyncKind::Plain => 2u8,
+        });
 
         Ok(options)
     }

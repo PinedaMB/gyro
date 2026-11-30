@@ -29,6 +29,9 @@ pub enum NativeAudioEvent {
     },
 }
 
+const PLAY_FADE_IN_SECS: f32 = 0.16;
+const PAUSE_FADE_OUT_SECS: f32 = 0.18;
+
 struct CrossfadeState {
     started_at: Instant,
     duration_secs: f64,
@@ -42,6 +45,9 @@ struct MixerState {
     crossfade_fired: bool,
     target_volume: f32,
     current_volume: f32,
+    play_fade_gain: f32,
+    play_fade_target: f32,
+    pausing: bool,
     dsp: dsp::DspChain,
     output_rate: u32,
     last_playing_emitted: bool,
@@ -76,6 +82,9 @@ impl NativeAudioEngine {
             crossfade_fired: false,
             target_volume: 1.0,
             current_volume: 1.0,
+            play_fade_gain: 1.0,
+            play_fade_target: 1.0,
+            pausing: false,
             dsp: dsp::DspChain::new(48000.0),
             output_rate: 48000,
             last_playing_emitted: false,
@@ -137,7 +146,14 @@ impl NativeAudioEngine {
                     std::thread::sleep(Duration::from_millis(100));
 
                     // Snapshot deck pointer and flags under a minimal lock
-                    let (deck, crossfade_secs, crossfade_fired, last_playing_emitted, ended_emitted) = {
+                    let (
+                        deck,
+                        crossfade_secs,
+                        crossfade_fired,
+                        last_playing_emitted,
+                        ended_emitted,
+                        pausing,
+                    ) = {
                         let Ok(m) = mixer_for_tick.lock() else {
                             continue;
                         };
@@ -150,6 +166,7 @@ impl NativeAudioEngine {
                             m.crossfade_fired,
                             m.last_playing_emitted,
                             m.ended_emitted,
+                            m.pausing,
                         )
                     };
 
@@ -157,7 +174,7 @@ impl NativeAudioEngine {
                         let _ = event_for_tick.try_send(NativeAudioEvent::Error { message: err });
                     }
 
-                    let playing = deck.is_playing();
+                    let playing = deck.is_playing() && !pausing;
                     let pos = deck.position_secs();
                     let dur = deck.duration_secs();
                     let finished = deck.is_finished();
@@ -277,6 +294,18 @@ impl NativeAudioEngine {
         m.active_deck = Some(new_deck);
         m.crossfade_fired = false;
         m.ended_emitted = false;
+        m.pausing = false;
+        if start_paused {
+            m.play_fade_gain = 0.0;
+            m.play_fade_target = 0.0;
+        } else if m.crossfade.is_some() {
+            m.play_fade_gain = 1.0;
+            m.play_fade_target = 1.0;
+        } else {
+            // Smooth gentle ramp-in on fresh playback start
+            m.play_fade_gain = 0.0;
+            m.play_fade_target = 1.0;
+        }
         m.last_playing_emitted = !start_paused;
         let _ = self.event_tx.try_send(NativeAudioEvent::PlayState {
             playing: !start_paused,
@@ -287,8 +316,13 @@ impl NativeAudioEngine {
     pub fn play(&self) {
         let _ = self._output_tx.send(OutputCmd::EnsureStarted);
         if let Ok(mut m) = self.mixer.lock()
-            && let Some(ref deck) = m.active_deck
+            && let Some(deck) = m.active_deck.clone()
         {
+            if !deck.is_playing() && !m.pausing {
+                m.play_fade_gain = 0.0;
+            }
+            m.pausing = false;
+            m.play_fade_target = 1.0;
             deck.set_playing(true);
             m.ended_emitted = false;
             m.last_playing_emitted = true;
@@ -300,9 +334,17 @@ impl NativeAudioEngine {
 
     pub fn pause(&self) {
         if let Ok(mut m) = self.mixer.lock()
-            && let Some(ref deck) = m.active_deck
+            && let Some(deck) = m.active_deck.clone()
         {
-            deck.set_playing(false);
+            if deck.is_playing() && !m.pausing {
+                // Fade out smoothly before actually halting the deck
+                m.pausing = true;
+                m.play_fade_target = 0.0;
+            } else if !deck.is_playing() {
+                m.pausing = false;
+                m.play_fade_gain = 0.0;
+                m.play_fade_target = 0.0;
+            }
             m.last_playing_emitted = false;
             let _ = self
                 .event_tx
@@ -319,6 +361,9 @@ impl NativeAudioEngine {
                 d.stop();
             }
             m.crossfade = None;
+            m.pausing = false;
+            m.play_fade_gain = 0.0;
+            m.play_fade_target = 0.0;
             m.last_playing_emitted = false;
             m.ended_emitted = false;
         }
@@ -464,9 +509,12 @@ fn open_cpal_stream(mixer: Arc<Mutex<MixerState>>) -> Result<(cpal::Stream, u32)
                     m.crossfade = None;
                 }
 
-                // Smooth master volume ramping (~30ms anti-click) + DSP chain
+                // Smooth master volume ramping (~30ms anti-click) + play/pause fade + DSP chain
                 let target_vol = m.target_volume;
                 let ramp_step = 1.0 / (sample_rate as f32 * 0.03).max(1.0);
+                let fade_target = m.play_fade_target;
+                let fade_in_step = 1.0 / (sample_rate as f32 * PLAY_FADE_IN_SECS).max(1.0);
+                let fade_out_step = 1.0 / (sample_rate as f32 * PAUSE_FADE_OUT_SECS).max(1.0);
 
                 for f in 0..frames {
                     let diff = target_vol - m.current_volume;
@@ -475,7 +523,21 @@ fn open_cpal_stream(mixer: Arc<Mutex<MixerState>>) -> Result<(cpal::Stream, u32)
                     } else {
                         m.current_volume += diff.signum() * ramp_step;
                     }
-                    let vol = m.current_volume;
+
+                    let fade_diff = fade_target - m.play_fade_gain;
+                    let fade_step = if fade_diff >= 0.0 {
+                        fade_in_step
+                    } else {
+                        fade_out_step
+                    };
+                    if fade_diff.abs() <= fade_step {
+                        m.play_fade_gain = fade_target;
+                    } else {
+                        m.play_fade_gain += fade_diff.signum() * fade_step;
+                    }
+                    let fade_mul = (m.play_fade_gain.clamp(0.0, 1.0) * std::f32::consts::FRAC_PI_2).sin();
+
+                    let vol = m.current_volume * fade_mul;
                     let (l, r) = m.dsp.process_stereo_with_replaygain(
                         stereo[f * 2] * vol,
                         stereo[f * 2 + 1] * vol,
@@ -488,6 +550,14 @@ fn open_cpal_stream(mixer: Arc<Mutex<MixerState>>) -> Result<(cpal::Stream, u32)
                         let base = f * channels;
                         data[base] = l;
                         data[base + 1] = r;
+                    }
+                }
+
+                if m.pausing && m.play_fade_gain <= 0.0001 {
+                    m.pausing = false;
+                    m.play_fade_gain = 0.0;
+                    if let Some(ref deck) = m.active_deck {
+                        deck.set_playing(false);
                     }
                 }
             },

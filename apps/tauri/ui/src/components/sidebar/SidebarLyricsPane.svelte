@@ -383,9 +383,11 @@
             type="button"
             bind:this={lyricRefs[i]}
             disabled={selecting && !selectable}
-            class="sb-lyric-line text-left origin-left flex items-start gap-2.5 rounded-xl {active
+            class="sb-lyric-line text-left origin-left flex items-start gap-2.5 rounded-xl {line.is_bg
+              ? 'sb-bg-line'
+              : ''} {active
               ? 'active-line'
-              : ''} {picked ? 'selected-line' : ''} {stanzaBreak ? 'mt-4' : ''} {selecting && !selectable
+              : ''} {picked ? 'selected-line' : ''} {stanzaBreak && !line.is_bg ? 'mt-4' : ''} {selecting && !selectable
               ? 'cursor-default pointer-events-none'
               : ''}"
             style="opacity: {selecting && !selectable ? 0.22 : lyricOpacity(i)};"
@@ -429,6 +431,30 @@
                           >{ch}</span>{/each}{/if}{/each}</span>{/if}{/each}
               {:else}
                 {line.text}
+              {/if}
+              {#if line.bg_text}
+                <span class="sb-bg-subline block mt-0.5">
+                  {#if active && line.bg_words && line.bg_words.length > 0}
+                    {#each groupKaraokeWords(line.bg_words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="karaoke-word-sung">{seg.text}</span>{:else if phase === "pending"}<span class="karaoke-word-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
+                                class="karaoke-word-active"
+                                style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
+                              >{seg.text}</span>{:else}{#each Array.from(seg.text) as ch, offset}<span
+                                class="karaoke-letter"
+                                style={letterInlineStyle(
+                                  computeLetterFrame(
+                                    seg.word,
+                                    seg.charStart + offset,
+                                    seg.wordCharCount,
+                                    liveKaraokePos,
+                                    reducedMotion,
+                                  ),
+                                  false,
+                                )}
+                              >{ch}</span>{/each}{/if}{/each}</span>{/if}{/each}
+                  {:else}
+                    {line.bg_text}
+                  {/if}
+                </span>
               {/if}
               {#if player.showRomanization && line.romanized}
                 <span class="block text-[12px] font-medium leading-snug text-[var(--text-muted)] mt-0.5">
@@ -709,6 +735,29 @@
   .sb-lyric-line.active-line {
     transform: scale(1.03);
     color: var(--text);
+  }
+
+  .sb-lyric-line.sb-bg-line,
+  .sb-bg-subline {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.38;
+  }
+
+  .sb-lyric-line.sb-bg-line {
+    padding-top: 2px;
+    padding-bottom: 4px;
+    margin-top: -6px;
+  }
+
+  [data-lyrics-size="sm"] .sb-lyric-line.sb-bg-line,
+  [data-lyrics-size="sm"] .sb-bg-subline {
+    font-size: 12.5px;
+  }
+
+  [data-lyrics-size="lg"] .sb-lyric-line.sb-bg-line,
+  [data-lyrics-size="lg"] .sb-bg-subline {
+    font-size: 16.5px;
   }
 
   .karaoke-word-sung {
