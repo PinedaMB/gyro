@@ -14,6 +14,7 @@
   import MobileNav from "./components/MobileNav.svelte";
   import NavSidebar from "./components/NavSidebar.svelte";
   import SidebarPlayer from "./components/SidebarPlayer.svelte";
+  import ToastStack from "./components/ToastStack.svelte";
   import { t } from "./lib/i18n.svelte";
   import { contextMenu } from "./lib/stores/contextMenu.svelte";
   import { device } from "./lib/stores/device.svelte";
@@ -448,19 +449,5 @@
     {/await}
   {/if}
 
-  {#if player.toasts.length > 0}
-    <div
-      class="fixed {toastBottomClass} left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100vw-2rem)] flex flex-col items-center gap-2 pointer-events-none transition-[bottom] duration-200"
-      aria-live="polite"
-    >
-      {#each player.toasts as toast (toast.id)}
-        <div
-          transition:fly={{ y: 14, duration: 200, easing: cubicOut }}
-          class="px-4 py-2 rounded-full text-[13px] font-medium text-center bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-xl"
-        >
-          {toast.message}
-        </div>
-      {/each}
-    </div>
-  {/if}
+  <ToastStack bottomClass={toastBottomClass} />
 </div>

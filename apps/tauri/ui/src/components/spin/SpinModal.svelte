@@ -32,51 +32,70 @@
 <ModalSheet
   open={player.spinOpen}
   label={t("spin.title")}
-  maxWidth={480}
+  maxWidth={464}
   onClose={() => player.closeSpin()}
 >
-      <!-- Header -->
-      <div class="flex items-center justify-between px-6 py-4 border-b border-[var(--border)]">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-[var(--gold-soft)] text-[var(--gold-bright)] flex items-center justify-center">
-            <SpinIcon size={18} spinning={isLive} />
-          </div>
-          <h2 class="text-[18px] font-extrabold tracking-tight">{t("spin.title")}</h2>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wide bg-[var(--gold-soft)] text-[var(--gold-bright)] border border-[var(--gold-border)]">
-            {t("spin.experimental")}
-          </span>
-          {#if isLive}
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[var(--gold-soft)] text-[var(--gold-bright)] border border-[var(--gold-border)]">
-              <span class="w-1.5 h-1.5 rounded-full bg-[var(--gold-bright)] animate-pulse"></span>
-              {t("spin.live")}
-            </span>
-          {/if}
-        </div>
-        <button
-          type="button"
-          class="icon-btn"
-          title={t("spin.close")}
-          onclick={() => player.closeSpin()}
+  <div class="flex flex-col max-h-[84vh] sm:max-h-[calc(100vh-56px)]">
+    <!-- Sticky Header -->
+    <header
+      class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border)]"
+      style="background: linear-gradient(180deg, rgba(var(--ambient-rgb), 0.1) 0%, transparent 100%);"
+    >
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span
+          class="w-9 h-9 rounded-xl bg-[var(--gold-soft)] border border-[var(--gold-border)]/45 text-[var(--gold-bright)] inline-flex items-center justify-center shrink-0"
         >
-          <X size={17} />
-        </button>
+          <SpinIcon size={18} spinning={isLive} />
+        </span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-[17px] font-extrabold tracking-tight leading-tight">
+              {t("spin.title")}
+            </h2>
+            <span
+              class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]"
+            >
+              {t("spin.experimental")}
+            </span>
+            {#if isLive}
+              <span
+                class="inline-flex items-center gap-1.5 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/50"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)] animate-pulse"></span>
+                {t("spin.live")}
+              </span>
+            {/if}
+          </div>
+        </div>
       </div>
 
-      <!-- Body -->
-      <div class="p-6 space-y-5">
-        <!-- Segmented mode switch -->
-        <SegmentedControl
-          options={tabOptions}
-          value={tab}
-          fullWidth={true}
-          ariaLabel={t("spin.title")}
-          onchange={(v) => (tab = v)}
-        />
+      <button
+        type="button"
+        class="icon-btn shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
+        title={t("spin.close")}
+        aria-label={t("spin.close")}
+        onclick={() => player.closeSpin()}
+      >
+        <X size={17} />
+      </button>
+    </header>
 
-        {#if tab === "local"}
-          <SpinLocalPane />
-        {:else}
-          <SpinRemotePane />
-        {/if}
-      </div>
+    <!-- Scrollable Body -->
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-y p-5 space-y-4">
+      <!-- Segmented mode switch -->
+      <SegmentedControl
+        options={tabOptions}
+        value={tab}
+        fullWidth={true}
+        ariaLabel={t("spin.title")}
+        onchange={(v) => (tab = v)}
+      />
+
+      {#if tab === "local"}
+        <SpinLocalPane />
+      {:else}
+        <SpinRemotePane />
+      {/if}
+    </div>
+  </div>
 </ModalSheet>

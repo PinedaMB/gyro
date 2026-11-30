@@ -52,14 +52,14 @@
 
 <section
   class="relative w-full flex flex-col justify-between overflow-hidden {hasBanner
-    ? 'min-h-[270px] sm:min-h-[500px] md:min-h-[560px] lg:min-h-[620px]'
+    ? 'min-h-[390px] sm:min-h-[500px] md:min-h-[560px] lg:min-h-[620px]'
     : 'min-h-[200px] sm:min-h-[240px]'}"
 >
   {#if details?.header_url}
-    <!-- Edge-to-edge full-width banner: mask directly on <img> so mobile h-auto never shows a hard bottom edge -->
+    <!-- Edge-to-edge full-width banner: object-cover crops horizontal margins on mobile for a tall hero -->
     <div class="absolute inset-0 pointer-events-none">
       <img
-        class="w-full h-auto sm:h-full object-contain sm:object-cover object-top sm:object-[50%_15%] transition-opacity duration-500 {bannerLoaded
+        class="w-full h-full object-cover object-[50%_18%] sm:object-[50%_15%] transition-opacity duration-500 {bannerLoaded
           ? 'opacity-100'
           : 'opacity-0'}"
         style="-webkit-mask-image: linear-gradient(180deg, #000 0%, #000 56%, rgba(0,0,0,0.72) 75%, rgba(0,0,0,0.22) 90%, transparent 100%);
@@ -93,7 +93,7 @@
       </button>
     </div>
 
-    <div class="{hasBanner ? 'mt-20 sm:mt-44 md:mt-52 lg:mt-60' : 'mt-8 sm:mt-10'} max-w-2xl space-y-2.5">
+    <div class="{hasBanner ? 'mt-44 sm:mt-44 md:mt-52 lg:mt-60' : 'mt-8 sm:mt-10'} max-w-2xl space-y-2.5">
       <h1
         class="text-[38px] sm:text-[50px] font-black tracking-[-0.035em] leading-[1.04] {hasBanner
           ? 'text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)]'

@@ -39,12 +39,12 @@ export const CHANGELOG: ReleaseChangelog[] = [
       {
         category: "improved",
         title: {
-          es: "Modal de «Novedades» y botón de Modo Fiesta pulidos",
-          en: "Polished \"What's New\" modal & Party Mode toggle",
+          es: "Interfaz más pulida en SPIN, Artista, Novedades y notificaciones",
+          en: "Polished SPIN, Artist hero, What's New & toast notifications",
         },
         description: {
-          es: "Diseño renovado con iconos alineados, encabezado y pie fijos, versiones anteriores plegables, y botón «Fondo animado» claro en móvil y desactivado por defecto.",
-          en: "Refreshed modal with aligned category icons, sticky header/footer, collapsible previous releases, and a clearer mobile Party Mode background toggle (off by default).",
+          es: "Modal SPIN más compacto y claro, portada de artista más alta en móvil, tarjetas de «En repetición» limpias, notificaciones con iconos y cierre manual, y botón «Fondo animado» claro en móvil (desactivado por defecto).",
+          en: "Cleaner, more compact SPIN modal, taller mobile artist hero banner, uncluttered On Repeat cards, upgraded icon toasts with dismiss, and a clearer mobile Party Mode background toggle (off by default).",
         },
       },
       {

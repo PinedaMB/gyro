@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Play, Repeat } from "lucide-svelte";
+  import { Play } from "lucide-svelte";
   import { t } from "../../lib/i18n.svelte";
   import { topPlayedTracks } from "../../lib/listeningStats";
   import { contextMenu } from "../../lib/stores/contextMenu.svelte";
@@ -39,12 +39,8 @@
               fallbackSrc={player.offlineCoverUrl(track.id)}
               alt={track.title}
             />
-            <span class="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-black/75 text-white border border-white/15">
-              <Repeat size={10} class="text-[var(--accent-bright)]" />
-              {t("home.on_repeat_plays", { count: entry.plays })}
-            </span>
             <span
-              class="absolute bottom-2 right-2 w-9 h-9 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-white shadow-lg transition-all {active
+              class="absolute bottom-2 right-2 w-9 h-9 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-white shadow-lg transition-[transform,opacity] {active
                 ? 'opacity-100 scale-100'
                 : 'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0'}"
             >

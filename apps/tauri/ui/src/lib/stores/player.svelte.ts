@@ -104,9 +104,31 @@ import type {
   VideoStreamInfo,
 } from "../types";
 
+export type ToastKind = "info" | "success" | "error";
+
 export interface ToastItem {
   id: number;
   message: string;
+  kind: ToastKind;
+}
+
+function inferToastKind(message: string): ToastKind {
+  const lower = message.toLowerCase();
+  if (
+    /\b(error|failed|fail|falló|fallo|invalid|inválid|no se pudo|sin conexión|offline|timed out|could not|cannot|unable)\b/i.test(
+      lower,
+    )
+  ) {
+    return "error";
+  }
+  if (
+    /\b(copiad|copied|guardad|saved|agregad|añadid|added|cread|created|importad|imported|descargad|downloaded|completad|restablecid|reset|listo|done|removed|eliminad)\b/i.test(
+      lower,
+    )
+  ) {
+    return "success";
+  }
+  return "info";
 }
 
 class PlayerStore {
@@ -990,13 +1012,50 @@ class PlayerStore {
     this.engine.setVolume(Math.max(0, Math.min(1, base * this.audioDuckFactor)));
   }
 
-  public showToast(message: string): void {
+  private toastTimers = new Map<number, number>();
+
+  public dismissToast(id: number): void {
+    const timer = this.toastTimers.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      this.toastTimers.delete(id);
+    }
+    this.toasts = this.toasts.filter((t) => t.id !== id);
+  }
+
+  public showToast(message: string, kind?: ToastKind): void {
     const clean = formatPlayerErrorMessage(message, this.isOffline);
+    if (!clean) return;
+    const resolvedKind = kind ?? inferToastKind(clean);
+
+    // Deduplicate identical active toast by refreshing its timer
+    const existing = this.toasts.find((t) => t.message === clean);
+    if (existing) {
+      this.dismissToast(existing.id);
+    }
+
     const id = ++this.toastSeq;
-    this.toasts = [...this.toasts, { id, message: clean }];
-    window.setTimeout(() => {
+    const next = [...this.toasts, { id, message: clean, kind: resolvedKind }];
+    if (next.length > 3) {
+      const dropped = next.slice(0, next.length - 3);
+      for (const item of dropped) {
+        const timer = this.toastTimers.get(item.id);
+        if (timer !== undefined) {
+          window.clearTimeout(timer);
+          this.toastTimers.delete(item.id);
+        }
+      }
+      this.toasts = next.slice(-3);
+    } else {
+      this.toasts = next;
+    }
+
+    const durationMs = resolvedKind === "error" ? 4200 : 3000;
+    const timer = window.setTimeout(() => {
+      this.toastTimers.delete(id);
       this.toasts = this.toasts.filter((t) => t.id !== id);
-    }, 3200);
+    }, durationMs);
+    this.toastTimers.set(id, timer);
   }
 
   public isTrackDownloaded(trackId: string): boolean {

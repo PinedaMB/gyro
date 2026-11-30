@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Radio, SlidersHorizontal } from "lucide-svelte";
   import { api, isTauriRuntime } from "../../lib/api";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
@@ -43,13 +44,22 @@
   }
 </script>
 
-<div class="space-y-4">
+<div class="space-y-3.5">
   <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]">
     <!-- Enable local Jukebox -->
     <div class="p-3.5 flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <div class="text-[14px] font-semibold">{t("spin.local_enable")}</div>
-        <div class="text-[12px] text-[var(--text-muted)]">{t("spin.local_enable_sub")}</div>
+      <div class="flex items-center gap-3 min-w-0">
+        <span
+          class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center shrink-0 {player.spinStatus.local_active
+            ? 'text-[var(--accent-bright)]'
+            : 'text-[var(--text-muted)]'}"
+        >
+          <Radio size={15} />
+        </span>
+        <div class="min-w-0">
+          <div class="text-[13.5px] font-semibold leading-snug">{t("spin.local_enable")}</div>
+          <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.local_enable_sub")}</div>
+        </div>
       </div>
       <button
         type="button"
@@ -72,9 +82,14 @@
 
     <!-- Allow guest controls -->
     <div class="p-3.5 flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <div class="text-[14px] font-semibold">{t("spin.allow_controls")}</div>
-        <div class="text-[12px] text-[var(--text-muted)]">{t("spin.allow_controls_sub")}</div>
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-muted)] shrink-0">
+          <SlidersHorizontal size={15} />
+        </span>
+        <div class="min-w-0">
+          <div class="text-[13.5px] font-semibold leading-snug">{t("spin.allow_controls")}</div>
+          <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.allow_controls_sub")}</div>
+        </div>
       </div>
       <button
         type="button"
@@ -95,13 +110,16 @@
     </div>
 
     <!-- Status row -->
-    <div class="px-3.5 py-2.5 flex items-center justify-between text-[12.5px]">
+    <div class="px-3.5 py-2.5 flex items-center justify-between text-[12px]">
       <span class="text-[var(--text-muted)] font-medium">{t("spin.status")}</span>
       <span
-        class="font-semibold numeric {player.spinStatus.local_active
+        class="inline-flex items-center gap-1.5 font-semibold numeric {player.spinStatus.local_active
           ? 'text-[var(--accent-bright)]'
           : 'text-[var(--text-muted)]'}"
       >
+        {#if player.spinStatus.local_active}
+          <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)]"></span>
+        {/if}
         {player.spinStatus.local_active
           ? t("spin.status_active", {
               guests: player.spinStatus.guest_count,
