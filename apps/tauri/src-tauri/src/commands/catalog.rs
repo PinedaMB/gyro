@@ -1,4 +1,4 @@
-use gyrotube_core::backend::HomeFeed;
+use gyrotube_core::backend::{AnimatedCoverUrls, HomeFeed};
 use gyrotube_core::models::{
     ArtistDetails, ExternalPlaylistPreview, Genre, LyricsData, LyricsSyncKind, Playlist,
     RelatedFeed, SearchResults, SyncedLyricLine, Track,
@@ -223,4 +223,17 @@ pub async fn match_external_track(
         .backend
         .match_external_track(&title, &artist, duration_secs)
         .await
+}
+
+#[tauri::command]
+pub async fn get_animated_cover(
+    state: State<'_, AppCoreState>,
+    title: String,
+    artist: String,
+    album: Option<String>,
+) -> Result<Option<AnimatedCoverUrls>, String> {
+    Ok(state
+        .backend
+        .fetch_animated_cover(&title, &artist, album.as_deref())
+        .await)
 }

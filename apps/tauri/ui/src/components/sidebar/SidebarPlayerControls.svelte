@@ -17,7 +17,7 @@
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import { formatDuration } from "../../lib/types";
-  import CoverImage from "../CoverImage.svelte";
+  import AnimatedCover from "../AnimatedCover.svelte";
   import SegmentedControl, { type SegmentedOption } from "../SegmentedControl.svelte";
   import SyncedVideoPlayer from "../SyncedVideoPlayer.svelte";
   import SidebarActionPopovers from "./SidebarActionPopovers.svelte";
@@ -27,9 +27,10 @@
   interface Props {
     sleepRemainingSecs: number | null;
     onSetSleepTimer: (minutes: number | null) => void;
+    tallBackdropActive?: boolean;
   }
 
-  let { sleepRemainingSecs, onSetSleepTimer }: Props = $props();
+  let { sleepRemainingSecs, onSetSleepTimer, tallBackdropActive = false }: Props = $props();
 
   let seeking = $state(false);
   let seekDraft = $state(0);
@@ -256,14 +257,19 @@
       {#key player.currentTrack?.id ?? "none"}
         <div
           in:scale={{ start: 0.94, duration: 260, easing: cubicOut }}
+          class="transition-all duration-500 {tallBackdropActive
+            ? 'opacity-0 scale-95 pointer-events-none'
+            : 'opacity-100 scale-100'}"
           style={swipeX !== 0
             ? `transform: translateX(${swipeX}px); opacity: ${Math.max(0.55, 1 - Math.abs(swipeX) / 180)}; transition: none;`
-            : "transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;"}
+            : "transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;"}
         >
-          <CoverImage
+          <AnimatedCover
             class="cover-large !w-[264px] !h-[264px] !rounded-2xl border border-[var(--border)] shadow-[0_22px_50px_rgba(15,23,42,0.28)] transition-transform duration-300 hover:scale-[1.015]"
             src={player.trackCoverUrl(player.currentTrack, true)}
             fallbackSrc={player.currentTrack ? (player.offlineCoverUrl(player.currentTrack.id) ?? player.currentTrack.cover_url) : null}
+            videoUrl={player.animatedCoverTallUrl ? null : player.animatedCoverSquareUrl}
+            playing={player.isPlaying && !player.partyMode}
             alt={player.currentTrack?.title ?? ""}
             eager={true}
           />

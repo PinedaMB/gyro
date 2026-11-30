@@ -102,6 +102,16 @@ export const api = {
     targetLang: string,
   ): Promise<string[]> =>
     call("translate_lyrics", { cacheKey, lines, targetLang }),
+  getAnimatedCover: (
+    title: string,
+    artist: string,
+    album?: string | null,
+  ): Promise<import("./types").AnimatedCoverUrls | null> =>
+    call("get_animated_cover", {
+      title,
+      artist,
+      album: album ?? null,
+    }),
 
   resolveAudioStream: (track: Track): Promise<StreamInfo> =>
     call("resolve_audio_stream", { track }),

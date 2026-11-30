@@ -3,6 +3,7 @@
   import { onDestroy } from "svelte";
   import { t } from "../lib/i18n.svelte";
   import { player } from "../lib/stores/player.svelte";
+  import AnimatedCover from "./AnimatedCover.svelte";
   import SidebarLyricsPane from "./sidebar/SidebarLyricsPane.svelte";
   import SidebarPlayerControls from "./sidebar/SidebarPlayerControls.svelte";
   import SidebarQueuePane from "./sidebar/SidebarQueuePane.svelte";
@@ -11,6 +12,13 @@
   // Kept at SidebarPlayer level so switching tabs never cancels an active sleep timer
   let sleepRemainingSecs = $state<number | null>(null);
   let sleepInterval: number | undefined;
+  let tallCoverReady = $state(false);
+
+  let showTallBackdrop = $derived(
+    player.sidebarTab === "player" &&
+      !player.videoMode &&
+      Boolean(player.animatedCoverTallUrl),
+  );
 
   // Swipe-down to dismiss player sheet on mobile/compact viewports
   let scrollPaneEl = $state<HTMLDivElement | null>(null);
@@ -111,17 +119,41 @@
   ontouchend={handleTouchEnd}
   ontouchcancel={handleTouchEnd}
 >
+  {#if showTallBackdrop}
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-[72%] z-0 overflow-hidden">
+      <div
+        class="w-full h-full"
+        style="-webkit-mask-image: linear-gradient(180deg, #000 0%, #000 48%, rgba(0,0,0,0.72) 68%, rgba(0,0,0,0.24) 86%, transparent 100%);
+               mask-image: linear-gradient(180deg, #000 0%, #000 48%, rgba(0,0,0,0.72) 68%, rgba(0,0,0,0.24) 86%, transparent 100%);"
+      >
+        <AnimatedCover
+          showStaticFallback={false}
+          videoUrl={player.animatedCoverTallUrl}
+          playing={player.isPlaying && !player.partyMode}
+          onReadyChange={(r) => (tallCoverReady = r)}
+          class="w-full h-full"
+        />
+      </div>
+      <div
+        class="absolute inset-0 transition-opacity duration-500 {tallCoverReady
+          ? 'opacity-100'
+          : 'opacity-0'}"
+        style="background: linear-gradient(180deg, rgba(12, 12, 15, 0.34) 0%, rgba(12, 12, 15, 0.08) 20%, transparent 45%, rgba(12, 12, 15, 0.36) 76%, transparent 100%);"
+      ></div>
+    </div>
+  {/if}
+
   <!-- Mobile pull-down handle -->
   <div
     data-player-header
-    class="lg:hidden shrink-0 flex justify-center pt-[calc(0.55rem+var(--safe-top))] pb-0.5"
+    class="relative z-10 lg:hidden shrink-0 flex justify-center pt-[calc(0.55rem+var(--safe-top))] pb-0.5"
     aria-hidden="true"
   >
     <div class="w-10 h-1 rounded-full bg-[var(--border-strong)]"></div>
   </div>
 
   <!-- Top context bar -->
-  <div data-player-header class="shrink-0 flex items-center justify-between gap-3 px-5 pt-2 lg:pt-4 pb-2">
+  <div data-player-header class="relative z-10 shrink-0 flex items-center justify-between gap-3 px-5 pt-2 lg:pt-4 pb-2">
     <button
       type="button"
       class="icon-btn shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
@@ -142,12 +174,16 @@
   <!-- Active pane -->
   <div
     bind:this={scrollPaneEl}
-    class="flex-1 min-h-0 px-7 pb-4 flex flex-col {player.sidebarTab === 'lyrics'
+    class="relative z-10 flex-1 min-h-0 px-7 pb-4 flex flex-col {player.sidebarTab === 'lyrics'
       ? 'overflow-hidden'
       : 'overflow-y-auto scroll-y'}"
   >
     {#if player.sidebarTab === "player"}
-      <SidebarPlayerControls {sleepRemainingSecs} onSetSleepTimer={setSleepTimer} />
+      <SidebarPlayerControls
+        {sleepRemainingSecs}
+        onSetSleepTimer={setSleepTimer}
+        tallBackdropActive={showTallBackdrop && tallCoverReady}
+      />
     {:else if player.sidebarTab === "lyrics"}
       <SidebarLyricsPane />
     {:else if player.sidebarTab === "related"}
@@ -159,7 +195,7 @@
 
   <!-- Bottom tab bar -->
   <nav
-    class="shrink-0 grid grid-cols-4 gap-1 px-2.5 py-2 border-t border-[var(--border)] bg-[var(--bg-sidebar)]"
+    class="relative z-10 shrink-0 grid grid-cols-4 gap-1 px-2.5 py-2 border-t border-[var(--border)] bg-[var(--bg-sidebar)]"
     style="padding-bottom: calc(0.5rem + var(--safe-bottom));"
   >
     <button

@@ -1,0 +1,354 @@
+<script module lang="ts">
+  type HlsCtor = typeof import("hls.js").default;
+  let cachedHlsCtor: HlsCtor | null = null;
+  let hlsCtorPromise: Promise<HlsCtor> | null = null;
+
+  function loadHlsCtor(): Promise<HlsCtor> {
+    if (cachedHlsCtor) return Promise.resolve(cachedHlsCtor);
+    if (!hlsCtorPromise) {
+      hlsCtorPromise = import("hls.js").then((mod) => {
+        cachedHlsCtor = mod.default;
+        return mod.default;
+      });
+    }
+    return hlsCtorPromise;
+  }
+</script>
+
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { device } from "../lib/stores/device.svelte";
+  import { WebGLVideoBlitter } from "../lib/webglVideoBlitter";
+  import CoverImage from "./CoverImage.svelte";
+
+  interface Props {
+    src?: string | null;
+    fallbackSrc?: string | null;
+    videoUrl?: string | null;
+    alt?: string;
+    playing?: boolean;
+    eager?: boolean;
+    showStaticFallback?: boolean;
+    onReadyChange?: (ready: boolean) => void;
+    class?: string;
+  }
+
+  let {
+    src = null,
+    fallbackSrc = null,
+    videoUrl = null,
+    alt = "",
+    playing = true,
+    eager = true,
+    showStaticFallback = true,
+    onReadyChange,
+    class: className = "",
+  }: Props = $props();
+
+  let videoEl = $state<HTMLVideoElement | null>(null);
+  let canvasEl = $state<HTMLCanvasElement | null>(null);
+  let ready = $state(false);
+  let failed = $state(false);
+  let docHidden = $state(typeof document !== "undefined" ? document.hidden : false);
+  let reducedMotion = $state(
+    typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
+  // On Linux WebKitGTK, direct HTML5 <video> DMABUF overlays can flicker on several GPUs.
+  // Blitting video frames through WebGL onto a <canvas> routes output through the normal DOM compositor.
+  const useCanvasRenderer =
+    typeof navigator !== "undefined" &&
+    !device.isAndroid &&
+    /Linux/i.test(navigator.userAgent);
+
+  let blitter: WebGLVideoBlitter | null = null;
+  let blitterCanvas: HTMLCanvasElement | null = null;
+  let lastDrawnVideoTime = -1;
+
+  let shouldAnimate = $derived(Boolean(videoUrl && !reducedMotion && !failed));
+  let shouldPlay = $derived(shouldAnimate && playing && !docHidden);
+
+  function drawVideoFrame(force = false) {
+    if (!useCanvasRenderer) return;
+    const video = videoEl;
+    const canvas = canvasEl;
+    if (!video || !canvas || video.readyState < 2) return;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (vw <= 0 || vh <= 0) return;
+
+    if (!force && video.currentTime === lastDrawnVideoTime) return;
+    lastDrawnVideoTime = video.currentTime;
+
+    if (!blitter || blitterCanvas !== canvas) {
+      blitter?.dispose();
+      blitter = new WebGLVideoBlitter(canvas);
+      blitterCanvas = canvas;
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssSize = Math.max(canvas.clientWidth || 280, canvas.clientHeight || 280);
+    const maxDim = Math.min(Math.max(vw, vh), Math.max(320, Math.round(cssSize * dpr)));
+    const scale = Math.min(1, maxDim / Math.max(vw, vh));
+    const targetW = Math.max(2, Math.round(vw * scale));
+    const targetH = Math.max(2, Math.round(vh * scale));
+
+    blitter.draw(video, targetW, targetH);
+  }
+
+  onMount(() => {
+    const onVisibility = () => {
+      docHidden = document.hidden;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    let mq: MediaQueryList | null = null;
+    const onMotionChange = (e: MediaQueryListEvent) => {
+      reducedMotion = e.matches;
+    };
+    if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+      mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      reducedMotion = mq.matches;
+      mq.addEventListener?.("change", onMotionChange);
+    }
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      mq?.removeEventListener?.("change", onMotionChange);
+      blitter?.dispose();
+      blitter = null;
+      blitterCanvas = null;
+    };
+  });
+
+  // Reset state whenever videoUrl changes
+  $effect(() => {
+    void videoUrl;
+    ready = false;
+    failed = false;
+    lastDrawnVideoTime = -1;
+  });
+
+  $effect(() => {
+    const active = ready && shouldAnimate;
+    onReadyChange?.(active);
+    return () => {
+      onReadyChange?.(false);
+    };
+  });
+
+  // Attach HLS.js (or native HLS fallback) to the <video> element
+  $effect(() => {
+    const url = videoUrl;
+    const el = videoEl;
+    if (!shouldAnimate || !url || !el) return;
+
+    let cancelled = false;
+    let hls: import("hls.js").default | null = null;
+    let recoveredMediaError = false;
+    let triedNativeFallback = false;
+
+    const startNative = () => {
+      if (cancelled || triedNativeFallback) {
+        failed = true;
+        return;
+      }
+      triedNativeFallback = true;
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+      if (el.canPlayType("application/vnd.apple.mpegurl")) {
+        el.src = url;
+        el.load();
+        if (shouldPlay) {
+          void el.play().catch(() => {});
+        }
+      } else {
+        failed = true;
+      }
+    };
+
+    void (async () => {
+      try {
+        const Hls = await loadHlsCtor();
+        if (cancelled) return;
+
+        if (Hls.isSupported()) {
+          hls = new Hls({
+            enableWorker: true,
+            capLevelToPlayerSize: true,
+            startLevel: 0,
+            lowLatencyMode: false,
+            maxBufferLength: 15,
+            backBufferLength: Infinity,
+          });
+
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (!cancelled && shouldPlay) {
+              void el.play().catch(() => {});
+            }
+          });
+
+          hls.on(Hls.Events.ERROR, (_event, data) => {
+            if (cancelled || !data.fatal) return;
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMediaError && hls) {
+              recoveredMediaError = true;
+              hls.recoverMediaError();
+              return;
+            }
+            startNative();
+          });
+
+          hls.loadSource(url);
+          hls.attachMedia(el);
+        } else {
+          startNative();
+        }
+      } catch {
+        if (!cancelled) startNative();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+      try {
+        el.pause();
+        el.removeAttribute("src");
+        el.load();
+      } catch {
+        // ignore teardown errors
+      }
+    };
+  });
+
+  // Sync play/pause with player state and document visibility
+  $effect(() => {
+    const el = videoEl;
+    if (!el || !shouldAnimate) return;
+    if (shouldPlay) {
+      if (el.paused) {
+        void el.play().catch(() => {});
+      }
+    } else if (!el.paused) {
+      el.pause();
+    }
+  });
+
+  let lastLoopSeekAt = 0;
+
+  function restartFromStart(el: HTMLVideoElement) {
+    const now = performance.now();
+    if (now - lastLoopSeekAt < 250) return;
+    lastLoopSeekAt = now;
+    try {
+      el.currentTime = 0;
+    } catch {
+      // ignore seek errors before metadata
+    }
+    if (shouldPlay && el.paused) {
+      void el.play().catch(() => {});
+    }
+  }
+
+  function loopVideoIfNearEnd() {
+    const el = videoEl;
+    if (!el || !shouldPlay) return;
+    if (el.ended) {
+      restartFromStart(el);
+      return;
+    }
+    const dur = el.duration;
+    if (Number.isFinite(dur) && dur > 0.5 && el.currentTime >= dur - 0.1) {
+      restartFromStart(el);
+    }
+  }
+
+  // Drive WebGL canvas blitting on Linux WebKitGTK while video is actively playing
+  $effect(() => {
+    if (!useCanvasRenderer || !shouldPlay || !ready) return;
+    let rafId = 0;
+    const tick = () => {
+      loopVideoIfNearEnd();
+      drawVideoFrame(false);
+      rafId = window.requestAnimationFrame(tick);
+    };
+    drawVideoFrame(true);
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  });
+
+  function handleVideoReady() {
+    ready = true;
+    drawVideoFrame(true);
+    if (shouldPlay && videoEl?.paused) {
+      void videoEl.play().catch(() => {});
+    }
+  }
+
+  function handleVideoEnded() {
+    const el = videoEl;
+    if (!el || !shouldPlay) return;
+    lastLoopSeekAt = 0;
+    restartFromStart(el);
+    window.setTimeout(() => {
+      if (videoEl === el && shouldPlay && el.paused) {
+        void el.play().catch(() => {});
+      }
+    }, 60);
+  }
+</script>
+
+<div class="relative overflow-hidden {className}">
+  {#if showStaticFallback}
+    <CoverImage
+      class="w-full h-full !rounded-none"
+      {src}
+      {fallbackSrc}
+      {alt}
+      {eager}
+    />
+  {/if}
+
+  {#if shouldAnimate}
+    <video
+      bind:this={videoEl}
+      muted
+      playsinline
+      preload="auto"
+      crossorigin="anonymous"
+      aria-hidden="true"
+      class={useCanvasRenderer
+        ? "absolute top-0 left-0 w-8 h-8 opacity-[0.001] pointer-events-none"
+        : `absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
+      onloadeddata={handleVideoReady}
+      oncanplay={handleVideoReady}
+      onplaying={handleVideoReady}
+      ontimeupdate={loopVideoIfNearEnd}
+      onended={handleVideoEnded}
+      onerror={() => {
+        if (videoEl?.getAttribute("src")) {
+          failed = true;
+        }
+      }}
+    ></video>
+
+    {#if useCanvasRenderer}
+      <canvas
+        bind:this={canvasEl}
+        aria-hidden="true"
+        class="absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500 {ready
+          ? 'opacity-100'
+          : 'opacity-0'}"
+      ></canvas>
+    {/if}
+  {/if}
+</div>

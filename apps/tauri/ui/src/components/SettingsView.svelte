@@ -343,6 +343,34 @@
           />
         </div>
       </div>
+
+      <div class="p-4 rounded-b-2xl flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
+            <Sparkles size={16} />
+          </span>
+          <div class="min-w-0">
+            <div class="text-[14px] font-semibold leading-snug">{t("settings.animated_covers")}</div>
+            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.animated_covers_sub")}</div>
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={player.animatedCoversEnabled}
+          aria-label={t("settings.animated_covers")}
+          class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.animatedCoversEnabled
+            ? 'bg-[var(--accent)]'
+            : 'bg-[var(--control-track)]'}"
+          onclick={() => player.setAnimatedCoversEnabled(!player.animatedCoversEnabled)}
+        >
+          <span
+            class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.animatedCoversEnabled
+              ? 'translate-x-5'
+              : 'translate-x-0'}"
+          ></span>
+        </button>
+      </div>
     </div>
   </section>
 

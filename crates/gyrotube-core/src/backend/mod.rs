@@ -1,3 +1,4 @@
+mod animated_cover;
 mod catalog;
 mod lyrics;
 mod lyrics_word;
@@ -97,6 +98,7 @@ pub struct Backend {
     stream_cache: Arc<RwLock<HashMap<String, (Instant, StreamInfo)>>>,
     sponsorblock_cache: Arc<RwLock<SponsorBlockCacheMap>>,
     translation_cache: Arc<RwLock<TranslationCacheMap>>,
+    animated_cover_cache: Arc<RwLock<HashMap<String, Option<AnimatedCoverUrls>>>>,
     music_proofs: Arc<RwLock<HashMap<String, (Instant, Track)>>>,
     audio_locks: Arc<AudioLocks>,
 }
@@ -129,6 +131,7 @@ impl Backend {
             stream_cache: Arc::new(RwLock::new(HashMap::new())),
             sponsorblock_cache: Arc::new(RwLock::new(HashMap::new())),
             translation_cache: Arc::new(RwLock::new(HashMap::new())),
+            animated_cover_cache: Arc::new(RwLock::new(HashMap::new())),
             music_proofs: Arc::default(),
             audio_locks: Arc::default(),
         }
@@ -157,4 +160,5 @@ impl Backend {
 
 }
 
+pub use animated_cover::AnimatedCoverUrls;
 pub(crate) use parsers::validate_video_id;

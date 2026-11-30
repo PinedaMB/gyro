@@ -475,7 +475,7 @@ impl Backend {
 
 }
 
-fn strip_lyrics_query_noise(title: &str) -> String {
+pub(super) fn strip_lyrics_query_noise(title: &str) -> String {
     let mut out = title.trim().to_string();
     for (open, close) in [('(', ')'), ('[', ']')] {
         while let Some(start) = out.find(open) {
@@ -508,7 +508,7 @@ fn strip_lyrics_query_noise(title: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn normalize_lyrics_match(s: &str) -> String {
+pub(super) fn normalize_lyrics_match(s: &str) -> String {
     strip_lyrics_query_noise(s)
         .to_lowercase()
         .chars()

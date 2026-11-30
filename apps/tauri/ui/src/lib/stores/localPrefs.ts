@@ -8,6 +8,7 @@ const KEYS = {
   downloadedPlaylists: "gyrotube.downloaded_playlists_v1",
   spinDisplayName: "gyrotube.spin_display_name_v1",
   sponsorBlockEnabled: "gyrotube.sponsorblock_enabled_v1",
+  animatedCoversEnabled: "gyrotube.animated_covers_enabled_v1",
   lyricsOffsets: "gyrotube.lyrics_offsets_v1",
   showRomanization: "gyrotube.show_romanization_v1",
   showTranslation: "gyrotube.show_translation_v1",
@@ -122,6 +123,26 @@ export function writeSponsorBlockEnabled(enabled: boolean): void {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(KEYS.sponsorBlockEnabled, enabled ? "1" : "0");
+  } catch {
+    // ignore
+  }
+}
+
+export function readAnimatedCoversEnabled(): boolean {
+  if (typeof localStorage === "undefined") return true;
+  try {
+    const raw = localStorage.getItem(KEYS.animatedCoversEnabled);
+    if (raw === "0" || raw === "false") return false;
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export function writeAnimatedCoversEnabled(enabled: boolean): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(KEYS.animatedCoversEnabled, enabled ? "1" : "0");
   } catch {
     // ignore
   }

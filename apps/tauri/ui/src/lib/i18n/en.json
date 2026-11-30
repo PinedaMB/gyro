@@ -423,6 +423,8 @@
   "player.sponsorblock_skipped": "SponsorBlock · Skipped non-music segment",
   "settings.sponsorblock": "SponsorBlock",
   "settings.sponsorblock_sub": "Auto-skip intros, skits, and outros in music videos using private hash prefixes",
+  "settings.animated_covers": "Animated covers",
+  "settings.animated_covers_sub": "Show Apple Music animated album artwork in the player when available",
   "settings.palette": "Color palette",
   "settings.palette_sub": "Customize the interface color scheme",
   "settings.palette_gyro": "Gyro",

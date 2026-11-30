@@ -289,6 +289,7 @@ pub fn run() {
             commands::get_lyrics,
             commands::get_lyrics_sources,
             commands::translate_lyrics,
+            commands::get_animated_cover,
             commands::fetch_spotify_playlist,
             commands::match_external_track,
             commands::resolve_audio_stream,

@@ -423,6 +423,8 @@
   "player.sponsorblock_skipped": "SponsorBlock · Segmento no musical omitido",
   "settings.sponsorblock": "SponsorBlock",
   "settings.sponsorblock_sub": "Salta intros, skits y outros en videos musicales usando prefijos de hash privados",
+  "settings.animated_covers": "Portadas animadas",
+  "settings.animated_covers_sub": "Muestra portadas animadas de Apple Music en el reproductor cuando estén disponibles",
   "settings.palette": "Paleta de colores",
   "settings.palette_sub": "Personaliza los colores de la interfaz",
   "settings.palette_gyro": "Gyro",

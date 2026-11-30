@@ -33,6 +33,7 @@
   } from "../lib/lyricsFormat";
   import { player } from "../lib/stores/player.svelte";
   import { formatDuration } from "../lib/types";
+  import AnimatedCover from "./AnimatedCover.svelte";
   import CoverImage from "./CoverImage.svelte";
   import LyricsOptionsMenu from "./sidebar/LyricsOptionsMenu.svelte";
   import SyncedVideoPlayer from "./SyncedVideoPlayer.svelte";
@@ -157,9 +158,24 @@
   class="fixed inset-0 z-50 flex flex-col bg-[var(--bg)] text-[var(--text)] select-none overflow-hidden"
   style="background-image: radial-gradient(ellipse at 26% 36%, rgba(var(--ambient-rgb), var(--ambient-party-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-party-b)) 42%, transparent 74%);"
 >
+  {#if !player.videoMode && player.animatedCoverTallUrl}
+    <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <AnimatedCover
+        showStaticFallback={false}
+        videoUrl={player.animatedCoverTallUrl}
+        playing={player.isPlaying}
+        class="w-full h-full opacity-35 scale-105 blur-[2px]"
+      />
+      <div
+        class="absolute inset-0"
+        style="background: radial-gradient(ellipse at 30% 35%, transparent 0%, rgba(0, 0, 0, 0.55) 62%, var(--bg) 100%), linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.2) 45%, var(--bg) 100%);"
+      ></div>
+    </div>
+  {/if}
+
   <!-- Top bar -->
   <header
-    class="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-7 pt-[calc(0.75rem+var(--safe-top))] pb-3 lg:py-5"
+    class="relative z-10 shrink-0 flex items-center justify-between gap-2 px-4 sm:px-7 pt-[calc(0.75rem+var(--safe-top))] pb-3 lg:py-5"
   >
     <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
       <span
@@ -185,7 +201,7 @@
 
   <!-- Mobile compact now-playing header -->
   {#if player.currentTrack}
-    <div class="flex lg:hidden shrink-0 items-center gap-3 px-4 pb-2">
+    <div class="relative z-10 flex lg:hidden shrink-0 items-center gap-3 px-4 pb-2">
       <CoverImage
         class="track-cover !w-12 !h-12 !rounded-[10px] shrink-0 shadow-md"
         src={player.currentTrack.cover_url}
@@ -215,7 +231,7 @@
   {/if}
 
   <!-- Main stage: full-height lyrics on mobile, 2-column stage on desktop -->
-  <div class="flex-1 min-h-0 overflow-hidden flex flex-col lg:grid lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-10 px-4 sm:px-8 lg:px-10 lg:pb-8 max-w-[1440px] w-full mx-auto">
+  <div class="relative z-10 flex-1 min-h-0 overflow-hidden flex flex-col lg:grid lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-10 px-4 sm:px-8 lg:px-10 lg:pb-8 max-w-[1440px] w-full mx-auto">
     <!-- Desktop left column: Art / Synced Video + Info + Controls + Up Next -->
     <div class="hidden lg:flex flex-col items-center justify-center gap-5">
       {#if player.videoMode && player.currentTrack}
@@ -223,10 +239,12 @@
       {:else}
         {#key player.currentTrack?.id ?? "none"}
           <div in:scale={{ start: 0.94, duration: 280, easing: cubicOut }}>
-            <CoverImage
+            <AnimatedCover
               class="party-cover !w-[292px] !h-[292px] !rounded-[22px] border border-white/12 shadow-[0_26px_64px_rgba(0,0,0,0.58)]"
               src={player.currentTrack?.cover_large_url}
               fallbackSrc={player.currentTrack?.cover_url}
+              videoUrl={player.animatedCover?.square_url ?? null}
+              playing={player.isPlaying}
               alt={player.currentTrack?.title ?? ""}
               eager={true}
             />

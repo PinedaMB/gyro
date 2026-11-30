@@ -1,3 +1,8 @@
+export interface AnimatedCoverUrls {
+  square_url: string | null;
+  tall_url: string | null;
+}
+
 export interface Track {
   id: string;
   title: string;

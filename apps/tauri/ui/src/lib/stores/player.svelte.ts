@@ -20,6 +20,7 @@ import {
 import { hashToView, isSameView, type RouteState, viewToHash } from "../router";
 import { parseYtmUrl } from "../ytmUrl";
 import {
+  readAnimatedCoversEnabled,
   readDownloadedPlaylistKeys,
   readHiddenTrackIds,
   readIntegrationsSettings,
@@ -34,6 +35,7 @@ import {
   readSpinDisplayName,
   readSponsorBlockEnabled,
   readTranslationLang,
+  writeAnimatedCoversEnabled,
   writeDownloadedPlaylistKeys,
   writeHiddenTrackIds,
   writeIntegrationsSettings,
@@ -75,6 +77,7 @@ import {
 } from "./sessionPersistence";
 import type {
   ActiveView,
+  AnimatedCoverUrls,
   AppLanguage,
   Artist,
   AudioQuality,
@@ -139,10 +142,21 @@ class PlayerStore {
   themeMode = $state<ThemeMode>(readThemeMode());
   themePalette = $state<ThemePalette>(readThemePalette());
   sponsorBlockEnabled = $state<boolean>(readSponsorBlockEnabled());
+  animatedCoversEnabled = $state<boolean>(readAnimatedCoversEnabled());
   language = $state<AppLanguage>("Auto");
 
   // Dynamic ambient color extracted from current cover
   ambientRgb = $state<[number, number, number] | null>(null);
+  animatedCover = $state<AnimatedCoverUrls | null>(null);
+  private animatedCoverGen = 0;
+
+  get animatedCoverSquareUrl(): string | null {
+    return this.animatedCover?.square_url ?? this.animatedCover?.tall_url ?? null;
+  }
+
+  get animatedCoverTallUrl(): string | null {
+    return this.animatedCover?.tall_url ?? null;
+  }
 
   // Lyrics & per-track timing offsets
   lyrics = $state<LyricsData>({ type: "None" });
@@ -469,6 +483,7 @@ class PlayerStore {
             if (this.currentTrack?.id === restored.id) this.ambientRgb = rgb;
           });
         }
+        this.loadAnimatedCoverForTrack(restored);
         this.lyricsLoading = true;
         void api
           .getLyrics(restored.title, restored.artist, restored.duration_secs, restored.id)
@@ -675,6 +690,37 @@ class PlayerStore {
     } else if (this.currentTrack) {
       this.loadSponsorBlockForCurrent(this.loadGen);
     }
+  }
+
+  public setAnimatedCoversEnabled(enabled: boolean): void {
+    this.animatedCoversEnabled = enabled;
+    writeAnimatedCoversEnabled(enabled);
+    if (!enabled) {
+      this.animatedCoverGen++;
+      this.animatedCover = null;
+    } else if (this.currentTrack) {
+      this.loadAnimatedCoverForTrack(this.currentTrack);
+    }
+  }
+
+  private loadAnimatedCoverForTrack(track: Track): void {
+    const reqGen = ++this.animatedCoverGen;
+    this.animatedCover = null;
+    if (!this.animatedCoversEnabled || !isTauriRuntime() || this.isOffline) return;
+    void api
+      .getAnimatedCover(track.title, track.artist, track.album)
+      .then((urls) => {
+        if (
+          this.animatedCoverGen === reqGen &&
+          this.animatedCoversEnabled &&
+          this.currentTrack?.id === track.id
+        ) {
+          this.animatedCover = urls;
+        }
+      })
+      .catch(() => {
+        // Silent fallback to static cover
+      });
   }
 
   public adjustLyricsOffset(deltaSecs: number): void {
@@ -2264,6 +2310,8 @@ class PlayerStore {
     this.engine.stop();
     this.lyrics = { type: "None" };
     this.ambientRgb = null;
+    this.animatedCoverGen++;
+    this.animatedCover = null;
     void this.persistSession();
   }
 
@@ -2338,6 +2386,7 @@ class PlayerStore {
     } else {
       this.ambientRgb = null;
     }
+    this.loadAnimatedCoverForTrack(track);
 
     this.engine.updateMediaSession(track, {
       onPlay: () => void this.play(),
