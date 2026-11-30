@@ -424,6 +424,12 @@
     {/await}
   {/if}
 
+  {#if updater.whatsNewOpen}
+    {#await import("./components/WhatsNewModal.svelte") then { default: WhatsNewModal }}
+      <WhatsNewModal />
+    {/await}
+  {/if}
+
   <ContextMenu />
   <GlobalTooltip />
 

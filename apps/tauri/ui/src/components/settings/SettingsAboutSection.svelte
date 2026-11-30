@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, Download, ExternalLink, Heart, Info, RefreshCw, ShieldCheck, X } from "lucide-svelte";
+  import { Check, Download, ExternalLink, Heart, Info, RefreshCw, ShieldCheck, Sparkles, X } from "lucide-svelte";
   import { cubicOut } from "svelte/easing";
   import { fade, scale } from "svelte/transition";
   import { getAndroidBridge } from "../../lib/androidBridge";
@@ -161,6 +161,26 @@
           ></div>
         </div>
       {/if}
+    </div>
+
+    <!-- What's New / Changelog row -->
+    <div class="px-4 py-3 flex items-center justify-between gap-3 text-[13px]">
+      <div class="min-w-0">
+        <div class="font-medium text-[var(--text)] inline-flex items-center gap-1.5">
+          <Sparkles size={14} class="text-[var(--accent-bright)] shrink-0" />
+          <span>{t("whats_new.title")}</span>
+        </div>
+        <div class="text-[12px] text-[var(--text-muted)] mt-0.5">
+          {t("whats_new.settings_sub", { version: updater.currentVersion })}
+        </div>
+      </div>
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors shrink-0"
+        onclick={() => updater.openWhatsNew()}
+      >
+        <span>{t("whats_new.view_btn")}</span>
+      </button>
     </div>
 
     <div class="px-4 py-3 flex items-center justify-between gap-4 text-[13px]">

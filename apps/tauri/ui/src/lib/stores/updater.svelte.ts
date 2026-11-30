@@ -1,7 +1,9 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getAndroidBridge, getAndroidWindow } from "../androidBridge";
 import { api, isTauriRuntime } from "../api";
+import { getChangelogForVersion, normalizeVersion } from "../changelog";
 import { t } from "../i18n.svelte";
+import { readLastSeenChangelogVersion, writeLastSeenChangelogVersion } from "./localPrefs";
 import { player } from "./player.svelte";
 
 export type UpdateStatus = "idle" | "checking" | "up_to_date" | "available" | "installing" | "error";
@@ -15,12 +17,22 @@ class UpdaterStore {
   public downloadUrl = $state<string | null>(null);
   public progressPct = $state<number | null>(null);
   public errorMessage = $state<string | null>(null);
+  public whatsNewOpen = $state(false);
 
   private initialized = false;
   private unlistenProgress: UnlistenFn | null = null;
 
   public get updateAvailable(): boolean {
     return this.status === "available" || this.status === "installing";
+  }
+
+  public openWhatsNew(): void {
+    this.whatsNewOpen = true;
+  }
+
+  public closeWhatsNew(): void {
+    this.whatsNewOpen = false;
+    writeLastSeenChangelogVersion(normalizeVersion(this.currentVersion));
   }
 
   public init(): void {
@@ -30,7 +42,18 @@ class UpdaterStore {
     void api
       .getAppVersion()
       .then((v) => {
-        if (v) this.currentVersion = v;
+        if (!v) return;
+        this.currentVersion = v;
+        const norm = normalizeVersion(v);
+        const lastSeen = readLastSeenChangelogVersion();
+        if (lastSeen !== norm && getChangelogForVersion(norm)) {
+          // Wait briefly so the splash screen finishes dismissing before showing the modal
+          window.setTimeout(() => {
+            if (!player.partyMode && !player.spinOpen) {
+              this.whatsNewOpen = true;
+            }
+          }, 950);
+        }
       })
       .catch(() => {});
 

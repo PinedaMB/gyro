@@ -9,6 +9,7 @@ const KEYS = {
   spinDisplayName: "gyrotube.spin_display_name_v1",
   sponsorBlockEnabled: "gyrotube.sponsorblock_enabled_v1",
   animatedCoversEnabled: "gyrotube.animated_covers_enabled_v1",
+  lastSeenChangelogVersion: "gyrotube.last_seen_changelog_v1",
   lyricsOffsets: "gyrotube.lyrics_offsets_v1",
   showRomanization: "gyrotube.show_romanization_v1",
   showTranslation: "gyrotube.show_translation_v1",
@@ -143,6 +144,25 @@ export function writeAnimatedCoversEnabled(enabled: boolean): void {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(KEYS.animatedCoversEnabled, enabled ? "1" : "0");
+  } catch {
+    // ignore
+  }
+}
+
+export function readLastSeenChangelogVersion(): string | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(KEYS.lastSeenChangelogVersion);
+    return raw && raw.trim() ? raw.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLastSeenChangelogVersion(version: string): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    localStorage.setItem(KEYS.lastSeenChangelogVersion, version.trim());
   } catch {
     // ignore
   }
