@@ -70,10 +70,14 @@ class PlaybackForegroundService : Service() {
 
         @Volatile
         var onMediaAction: ((String) -> Unit)? = null
+
+        @Volatile
+        var isRunning: Boolean = false
     }
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         createNotificationChannel()
         val pm = getSystemService(PowerManager::class.java)
         wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Gyro::PlaybackWakeLock")?.apply {
@@ -138,7 +142,12 @@ class PlaybackForegroundService : Service() {
             }
         }
 
-        if (intent != null) {
+        if (intent == null) {
+            if (!currentPlaying) {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        } else {
             currentTitle = intent.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: "Gyro"
             currentArtist = intent.getStringExtra(EXTRA_ARTIST) ?: ""
             currentPlaying = intent.getBooleanExtra(EXTRA_PLAYING, true)
@@ -158,7 +167,10 @@ class PlaybackForegroundService : Service() {
             }
         }
 
-        updateSessionAndNotification(startInForeground = currentPlaying)
+        // Always satisfy Android's startForeground() contract when started via startForegroundService,
+        // then detach immediately if paused so the notification remains dismissible without risking
+        // ForegroundServiceDidNotStartInTimeException.
+        updateSessionAndNotification(startInForeground = true)
 
         if (currentPlaying) {
             if (wakeLock?.isHeld == false) {
@@ -172,7 +184,7 @@ class PlaybackForegroundService : Service() {
             stopForeground(STOP_FOREGROUND_DETACH)
         }
 
-        return START_STICKY
+        return if (currentPlaying) START_STICKY else START_NOT_STICKY
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -293,14 +305,19 @@ class PlaybackForegroundService : Service() {
 
         val notification = buildNotification()
         if (startInForeground) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-                )
-            } else {
-                startForeground(NOTIFICATION_ID, notification)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    startForeground(
+                        NOTIFICATION_ID,
+                        notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                    )
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+            } catch (_: Throwable) {
+                val manager = getSystemService(NotificationManager::class.java)
+                manager?.notify(NOTIFICATION_ID, notification)
             }
         } else {
             val manager = getSystemService(NotificationManager::class.java)
@@ -321,6 +338,7 @@ class PlaybackForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        isRunning = false
         if (noisyReceiverRegistered) {
             try {
                 unregisterReceiver(becomingNoisyReceiver)

@@ -204,8 +204,11 @@
         if (Hls.isSupported()) {
           hls = new Hls({
             enableWorker: true,
-            capLevelToPlayerSize: true,
-            startLevel: 0,
+            // When blitting to <canvas>, the hidden source <video> is 32x32 so capping
+            // by video element size would force the lowest quality level.
+            capLevelToPlayerSize: !useCanvasRenderer,
+            startLevel: -1,
+            abrEwmaDefaultEstimate: 5_000_000,
             lowLatencyMode: false,
             maxBufferLength: 15,
             backBufferLength: Infinity,

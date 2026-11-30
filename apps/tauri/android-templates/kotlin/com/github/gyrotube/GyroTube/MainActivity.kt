@@ -568,6 +568,11 @@ class MainActivity : TauriActivity() {
           stopService(Intent(this@MainActivity, PlaybackForegroundService::class.java))
           return@runOnUiThread
         }
+        // Do not spin up PlaybackForegroundService when the app is idle/restored paused;
+        // wait until playback actually starts so Android never enforces an idle FGS timeout.
+        if (!playing && !PlaybackForegroundService.isRunning) {
+          return@runOnUiThread
+        }
         val intent = Intent(this@MainActivity, PlaybackForegroundService::class.java).apply {
           putExtra(PlaybackForegroundService.EXTRA_TITLE, title.ifBlank { "Gyro" })
           putExtra(PlaybackForegroundService.EXTRA_ARTIST, artist)
@@ -577,7 +582,11 @@ class MainActivity : TauriActivity() {
           putExtra(PlaybackForegroundService.EXTRA_DURATION_MS, durationMs.coerceAtLeast(0L))
         }
         try {
-          ContextCompat.startForegroundService(this@MainActivity, intent)
+          if (playing) {
+            ContextCompat.startForegroundService(this@MainActivity, intent)
+          } else {
+            startService(intent)
+          }
         } catch (_: Throwable) {
           // Ignore OS background start restrictions if already backgrounded
         }
