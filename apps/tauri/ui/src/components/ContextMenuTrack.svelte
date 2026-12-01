@@ -14,6 +14,7 @@
     Radio,
     Trash2,
     User,
+    X,
   } from "lucide-svelte";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
@@ -77,19 +78,30 @@
     </div>
   </div>
   {#if device.isMobile}
-    <button
-      type="button"
-      class="icon-btn !w-9 !h-9 shrink-0 rounded-full {fav
-        ? 'text-[var(--fav-coral)] bg-[var(--fav-coral)]/12'
-        : 'text-[var(--text-muted)] bg-[var(--surface)]'}"
-      title={fav ? t("player.favorite_remove") : t("player.favorite_add")}
-      aria-label={fav ? t("player.favorite_remove") : t("player.favorite_add")}
-      onclick={() => {
-        player.toggleFavorite(track);
-      }}
-    >
-      <Heart size={17} fill={fav ? "currentColor" : "none"} />
-    </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        class="icon-btn !w-9 !h-9 shrink-0 rounded-full {fav
+          ? 'text-[var(--fav-coral)] bg-[var(--fav-coral)]/12'
+          : 'text-[var(--text-muted)] bg-[var(--surface)]'}"
+        title={fav ? t("player.favorite_remove") : t("player.favorite_add")}
+        aria-label={fav ? t("player.favorite_remove") : t("player.favorite_add")}
+        onclick={() => {
+          player.toggleFavorite(track);
+        }}
+      >
+        <Heart size={17} fill={fav ? "currentColor" : "none"} />
+      </button>
+      <button
+        type="button"
+        class="icon-btn !w-9 !h-9 shrink-0 rounded-full bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95 transition-transform"
+        title={t("common.close")}
+        aria-label={t("common.close")}
+        onclick={() => contextMenu.close()}
+      >
+        <X size={16} />
+      </button>
+    </div>
   {/if}
 </div>
 

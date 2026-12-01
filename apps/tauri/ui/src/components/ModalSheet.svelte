@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fade, fly } from "svelte/transition";
   import { device } from "../lib/stores/device.svelte";
 
   interface Props {
@@ -19,6 +21,7 @@
     typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype;
 
   $effect(() => {
+    if (device.isMobile) return;
     const el = dialogEl;
     if (!el) return;
     if (open) {
@@ -56,31 +59,68 @@
       onClose();
     }
   }
+
+  function handleWindowKeydown(e: KeyboardEvent) {
+    if (device.isMobile && open && e.key === "Escape") {
+      e.preventDefault();
+      onClose();
+    }
+  }
+
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.remove();
+      },
+    };
+  }
 </script>
 
-<dialog
-  bind:this={dialogEl}
-  aria-label={label}
-  {...({ closedby: "any" } as Record<string, string>)}
-  class="modal-sheet {device.isMobile
-    ? 'modal-sheet-mobile w-full max-w-none max-h-[88vh] rounded-t-3xl border-t border-[var(--border-strong)] shadow-[0_-18px_52px_rgba(0,0,0,0.65)]'
-    : 'modal-sheet-desktop max-h-[calc(100vh-48px)] rounded-[18px] border border-[var(--border-strong)] shadow-[0_24px_64px_rgba(0,0,0,0.62)]'} overflow-y-auto scroll-y bg-[var(--bg-elevated)] text-[var(--text)] p-0"
-  style={device.isMobile
-    ? "padding-bottom: calc(1rem + var(--safe-bottom));"
-    : `width: min(${maxWidth}px, calc(100vw - 32px));`}
-  onpointerdown={handlePointerDown}
-  onpointerup={handlePointerUp}
-  onclose={handleClose}
->
-  {#if open}
-    {#if device.isMobile}
-      <div class="sticky top-0 z-20 flex justify-center pt-2.5 pb-1 bg-[var(--bg-elevated)]">
-        <div class="w-10 h-1 rounded-full bg-[var(--border-strong)]" aria-hidden="true"></div>
+<svelte:window onkeydown={handleWindowKeydown} />
+
+{#if device.isMobile}
+  <div use:portal class="contents">
+    {#if open}
+      <div
+        transition:fade|global={{ duration: 150 }}
+        class="fixed inset-0 z-[90] bg-black/65"
+        role="presentation"
+        onclick={onClose}
+      ></div>
+
+      <div
+        in:fly|global={{ y: 260, duration: 210, easing: cubicOut }}
+        out:fly|global={{ y: 220, duration: 150, opacity: 1, easing: cubicOut }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        class="fixed inset-x-0 bottom-0 z-[91] max-h-[88vh] overflow-y-auto scroll-y overscroll-contain rounded-t-[26px] bg-[var(--bg-elevated)] text-[var(--text)] border-t border-[var(--border-strong)] shadow-[0_-18px_52px_rgba(0,0,0,0.68)]"
+        style="padding-bottom: calc(1.15rem + var(--safe-bottom));"
+      >
+        <div class="flex justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div class="w-9 h-1 rounded-full bg-white/20"></div>
+        </div>
+        {@render children()}
       </div>
     {/if}
-    {@render children()}
-  {/if}
-</dialog>
+  </div>
+{:else}
+  <dialog
+    bind:this={dialogEl}
+    aria-label={label}
+    {...({ closedby: "any" } as Record<string, string>)}
+    class="modal-sheet modal-sheet-desktop max-h-[calc(100vh-48px)] rounded-[18px] border border-[var(--border-strong)] shadow-[0_24px_64px_rgba(0,0,0,0.62)] overflow-y-auto scroll-y bg-[var(--bg-elevated)] text-[var(--text)] p-0"
+    style={`width: min(${maxWidth}px, calc(100vw - 32px));`}
+    onpointerdown={handlePointerDown}
+    onpointerup={handlePointerUp}
+    onclose={handleClose}
+  >
+    {#if open}
+      {@render children()}
+    {/if}
+  </dialog>
+{/if}
 
 <style>
   dialog.modal-sheet:modal {
@@ -91,10 +131,6 @@
     background-color: rgba(0, 0, 0, 0.7);
     overflow: hidden;
     overscroll-behavior: contain;
-  }
-
-  dialog.modal-sheet-mobile[open] {
-    margin: auto 0 0 0;
   }
 
   dialog.modal-sheet-desktop[open] {

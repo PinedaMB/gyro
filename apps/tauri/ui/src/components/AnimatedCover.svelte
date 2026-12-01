@@ -70,6 +70,8 @@
   let lastDrawnVideoTime = -1;
   let canvasCssSize = 280;
   let fullDurationReady = false;
+  let minReadyPx = 0;
+  let allowLowResFallback = false;
 
   let shouldAnimate = $derived(Boolean(videoUrl && !reducedMotion && !failed));
   let shouldPlay = $derived(shouldAnimate && playing && !docHidden);
@@ -185,8 +187,11 @@
     let mediaRetries = 0;
     let networkRetries = 0;
     let retryTimer: number | null = null;
+    let lowResFallbackTimer: number | null = null;
     let triedNativeFallback = false;
     fullDurationReady = false;
+    minReadyPx = 0;
+    allowLowResFallback = false;
 
     const startNative = () => {
       if (cancelled || triedNativeFallback) {
@@ -200,6 +205,7 @@
       }
       if (el.canPlayType("application/vnd.apple.mpegurl")) {
         fullDurationReady = true;
+        minReadyPx = 0;
         el.src = url;
         el.load();
         if (shouldPlay) {
@@ -219,11 +225,13 @@
           const isLowResBackdrop = Boolean(maxRenderPx && maxRenderPx <= 480);
           hls = new Hls({
             enableWorker: true,
-            // When blitting to <canvas>, the hidden source <video> is 32x32 so capping
-            // by video element size would force the lowest quality level.
-            capLevelToPlayerSize: !useCanvasRenderer,
+            // Wait until MANIFEST_PARSED picks the exact target level before fetching
+            // fragment 0; otherwise a low-res fragment 0 gets cached in the back-buffer
+            // and replays blurry on every loop restart.
+            autoStartLoad: false,
+            capLevelToPlayerSize: false,
             startLevel: isLowResBackdrop ? 0 : -1,
-            abrEwmaDefaultEstimate: isLowResBackdrop ? 1_000_000 : 5_000_000,
+            abrEwmaDefaultEstimate: isLowResBackdrop ? 1_000_000 : 8_000_000,
             lowLatencyMode: false,
             maxBufferLength: 30,
             backBufferLength: Infinity,
@@ -236,7 +244,71 @@
           });
 
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            if (!cancelled && shouldPlay) {
+            if (cancelled || !hls) return;
+            const levels = hls.levels;
+            if (levels.length > 0) {
+              // Pick and lock the crispest level up to the target ceiling so fragment 0
+              // is fetched at full target quality and never drops on loop restart.
+              const maxAllowedDim = isLowResBackdrop ? 720 : 1440;
+              let bestIdx = -1;
+              let bestDim = 0;
+              let bestBitrate = -1;
+              let smallestOverIdx = -1;
+              let smallestOverDim = Infinity;
+              let highestBitrateIdx = 0;
+              let highestBitrate = -1;
+
+              for (let i = 0; i < levels.length; i++) {
+                const lvl = levels[i];
+                const dim = Math.max(lvl.width || 0, lvl.height || 0);
+                const br = lvl.bitrate || 0;
+                if (br > highestBitrate) {
+                  highestBitrate = br;
+                  highestBitrateIdx = i;
+                }
+                if (dim <= 0) continue;
+                if (dim <= maxAllowedDim) {
+                  if (dim > bestDim || (dim === bestDim && br > bestBitrate)) {
+                    bestDim = dim;
+                    bestBitrate = br;
+                    bestIdx = i;
+                  }
+                } else if (dim < smallestOverDim) {
+                  smallestOverDim = dim;
+                  smallestOverIdx = i;
+                }
+              }
+
+              const targetIdx =
+                bestIdx >= 0
+                  ? bestIdx
+                  : smallestOverIdx >= 0
+                    ? smallestOverIdx
+                    : highestBitrateIdx;
+              const targetDim =
+                bestIdx >= 0
+                  ? bestDim
+                  : smallestOverIdx >= 0
+                    ? smallestOverDim
+                    : 0;
+
+              hls.startLevel = targetIdx;
+              hls.currentLevel = targetIdx;
+              hls.loadLevel = targetIdx;
+              hls.autoLevelCapping = targetIdx;
+
+              if (!isLowResBackdrop && targetDim > 0) {
+                minReadyPx = Math.min(720, targetDim);
+                lowResFallbackTimer = window.setTimeout(() => {
+                  lowResFallbackTimer = null;
+                  if (cancelled) return;
+                  allowLowResFallback = true;
+                  handleVideoReady();
+                }, 3000);
+              }
+            }
+            hls.startLoad(0);
+            if (shouldPlay) {
               void el.play().catch(() => {});
             }
           });
@@ -280,6 +352,10 @@
       if (retryTimer !== null) {
         window.clearTimeout(retryTimer);
         retryTimer = null;
+      }
+      if (lowResFallbackTimer !== null) {
+        window.clearTimeout(lowResFallbackTimer);
+        lowResFallbackTimer = null;
       }
       if (hls) {
         hls.destroy();
@@ -383,7 +459,8 @@
   function handleVideoReady() {
     const el = videoEl;
     if (!el) return;
-    if (el.readyState >= 2 && el.videoWidth > 0) {
+    const videoDim = Math.max(el.videoWidth, el.videoHeight);
+    if (el.readyState >= 2 && videoDim > 0 && (allowLowResFallback || videoDim >= minReadyPx)) {
       ready = true;
       drawVideoFrame(true);
     }
@@ -422,7 +499,8 @@
       muted
       playsinline
       preload="auto"
-      crossorigin="anonymous"
+      poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+      crossorigin={useCanvasRenderer ? "anonymous" : undefined}
       aria-hidden="true"
       class={useCanvasRenderer
         ? "absolute top-0 left-0 w-8 h-8 opacity-[0.001] pointer-events-none"

@@ -35,11 +35,10 @@
   maxWidth={464}
   onClose={() => player.closeSpin()}
 >
-  <div class="flex flex-col max-h-[84vh] sm:max-h-[calc(100vh-56px)]">
-    <!-- Sticky Header -->
+  <div class="flex flex-col sm:max-h-[calc(100vh-56px)]">
+    <!-- Header -->
     <header
-      class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--border)]"
-      style="background: linear-gradient(180deg, rgba(var(--ambient-rgb), 0.1) 0%, transparent 100%);"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 pt-1.5 pb-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)]"
     >
       <div class="flex items-center gap-2.5 min-w-0">
         <span
@@ -80,8 +79,8 @@
       </button>
     </header>
 
-    <!-- Scrollable Body -->
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-y p-5 space-y-4">
+    <!-- Body -->
+    <div class="sm:flex-1 sm:min-h-0 sm:overflow-y-auto sm:scroll-y px-4 py-4 sm:p-5 space-y-4">
       <!-- Segmented mode switch -->
       <SegmentedControl
         options={tabOptions}

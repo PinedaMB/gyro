@@ -5,6 +5,7 @@
   import { getAndroidBridge } from "../../lib/androidBridge";
   import { api, isTauriRuntime } from "../../lib/api";
   import { t } from "../../lib/i18n.svelte";
+  import { player } from "../../lib/stores/player.svelte";
   import { updater } from "../../lib/stores/updater.svelte";
 
   const GITHUB_URL = "https://github.com/PinedaMB/gyrotube";
@@ -28,10 +29,63 @@
   let tapResetTimer: number | undefined;
   let easterEggOpen = $state(false);
   let logoPop = $state(false);
+  let chibiBounce = $state(false);
+  let chibiBounceTimer: number | undefined;
+
+  interface EggBurst {
+    id: number;
+    dx: number;
+    dy: number;
+    rot: number;
+    symbol: string;
+  }
+  let nextBurstId = 0;
+  let bursts = $state<EggBurst[]>([]);
+  const BURST_SYMBOLS = ["💗", "🌻", "✨", "🌸", "💖"];
+
+  let isNaomiPalette = $derived(player.themePalette === "rose-pine");
 
   $effect(() => () => {
     window.clearTimeout(tapResetTimer);
+    window.clearTimeout(chibiBounceTimer);
   });
+
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.remove();
+      },
+    };
+  }
+
+  function triggerChibiBurst() {
+    chibiBounce = false;
+    window.clearTimeout(chibiBounceTimer);
+    requestAnimationFrame(() => {
+      chibiBounce = true;
+      chibiBounceTimer = window.setTimeout(() => {
+        chibiBounce = false;
+      }, 420);
+    });
+
+    const created: EggBurst[] = Array.from({ length: 6 }, (_, i) => {
+      const angle = (-155 + i * 26 + (Math.random() * 12 - 6)) * (Math.PI / 180);
+      const dist = 56 + Math.random() * 26;
+      return {
+        id: ++nextBurstId,
+        dx: Math.round(Math.cos(angle) * dist),
+        dy: Math.round(Math.sin(angle) * dist),
+        rot: Math.round(Math.random() * 34 - 17),
+        symbol: BURST_SYMBOLS[(nextBurstId + i) % BURST_SYMBOLS.length],
+      };
+    });
+    bursts = [...bursts.slice(-18), ...created];
+    const ids = new Set(created.map((b) => b.id));
+    window.setTimeout(() => {
+      bursts = bursts.filter((b) => !ids.has(b.id));
+    }, 950);
+  }
 
   function handleLogoTap() {
     logoPop = true;
@@ -44,6 +98,7 @@
     if (tapCount >= 5) {
       tapCount = 0;
       easterEggOpen = true;
+      window.setTimeout(() => triggerChibiBurst(), 180);
       return;
     }
     tapResetTimer = window.setTimeout(() => {
@@ -247,45 +302,209 @@
 </section>
 
 {#if easterEggOpen}
-  <div
-    transition:fade={{ duration: 180 }}
-    class="fixed inset-0 z-50 flex items-center justify-center p-5 bg-black/65"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Naomi Alejandra"
-  >
-    <button
-      type="button"
-      class="fixed inset-0 cursor-default"
-      aria-label={t("common.close")}
-      onclick={() => (easterEggOpen = false)}
-    ></button>
+  <div use:portal class="contents">
     <div
-      transition:scale={{ start: 0.9, duration: 220, easing: cubicOut }}
-      class="relative z-10 w-full max-w-[300px] rounded-3xl bg-[var(--bg-elevated)] border border-pink-400/25 p-6 text-center shadow-[0_24px_64px_rgba(0,0,0,0.65)] overflow-hidden"
+      transition:fade|global={{ duration: 200 }}
+      class="fixed inset-0 z-[95] flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Naomi Alejandra"
     >
-      <div
-        class="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full opacity-25"
-        style="background: radial-gradient(circle, #f472b6 0%, transparent 70%);"
-      ></div>
       <button
         type="button"
-        class="absolute top-3 right-3 w-7 h-7 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+        class="fixed inset-0 cursor-default"
         aria-label={t("common.close")}
         onclick={() => (easterEggOpen = false)}
-      >
-        <X size={14} />
-      </button>
+      ></button>
 
-      <img
-        src="/dedication.webp"
-        alt="Naomi Alejandra"
-        class="relative w-28 h-28 mx-auto object-contain drop-shadow-[0_10px_24px_rgba(244,114,182,0.28)] select-none"
-      />
-      <p class="relative mt-4 text-[15px] font-bold text-[var(--text)] inline-flex items-center justify-center gap-1.5">
-        <span>Para <span class="text-pink-300">Naomi Alejandra</span></span>
-        <Heart size={15} class="text-pink-400 fill-pink-400 animate-pulse shrink-0" />
-      </p>
+      <div
+        transition:scale|global={{ start: 0.88, duration: 260, easing: cubicOut }}
+        class="egg-card relative z-10 w-full max-w-[320px] rounded-[28px] bg-[var(--bg-elevated)] border border-pink-400/30 px-6 pt-10 pb-7 text-center shadow-[0_28px_72px_rgba(0,0,0,0.68),0_0_40px_rgba(244,114,182,0.14)] overflow-hidden"
+      >
+        <!-- Dual rose + sunflower ambient halos -->
+        <div
+          class="egg-glow pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full opacity-30"
+          style="background: radial-gradient(circle, #f472b6 0%, rgba(251, 191, 36, 0.35) 48%, transparent 72%);"
+        ></div>
+        <div
+          class="pointer-events-none absolute -bottom-24 -right-12 w-48 h-48 rounded-full opacity-20"
+          style="background: radial-gradient(circle, #fbbf24 0%, transparent 70%);"
+        ></div>
+
+        <!-- Gentle drifting sparkles & hearts -->
+        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <span class="egg-sparkle" style="left: 14%; bottom: 16%; animation-delay: 0s;">✦</span>
+          <span class="egg-sparkle text-amber-300/70" style="left: 82%; bottom: 24%; animation-delay: 1.1s;">✦</span>
+          <span class="egg-sparkle text-pink-300/65" style="left: 24%; bottom: 8%; animation-delay: 2.2s;">♡</span>
+          <span class="egg-sparkle text-pink-300/60" style="left: 74%; bottom: 10%; animation-delay: 0.6s;">♡</span>
+          <span class="egg-sparkle text-amber-300/60" style="left: 50%; bottom: 6%; animation-delay: 1.7s;">✦</span>
+        </div>
+
+        <button
+          type="button"
+          class="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full flex items-center justify-center bg-[var(--surface)]/80 border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors active:scale-95"
+          aria-label={t("common.close")}
+          onclick={() => (easterEggOpen = false)}
+        >
+          <X size={14} />
+        </button>
+
+        <!-- Interactive chibi portrait -->
+        <div class="relative mx-auto w-36 h-36 flex items-center justify-center">
+          <div
+            class="pointer-events-none absolute inset-2 rounded-full border border-pink-400/20"
+            style="background: radial-gradient(circle, rgba(244,114,182,0.16) 0%, rgba(251,191,36,0.08) 58%, transparent 76%);"
+          ></div>
+
+          <button
+            type="button"
+            class="relative z-10 w-32 h-32 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+            aria-label="Naomi Alejandra"
+            onclick={triggerChibiBurst}
+          >
+            <img
+              src="/dedication.webp"
+              alt="Naomi Alejandra"
+              class="egg-float w-32 h-32 object-contain drop-shadow-[0_12px_26px_rgba(244,114,182,0.34)] select-none {chibiBounce
+                ? 'egg-bounce'
+                : ''}"
+            />
+          </button>
+
+          {#each bursts as b (b.id)}
+            <span
+              class="egg-burst pointer-events-none absolute left-1/2 top-1/2 z-20 text-[17px] select-none"
+              style="--dx: {b.dx}px; --dy: {b.dy}px; --rot: {b.rot}deg;"
+              aria-hidden="true"
+            >
+              {b.symbol}
+            </span>
+          {/each}
+        </div>
+
+        <!-- Dedication typography -->
+        <div class="relative mt-3.5 space-y-1.5">
+          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+            Para
+          </p>
+          <p class="text-[20px] font-black tracking-tight inline-flex items-center justify-center gap-1.5 leading-tight">
+            <span class="bg-gradient-to-r from-pink-400 via-rose-400 to-amber-300 bg-clip-text text-transparent">
+              Naomi Alejandra
+            </span>
+            <Heart size={16} class="text-pink-400 fill-pink-400 animate-pulse shrink-0" />
+          </p>
+          <p class="text-[13px] leading-relaxed text-[var(--text-muted)] max-w-[240px] mx-auto pt-1">
+            Cada canción suena mejor cuando pienso en ti.
+          </p>
+        </div>
+
+        <!-- Quick Naomi Bloom theme pill -->
+        <div class="relative mt-5">
+          <button
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-all active:scale-95 {isNaomiPalette
+              ? 'bg-pink-500/15 border-pink-400/40 text-pink-400'
+              : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] text-[var(--text)]'}"
+            onclick={() => {
+              player.setThemePalette("rose-pine");
+              triggerChibiBurst();
+            }}
+          >
+            {#if isNaomiPalette}
+              <Check size={13} />
+              <span>Naomi Bloom activo</span>
+            {:else}
+              <Sparkles size={13} class="text-pink-400" />
+              <span>Usar tema Naomi Bloom</span>
+            {/if}
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 {/if}
+
+<style>
+  @keyframes egg-float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+
+  @keyframes egg-bounce {
+    0% {
+      transform: scale(1);
+    }
+    32% {
+      transform: scale(1.13, 0.91);
+    }
+    62% {
+      transform: scale(0.95, 1.06);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  @keyframes egg-sparkle {
+    0% {
+      opacity: 0;
+      transform: translateY(0) scale(0.7);
+    }
+    25% {
+      opacity: 0.75;
+    }
+    85% {
+      opacity: 0.45;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-76px) scale(1.05);
+    }
+  }
+
+  @keyframes egg-burst {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(0.45) rotate(0deg);
+    }
+    70% {
+      opacity: 0.95;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot));
+    }
+  }
+
+  .egg-float {
+    animation: egg-float 3.4s ease-in-out infinite;
+  }
+
+  .egg-bounce {
+    animation: egg-bounce 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .egg-sparkle {
+    position: absolute;
+    font-size: 11px;
+    color: rgba(244, 114, 182, 0.7);
+    animation: egg-sparkle 4.2s ease-out infinite;
+  }
+
+  .egg-burst {
+    animation: egg-burst 920ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .egg-float,
+    .egg-sparkle,
+    .egg-burst,
+    .egg-bounce {
+      animation: none;
+    }
+  }
+</style>

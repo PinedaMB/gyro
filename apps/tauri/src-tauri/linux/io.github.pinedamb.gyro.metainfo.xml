@@ -63,6 +63,11 @@
     <keyword>player</keyword>
   </keywords>
   <releases>
+    <release version="1.2.2" date="2026-12-01">
+      <description>
+        <p>Mobile &amp; Android polish release: fixed Android WebView scaling (textZoom = 100 and wide viewport); upgraded mobile artist hero banners to request uncropped full-height artwork with seamless bottom fade and crisp light-mode readability; simplified mobile Party Mode into a single uncluttered header bar and fixed bottom playback controls layering over the animated backdrop; unified mobile drawers (SPIN, What's New, Lyrics Options) with smooth slide-up animations, portal rendering, and a close button on the track context menu; locked HLS animated covers to consistent HD quality across loops on Android and Party Mode while preventing hidden desktop video decoding on mobile; and enhanced the Settings About dedication easter egg.</p>
+      </description>
+    </release>
     <release version="1.2.1" date="2026-11-30">
       <description>
         <p>Major UI smoothness and rendering upgrade: switched desktop window to opaque surface for compositor fast-path on Linux WebKitGTK, migrated immutable store collections to Svelte 5 $state.raw, memoized 60 FPS karaoke word clusters, switched progress bars to GPU scaleX transforms, added column paint containment, and split Lucide icons into lazy view chunks; fixed animated cover looping after full HLS buffering (BUFFER_EOS), resolved black/inverted animated cover frames when opening Settings by switching cover blitting to Canvas 2D, polished the What's New modal layout, and made the Party Mode animated background toggle clear on mobile and disabled by default.</p>

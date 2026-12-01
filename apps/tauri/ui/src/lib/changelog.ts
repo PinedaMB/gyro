@@ -23,6 +23,44 @@ export interface ReleaseChangelog {
  */
 export const CHANGELOG: ReleaseChangelog[] = [
   {
+    version: "1.2.2",
+    items: [
+      {
+        category: "improved",
+        title: {
+          es: "Modo Fiesta y portadas de artista más limpios en móvil",
+          en: "Cleaner mobile Party Mode & artist banners",
+        },
+        description: {
+          es: "Barra superior unificada de una sola fila en Modo Fiesta, portadas de artista sin recorte excesivo ni corte inferior y legibilidad completa en modo claro.",
+          en: "Single-row mobile Party Mode header, uncropped artist banners with a smooth bottom fade, and crisp readability in light mode.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Drawers unificados y suaves en Android",
+          en: "Unified, smoother mobile drawers",
+        },
+        description: {
+          es: "SPIN, Novedades y Opciones de letra ahora comparten la misma animación deslizada y portal en primer plano, además de botón de cierre en el menú de canciones y escala corregida en Android.",
+          en: "SPIN, What's New, and Lyrics Options now share the same smooth slide-up drawer animation and top-level portal, plus a close button in the track menu and normalized Android WebView scaling.",
+        },
+      },
+      {
+        category: "fixed",
+        title: {
+          es: "Portadas animadas siempre en HD y controles visibles",
+          en: "Consistent HD animated covers & Party Mode controls",
+        },
+        description: {
+          es: "Corregida la caída de calidad al reiniciar el loop HLS en Android y Modo Fiesta, los controles inferiores ocultos bajo el fondo animado y el error de poster en WebView.",
+          en: "Fixed HLS quality drops on loop restart in Android and Party Mode, restored mobile playback controls above the animated backdrop, and silenced the WebView video poster CORS error.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.2.1",
     items: [
       {

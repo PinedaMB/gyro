@@ -65,11 +65,10 @@
   maxWidth={520}
   onClose={() => updater.closeWhatsNew()}
 >
-  <div class="flex flex-col max-h-[82vh] sm:max-h-[calc(100vh-56px)]">
-    <!-- Sticky Header -->
+  <div class="flex flex-col sm:max-h-[calc(100vh-56px)]">
+    <!-- Header -->
     <header
-      class="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--border)]"
-      style="background: linear-gradient(180deg, rgba(var(--ambient-rgb), 0.12) 0%, transparent 100%);"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 pt-1.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border)]"
     >
       <div class="flex items-center gap-3 min-w-0">
         <span
@@ -104,8 +103,8 @@
       </button>
     </header>
 
-    <!-- Scrollable Body -->
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-y px-5 sm:px-6 py-4 space-y-4">
+    <!-- Body -->
+    <div class="sm:flex-1 sm:min-h-0 sm:overflow-y-auto sm:scroll-y px-4 sm:px-6 py-4 space-y-4">
       {#if currentRelease}
         <ul class="space-y-3.5">
           {#each currentRelease.items as item, idx (idx)}
@@ -197,9 +196,9 @@
       {/if}
     </div>
 
-    <!-- Sticky Footer -->
+    <!-- Footer -->
     <footer
-      class="shrink-0 flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5 border-t border-[var(--border)] bg-[var(--bg-elevated)]"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 pt-3.5 pb-1 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-elevated)]"
     >
       <button
         type="button"

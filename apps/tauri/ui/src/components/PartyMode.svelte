@@ -32,6 +32,7 @@
     parsePlainStanzas,
     smoothScrollToLyric,
   } from "../lib/lyricsFormat";
+  import { device } from "../lib/stores/device.svelte";
   import { player } from "../lib/stores/player.svelte";
   import { formatDuration } from "../lib/types";
   import AnimatedCover from "./AnimatedCover.svelte";
@@ -187,7 +188,7 @@
         showStaticFallback={false}
         videoUrl={backdropVideoUrl}
         playing={player.isPlaying && player.partyAnimatedBackdrop}
-        maxRenderPx={360}
+        maxRenderPx={device.isMobile ? undefined : 480}
         class="w-full h-full opacity-35 scale-105"
       />
       <div
@@ -197,18 +198,18 @@
     </div>
   {/if}
 
-  <!-- Top bar -->
+  <!-- Desktop top bar -->
   <header
-    class="relative z-10 shrink-0 flex items-center justify-between gap-2 px-4 sm:px-7 pt-[calc(0.75rem+var(--safe-top))] pb-3 lg:py-5"
+    class="relative z-10 hidden lg:flex shrink-0 items-center justify-between gap-2 px-7 py-5"
   >
-    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+    <div class="flex items-center gap-3 min-w-0">
       <span
-        class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-[11.5px] sm:text-[12px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/50 shrink-0"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/50 shrink-0"
       >
         <PartyPopper size={14} />
         {t("party.badge")}
       </span>
-      <span class="hidden sm:inline text-[13.5px] font-medium text-[var(--text-muted)] truncate">
+      <span class="text-[13.5px] font-medium text-[var(--text-muted)] truncate">
         {player.sourceName === "Not playing" ? t("player.not_playing") : player.sourceName}
       </span>
     </div>
@@ -219,7 +220,7 @@
           type="button"
           aria-pressed={player.partyAnimatedBackdrop}
           title={player.partyAnimatedBackdrop ? t("party.animated_bg_on") : t("party.animated_bg_off")}
-          class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-[12px] sm:text-[12.5px] font-semibold border transition-colors shrink-0 {player.partyAnimatedBackdrop
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border transition-colors shrink-0 {player.partyAnimatedBackdrop
             ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]/55'
             : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] border-[var(--border)]'}"
           onclick={() => player.setPartyAnimatedBackdrop(!player.partyAnimatedBackdrop)}
@@ -231,7 +232,7 @@
 
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-full text-[12.5px] sm:text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors shrink-0"
+        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors shrink-0"
         onclick={() => player.closePartyMode()}
       >
         <X size={15} />
@@ -240,36 +241,85 @@
     </div>
   </header>
 
-  <!-- Mobile compact now-playing header -->
-  {#if player.currentTrack}
-    <div class="relative z-10 flex lg:hidden shrink-0 items-center gap-3 px-4 pb-2">
-      <CoverImage
-        class="track-cover !w-12 !h-12 !rounded-[10px] shrink-0 shadow-md"
-        src={player.currentTrack.cover_url}
-        fallbackSrc={player.currentTrack.cover_large_url}
-        alt={player.currentTrack.title}
-        eager={true}
-      />
-      <div class="min-w-0 flex-1">
-        <h1 class="text-[16px] font-extrabold tracking-tight truncate leading-snug">
-          {player.currentTrack.title}
-        </h1>
-        <p class="text-[13px] font-medium text-[var(--text-muted)] truncate">
-          {player.currentTrack.artist}
-        </p>
+  <!-- Mobile unified compact header (track info + icon actions in a single uncluttered row) -->
+  <header
+    class="relative z-30 flex lg:hidden shrink-0 items-center justify-between gap-2.5 px-4 pt-[calc(0.75rem+var(--safe-top))] pb-2"
+  >
+    {#if player.currentTrack}
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <CoverImage
+          class="track-cover !w-10 !h-10 !rounded-[9px] shrink-0 shadow-md"
+          src={player.currentTrack.cover_url}
+          fallbackSrc={player.currentTrack.cover_large_url}
+          alt={player.currentTrack.title}
+          eager={true}
+        />
+        <div class="min-w-0 flex-1">
+          <h1 class="text-[15px] font-extrabold tracking-tight truncate leading-snug">
+            {player.currentTrack.title}
+          </h1>
+          <p class="text-[12.5px] font-medium text-[var(--text-muted)] truncate leading-tight">
+            {player.currentTrack.artist}
+          </p>
+        </div>
       </div>
+    {:else}
+      <span
+        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/50 shrink-0"
+      >
+        <PartyPopper size={13} />
+        {t("party.badge")}
+      </span>
+    {/if}
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      {#if player.currentTrack}
+        <button
+          type="button"
+          class="w-8 h-8 rounded-full inline-flex items-center justify-center transition-transform active:scale-90 {isFav
+            ? 'text-[var(--coral)]'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          title={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
+          aria-label={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
+          onclick={() => player.currentTrack && player.toggleFavorite(player.currentTrack)}
+        >
+          <Heart size={18} fill={isFav ? "currentColor" : "none"} />
+        </button>
+      {/if}
+
+      {#if !player.videoMode && player.animatedCoversEnabled}
+        <button
+          type="button"
+          aria-pressed={player.partyAnimatedBackdrop}
+          title={player.partyAnimatedBackdrop ? t("party.animated_bg_on") : t("party.animated_bg_off")}
+          aria-label={t("party.animated_bg")}
+          class="w-8 h-8 rounded-full inline-flex items-center justify-center border transition-colors active:scale-95 shrink-0 {player.partyAnimatedBackdrop
+            ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]/55'
+            : 'bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)]'}"
+          onclick={() => player.setPartyAnimatedBackdrop(!player.partyAnimatedBackdrop)}
+        >
+          <Sparkles size={14} />
+        </button>
+      {/if}
+
+      <LyricsOptionsMenu
+        hasLyrics={player.lyrics.type === "Synced" || player.lyrics.type === "Plain"}
+        {hasRomanization}
+        showSidebarActions={false}
+        compact={true}
+      />
+
       <button
         type="button"
-        class="icon-btn !w-10 !h-10 shrink-0 transition-transform active:scale-90 {isFav
-          ? 'text-[var(--coral)]'
-          : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-        title={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
-        onclick={() => player.currentTrack && player.toggleFavorite(player.currentTrack)}
+        class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text)] transition-colors active:scale-95 shrink-0"
+        title={t("party.exit")}
+        aria-label={t("party.exit")}
+        onclick={() => player.closePartyMode()}
       >
-        <Heart size={19} fill={isFav ? "currentColor" : "none"} />
+        <X size={15} />
       </button>
     </div>
-  {/if}
+  </header>
 
   <!-- Main stage: full-height lyrics on mobile, 2-column stage on desktop -->
   <div class="relative z-10 flex-1 min-h-0 overflow-hidden flex flex-col lg:grid lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-10 px-4 sm:px-8 lg:px-10 lg:pb-8 max-w-[1440px] w-full mx-auto">
@@ -284,8 +334,8 @@
               class="party-cover !w-[292px] !h-[292px] !rounded-[22px] border border-white/12 shadow-[0_26px_64px_rgba(0,0,0,0.58)]"
               src={player.currentTrack?.cover_large_url}
               fallbackSrc={player.currentTrack?.cover_url}
-              videoUrl={player.animatedCover?.square_url ?? null}
-              playing={player.isPlaying}
+              videoUrl={!device.isMobile ? (player.animatedCover?.square_url ?? null) : null}
+              playing={player.isPlaying && !device.isMobile}
               alt={player.currentTrack?.title ?? ""}
               eager={true}
             />
@@ -426,8 +476,8 @@
     </div>
 
     <!-- Cinema-grade lyrics (full-height on mobile, right column on desktop) -->
-    <div class="flex-1 min-h-0 flex flex-col pt-2 lg:pt-0">
-      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-1.5 lg:pb-2">
+    <div class="flex-1 min-h-0 flex flex-col pt-1 lg:pt-0">
+      <div class="hidden lg:flex shrink-0 flex-wrap items-center justify-between gap-2 pb-2">
         <div class="flex items-center gap-2.5">
           <span class="text-[12px] lg:text-[13px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
             {t("lyrics.title")}
@@ -630,7 +680,7 @@
 
   <!-- Mobile pinned bottom controls dock -->
   <div
-    class="flex lg:hidden shrink-0 flex-col gap-3 px-5 pt-2"
+    class="relative z-10 flex lg:hidden shrink-0 flex-col gap-3 px-5 pt-2"
     style="padding-bottom: calc(1rem + var(--safe-bottom));"
   >
     <div class="space-y-1.5">
