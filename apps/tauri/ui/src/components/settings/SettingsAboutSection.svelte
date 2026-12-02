@@ -176,7 +176,14 @@
                 {t("updater.up_to_date")}
               </span>
             {:else if updater.status === "error"}
-              <span class="text-rose-400">{t("updater.error")}</span>
+              <div class="space-y-0.5">
+                <div class="text-rose-400">{t("updater.error")}</div>
+                {#if updater.errorMessage}
+                  <div class="text-[11px] text-[var(--text-muted)] break-words">
+                    {updater.errorMessage}
+                  </div>
+                {/if}
+              </div>
             {:else}
               v{updater.currentVersion}
             {/if}
@@ -197,6 +204,15 @@
                 <ExternalLink size={13} />
                 <span>{t("updater.download_btn", { version: updater.latestVersion })}</span>
               {/if}
+            </button>
+          {:else if updater.status === "error"}
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
+              onclick={() => openExternal(updater.downloadUrl || updater.releaseUrl)}
+            >
+              <ExternalLink size={12} />
+              <span>{t("updater.open_releases")}</span>
             </button>
           {/if}
 

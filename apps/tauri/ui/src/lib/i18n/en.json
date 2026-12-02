@@ -478,6 +478,7 @@
   "updater.installing": "Downloading update… {pct}%",
   "updater.installing_indeterminate": "Downloading update…",
   "updater.label": "Updates",
+  "updater.open_releases": "Open Releases",
   "updater.toast_available": "Gyro v{version} is available in Settings",
   "updater.up_to_date": "You're up to date",
   "url.import_failed": "Could not import that playlist",

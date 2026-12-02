@@ -34,21 +34,36 @@ pub async fn check_for_updates(app: AppHandle) -> Result<UpdateCheckResult, Stri
     #[cfg(desktop)]
     if can_use_native_updater() {
         use tauri_plugin_updater::UpdaterExt;
-        if let Ok(updater) = app.updater()
-            && let Ok(Some(update)) = updater.check().await
-        {
-            return Ok(UpdateCheckResult {
-                current_version: current.to_string(),
-                latest_version: Some(update.version.clone()),
-                update_available: true,
-                can_auto_install: true,
-                release_url: format!(
-                    "https://github.com/PinedaMB/gyro/releases/tag/v{}",
-                    update.version.trim_start_matches(['v', 'V'])
-                ),
-                download_url: None,
-                notes: update.body.clone(),
-            });
+        match app.updater() {
+            Ok(updater) => {
+                match tokio::time::timeout(std::time::Duration::from_secs(8), updater.check()).await
+                {
+                    Ok(Ok(Some(update))) => {
+                        return Ok(UpdateCheckResult {
+                            current_version: current.to_string(),
+                            latest_version: Some(update.version.clone()),
+                            update_available: true,
+                            can_auto_install: true,
+                            release_url: format!(
+                                "https://github.com/PinedaMB/gyro/releases/tag/v{}",
+                                update.version.trim_start_matches(['v', 'V'])
+                            ),
+                            download_url: None,
+                            notes: update.body.clone(),
+                        });
+                    }
+                    Ok(Ok(None)) => {}
+                    Ok(Err(err)) => {
+                        eprintln!("[updater] native check fallback: {err}");
+                    }
+                    Err(_) => {
+                        eprintln!("[updater] native check timed out after 8s; falling back to GitHub API");
+                    }
+                }
+            }
+            Err(err) => {
+                eprintln!("[updater] native updater init fallback: {err}");
+            }
         }
     }
 

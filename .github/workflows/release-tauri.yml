@@ -174,12 +174,18 @@ jobs:
           done
           for f in "${BUNDLE_DIR}"/msi/*.msi; do
             cp -f "$f" "release-assets/Gyro-${TAG}-${PREFIX}.msi"
+            if [[ -f "${f}.sig" ]]; then
+              printf '%s\n' "Gyro-${TAG}-${PREFIX}.msi" > "updater-sigs/${UPDATER_TARGET}-msi.asset"
+              cp -f "${f}.sig" "updater-sigs/${UPDATER_TARGET}-msi.sig"
+            fi
           done
           for f in "${BUNDLE_DIR}"/nsis/*.exe; do
             cp -f "$f" "release-assets/Gyro-${TAG}-${PREFIX}-setup.exe"
             if [[ -f "${f}.sig" ]]; then
               printf '%s\n' "Gyro-${TAG}-${PREFIX}-setup.exe" > "updater-sigs/${UPDATER_TARGET}.asset"
               cp -f "${f}.sig" "updater-sigs/${UPDATER_TARGET}.sig"
+              printf '%s\n' "Gyro-${TAG}-${PREFIX}-setup.exe" > "updater-sigs/${UPDATER_TARGET}-nsis.asset"
+              cp -f "${f}.sig" "updater-sigs/${UPDATER_TARGET}-nsis.sig"
             fi
           done
           for f in "${BUNDLE_DIR}"/dmg/*.dmg; do
