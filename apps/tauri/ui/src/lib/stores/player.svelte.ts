@@ -2569,6 +2569,71 @@ class PlayerStore {
       if (picked) this.sendRemoteAddTrack(picked);
       return;
     }
+
+    // As a SPIN host with an active queue, never wipe collaborators' queue unexpectedly:
+    // - Playing a single song inserts it right after the current track and plays it immediately.
+    // - Starting an album/playlist preserves pending guest-requested tracks right after `picked`.
+    if (
+      picked &&
+      this.isSpinActive &&
+      !this.isSpinGuest &&
+      this.queue.length > 0 &&
+      this.currentIndex != null
+    ) {
+      if (tracks.length === 1) {
+        if (picked.id === this.currentTrack?.id) {
+          void this.playIndex(this.currentIndex);
+          return;
+        }
+        this.suggestedTracks = [];
+        const nextQueue = [...this.queue];
+        const existingAhead = nextQueue.findIndex(
+          (tr, idx) => idx > this.currentIndex! && tr.id === picked.id,
+        );
+        if (existingAhead >= 0) {
+          nextQueue.splice(existingAhead, 1);
+        }
+        const insertAt = Math.min(this.currentIndex + 1, nextQueue.length);
+        nextQueue.splice(insertAt, 0, picked);
+        this.queue = nextQueue;
+        if (!this.shuffle) {
+          this.unshuffledQueue = [...nextQueue];
+        } else if (!this.unshuffledQueue.some((tr) => tr.id === picked.id)) {
+          this.unshuffledQueue = [...this.unshuffledQueue, picked];
+        }
+        this.sourceName = source;
+        void this.playIndex(insertAt);
+        return;
+      }
+
+      const seenGuestIds = new Set<string>([picked.id]);
+      const preservedGuestTracks: Track[] = [];
+      for (const tr of this.queue.slice(this.currentIndex + 1)) {
+        if (!this.spinTrackAddedBy[tr.id] || seenGuestIds.has(tr.id)) continue;
+        seenGuestIds.add(tr.id);
+        preservedGuestTracks.push(tr);
+      }
+
+      if (preservedGuestTracks.length > 0) {
+        const preservedIds = new Set(preservedGuestTracks.map((tr) => tr.id));
+        const nextQueue = [
+          ...tracks.slice(0, clampedIndex),
+          picked,
+          ...preservedGuestTracks,
+          ...tracks.slice(clampedIndex + 1).filter((tr) => !preservedIds.has(tr.id)),
+        ];
+        if (this.currentTrack?.id !== picked.id) {
+          this.suggestedTracks = [];
+        }
+        this.queue = nextQueue;
+        this.unshuffledQueue = [...nextQueue];
+        this.sourceName = source;
+        this.shuffle = false;
+        void this.playIndex(clampedIndex);
+        return;
+      }
+    }
+
     if (picked && this.currentTrack?.id !== picked.id) {
       this.suggestedTracks = [];
     }
@@ -2645,6 +2710,11 @@ class PlayerStore {
     }
   }
 
+  public enqueueSuggestedTrack(track: Track): void {
+    this.enqueueTrack(track);
+    this.suggestedTracks = this.suggestedTracks.filter((item) => item.id !== track.id);
+  }
+
   public async startRadioFromCurrent(): Promise<void> {
     const current = this.currentTrack;
     if (!current || !isTauriRuntime() || this.isOffline) return;
@@ -2715,6 +2785,8 @@ class PlayerStore {
       this.unshuffledQueue = [current];
       this.currentIndex = 0;
       this.shuffle = false;
+      const addedByCurrent = this.spinTrackAddedBy[current.id];
+      this.spinTrackAddedBy = addedByCurrent ? { [current.id]: addedByCurrent } : {};
       void this.persistSession();
       void this.syncSpinSnapshot();
       this.showToast(t("toast.queue_cleared"));
@@ -2723,6 +2795,7 @@ class PlayerStore {
     this.queue = [];
     this.unshuffledQueue = [];
     this.currentIndex = null;
+    this.spinTrackAddedBy = {};
     this.engine.stop();
     this.lyrics = { type: "None" };
     this.ambientRgb = null;

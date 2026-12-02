@@ -30,7 +30,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const IO_TIMEOUT: Duration = Duration::from_secs(12);
 const READ_IDLE_TIMEOUT: Duration = Duration::from_secs(10);
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(2);
-const PING_INTERVAL: Duration = Duration::from_secs(15);
+const PING_INTERVAL: Duration = Duration::from_secs(5);
+const GUEST_IDLE_TIMEOUT: Duration = Duration::from_secs(16);
 const MAX_FRAME: usize = 524_288;
 const MAX_AVATAR_LEN: usize = 64_000;
 const MAX_GUESTS: usize = 16;
@@ -153,6 +154,8 @@ pub enum RemoteGuestEvent {
         name: String,
         #[serde(default)]
         avatar: Option<String>,
+        #[serde(default)]
+        client_id: Option<String>,
     },
     Ping {
         client_ms: u64,
@@ -348,10 +351,63 @@ struct RosterState {
     participants: Vec<SpinParticipant>,
 }
 
+fn sanitize_client_id(raw: Option<&str>) -> Option<String> {
+    let trimmed = raw?.trim();
+    if trimmed.len() < 8 || trimmed.len() > 64 {
+        return None;
+    }
+    if trimmed
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        Some(trimmed.to_string())
+    } else {
+        None
+    }
+}
+
+fn generate_client_id() -> String {
+    let mut bytes = [0u8; 16];
+    let _ = SystemRandom::new().fill(&mut bytes);
+    let mut out = String::with_capacity(32);
+    for b in bytes {
+        use std::fmt::Write as _;
+        let _ = write!(&mut out, "{b:02x}");
+    }
+    out
+}
+
+fn local_client_id() -> String {
+    static CLIENT_ID: OnceLock<String> = OnceLock::new();
+    CLIENT_ID
+        .get_or_init(|| {
+            if let Some(dir) = crate::models::data_dir() {
+                let path = dir.join("spin-client-id");
+                if let Ok(raw) = std::fs::read_to_string(&path)
+                    && let Some(clean) = sanitize_client_id(Some(&raw))
+                {
+                    return clean;
+                }
+                let generated = generate_client_id();
+                let _ = std::fs::create_dir_all(&dir);
+                let _ = std::fs::write(&path, &generated);
+                return generated;
+            }
+            generate_client_id()
+        })
+        .clone()
+}
+
+enum GuestTerminate {
+    Kicked,
+    Replaced,
+}
+
 struct ConnectedGuest {
     name: String,
     avatar: Option<String>,
-    kick_tx: Option<oneshot::Sender<()>>,
+    client_id: Option<String>,
+    terminate_tx: Option<oneshot::Sender<GuestTerminate>>,
 }
 
 struct HostShared {
@@ -406,7 +462,7 @@ impl HostShared {
         });
     }
 
-    fn register_guest(&self, kick_tx: oneshot::Sender<()>) -> String {
+    fn register_guest(&self, terminate_tx: oneshot::Sender<GuestTerminate>) -> String {
         let seq = self.next_guest_id.fetch_add(1, Ordering::Relaxed) + 1;
         let id = format!("g-{seq}");
         let mut guests = self.guests.lock().expect("SPIN guests mutex");
@@ -415,7 +471,8 @@ impl HostShared {
             ConnectedGuest {
                 name: format!("Guest {seq}"),
                 avatar: None,
-                kick_tx: Some(kick_tx),
+                client_id: None,
+                terminate_tx: Some(terminate_tx),
             },
         );
         drop(guests);
@@ -428,34 +485,79 @@ impl HostShared {
         id: &str,
         name: Option<&str>,
         avatar: Option<&str>,
+        client_id: Option<&str>,
     ) -> Option<String> {
         let clean_name = sanitize_name(name);
         let clean_avatar = sanitize_avatar(avatar);
+        let clean_client_id = sanitize_client_id(client_id);
         let mut joined_name = None;
         let mut changed = false;
-        if let Ok(mut guests) = self.guests.lock()
-            && let Some(guest) = guests.get_mut(id)
-        {
-            if let Some(n) = clean_name
-                && guest.name != n
-            {
-                if guest.name.starts_with("Guest ") {
-                    joined_name = Some(n.clone());
+        let mut replaced_senders: Vec<oneshot::Sender<GuestTerminate>> = Vec::new();
+        if let Ok(mut guests) = self.guests.lock() {
+            let current_name = if let Some(guest) = guests.get_mut(id) {
+                if let Some(n) = clean_name
+                    && guest.name != n
+                {
+                    if guest.name.starts_with("Guest ") {
+                        joined_name = Some(n.clone());
+                    }
+                    guest.name = n;
+                    changed = true;
                 }
-                guest.name = n;
-                changed = true;
+                if guest.avatar != clean_avatar {
+                    guest.avatar = clean_avatar;
+                    changed = true;
+                }
+                if clean_client_id.is_some() && guest.client_id != clean_client_id {
+                    guest.client_id = clean_client_id.clone();
+                }
+                let final_name = guest.name.clone();
+                let final_avatar = guest.avatar.clone();
+                let final_cid = guest.client_id.clone();
+
+                // Deduplicate stale connections from the same device (by client_id, or fallback by
+                // identical non-generic name + avatar for older clients without client_id).
+                let dup_ids: Vec<String> = guests
+                    .iter()
+                    .filter(|(other_id, other)| {
+                        if other_id.as_str() == id {
+                            return false;
+                        }
+                        if let (Some(cid), Some(other_cid)) = (&final_cid, &other.client_id) {
+                            return cid == other_cid;
+                        }
+                        final_cid.is_none()
+                            && other.client_id.is_none()
+                            && !final_name.starts_with("Guest ")
+                            && other.name == final_name
+                            && other.avatar == final_avatar
+                    })
+                    .map(|(other_id, _)| other_id.clone())
+                    .collect();
+
+                for dup_id in dup_ids {
+                    if let Some(mut stale) = guests.remove(&dup_id) {
+                        if let Some(tx) = stale.terminate_tx.take() {
+                            replaced_senders.push(tx);
+                        }
+                        changed = true;
+                        joined_name = None;
+                    }
+                }
+                Some(final_name)
+            } else {
+                None
+            };
+            drop(guests);
+            for tx in replaced_senders {
+                let _ = tx.send(GuestTerminate::Replaced);
             }
-            if guest.avatar != clean_avatar {
-                guest.avatar = clean_avatar;
-                changed = true;
+            if let Some(name) = current_name {
+                if changed {
+                    self.emit_roster(joined_name, None);
+                }
+                return Some(name);
             }
-            if changed {
-                let current_name = guest.name.clone();
-                drop(guests);
-                self.emit_roster(joined_name, None);
-                return Some(current_name);
-            }
-            return Some(guest.name.clone());
         }
         None
     }
@@ -486,13 +588,13 @@ impl HostShared {
     }
 
     fn kick_guest(&self, id: &str) -> bool {
-        let kick_tx = self
+        let terminate_tx = self
             .guests
             .lock()
             .ok()
-            .and_then(|mut g| g.get_mut(id).and_then(|entry| entry.kick_tx.take()));
-        if let Some(tx) = kick_tx {
-            let _ = tx.send(());
+            .and_then(|mut g| g.get_mut(id).and_then(|entry| entry.terminate_tx.take()));
+        if let Some(tx) = terminate_tx {
+            let _ = tx.send(GuestTerminate::Kicked);
             return true;
         }
         false
@@ -793,8 +895,8 @@ async fn serve_guest(
     })
     .await??;
 
-    let (kick_tx, mut kick_rx) = oneshot::channel();
-    let guest_id = shared.register_guest(kick_tx);
+    let (terminate_tx, mut terminate_rx) = oneshot::channel();
+    let guest_id = shared.register_guest(terminate_tx);
     let _guest_guard = GuestEntryGuard {
         id: guest_id.clone(),
         shared: Arc::clone(&shared),
@@ -848,16 +950,21 @@ async fn serve_guest(
                 let next_heartbeat = sent + HEARTBEAT_INTERVAL;
                 tokio::select! {
                     biased;
-                    _ = &mut kick_rx => {
-                        return finish_guest_with_notice(
-                            connection,
-                            &mut send,
-                            ServerMessage::Kicked {
-                                reason: String::from("El anfitrión te desconectó de la sesión SPIN."),
-                            },
-                            GuestExit::Kicked,
-                        )
-                        .await;
+                    reason = &mut terminate_rx => {
+                        return match reason {
+                            Ok(GuestTerminate::Kicked) => {
+                                finish_guest_with_notice(
+                                    connection,
+                                    &mut send,
+                                    ServerMessage::Kicked {
+                                        reason: String::from("El anfitrión te desconectó de la sesión SPIN."),
+                                    },
+                                    GuestExit::Kicked,
+                                )
+                                .await
+                            }
+                            Ok(GuestTerminate::Replaced) | Err(_) => Ok(GuestExit::Disconnected),
+                        };
                     }
                     changed = shutdown_rx.changed() => {
                         if changed.is_err() || *shutdown_rx.borrow() {
@@ -932,13 +1039,22 @@ async fn serve_guest(
         } => result,
         result = async {
             loop {
-                let event = read_frame::<RemoteGuestEvent>(&mut recv).await?;
+                let event = timeout(
+                    GUEST_IDLE_TIMEOUT,
+                    read_frame::<RemoteGuestEvent>(&mut recv),
+                )
+                .await??;
                 match event {
-                    RemoteGuestEvent::Hello { name, avatar } => {
+                    RemoteGuestEvent::Hello {
+                        name,
+                        avatar,
+                        client_id,
+                    } => {
                         shared_for_cmds.update_guest_profile(
                             &guest_id_for_cmds,
                             Some(&name),
                             avatar.as_deref(),
+                            client_id.as_deref(),
                         );
                     }
                     RemoteGuestEvent::Ping { client_ms } => {
@@ -1065,6 +1181,7 @@ impl GuestSession {
         let _ = self.send(RemoteGuestEvent::Hello {
             name: clean.name,
             avatar: clean.avatar,
+            client_id: Some(local_client_id()),
         });
     }
 
@@ -1110,6 +1227,7 @@ async fn receive_room(
         &RemoteGuestEvent::Hello {
             name: current_profile.name,
             avatar: current_profile.avatar,
+            client_id: Some(local_client_id()),
         },
     )
     .await?;
@@ -1544,6 +1662,7 @@ mod tests {
                 &RemoteGuestEvent::Hello {
                     name: "Ana".into(),
                     avatar: Some("data:image/webp;base64,AAAA".into()),
+                    client_id: Some("test-client-ana".into()),
                 },
             )
             .await?;
@@ -1709,6 +1828,87 @@ mod tests {
             assert!(matches!(closed_msg, ServerMessage::HostClosed { .. }));
 
             guest.close().await;
+            Ok::<_, anyhow::Error>(())
+        })
+        .await?
+    }
+
+    #[tokio::test]
+    async fn reconnecting_guest_with_same_client_id_replaces_stale_entry_without_duplicating()
+    -> Result<()> {
+        timeout(Duration::from_secs(15), async {
+            let host_ep = Endpoint::builder(presets::Minimal)
+                .relay_mode(iroh::RelayMode::Disabled)
+                .alpns(vec![ALPN.to_vec()])
+                .bind()
+                .await?;
+            let addr = EndpointAddr::new(host_ep.id()).with_ip_addr(std::net::SocketAddr::from((
+                [127, 0, 0, 1],
+                host_ep.bound_sockets()[0].port(),
+            )));
+            let (commands, _) = async_channel::bounded(4);
+            let (roster_tx, _) = async_channel::unbounded();
+            let host = HostPublisher::serve(
+                host_ep,
+                commands,
+                roster_tx,
+                Some("Host".into()),
+                None,
+            )?;
+            let (_, token) = parse_ticket(&host.invitation).unwrap();
+
+            let guest1 = Endpoint::builder(presets::Minimal)
+                .relay_mode(iroh::RelayMode::Disabled)
+                .bind()
+                .await?;
+            let conn1 = guest1.connect(addr.clone(), ALPN).await?;
+            let (mut send1, mut recv1) = conn1.open_bi().await?;
+            send1.write_all(&token).await?;
+            let _ = read_frame::<ServerMessage>(&mut recv1).await?;
+            let _ = read_frame::<ServerMessage>(&mut recv1).await?;
+            write_frame(
+                &mut send1,
+                &RemoteGuestEvent::Hello {
+                    name: "Brayan".into(),
+                    avatar: None,
+                    client_id: Some("device-brayan-01".into()),
+                },
+            )
+            .await?;
+            let _ = read_frame::<ServerMessage>(&mut recv1).await?;
+            assert_eq!(host.guest_count(), 1);
+
+            // Second connection from the same device before the first one closes
+            let guest2 = Endpoint::builder(presets::Minimal)
+                .relay_mode(iroh::RelayMode::Disabled)
+                .bind()
+                .await?;
+            let conn2 = guest2.connect(addr, ALPN).await?;
+            let (mut send2, mut recv2) = conn2.open_bi().await?;
+            send2.write_all(&token).await?;
+            let _ = read_frame::<ServerMessage>(&mut recv2).await?;
+            let _ = read_frame::<ServerMessage>(&mut recv2).await?;
+            write_frame(
+                &mut send2,
+                &RemoteGuestEvent::Hello {
+                    name: "Brayan".into(),
+                    avatar: None,
+                    client_id: Some("device-brayan-01".into()),
+                },
+            )
+            .await?;
+            let roster_msg = read_frame::<ServerMessage>(&mut recv2).await?;
+            assert!(matches!(
+                roster_msg,
+                ServerMessage::Roster { ref participants, .. }
+                    if participants.len() == 2
+                        && participants.iter().filter(|p| p.name == "Brayan").count() == 1
+            ));
+            assert_eq!(host.guest_count(), 1);
+
+            drop(host);
+            guest1.close().await;
+            guest2.close().await;
             Ok::<_, anyhow::Error>(())
         })
         .await?

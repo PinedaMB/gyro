@@ -384,6 +384,27 @@ pub fn run() {
             mpris::mpris_sync_state,
             discord_rpc::discord_rpc_sync,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Gyro Tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building Gyro Tauri application")
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Exit = event {
+                let had_remote = {
+                    let core = app_handle.state::<AppCoreState>();
+                    let Ok(mut spin) = core.spin.lock() else {
+                        return;
+                    };
+                    let active = spin.guest_session.is_some() || spin.host_publisher.is_some();
+                    if let Some(publisher) = spin.host_publisher.take() {
+                        publisher.shutdown();
+                    }
+                    spin.guest_session = None;
+                    spin.remote_role = gyrotube_core::spin_remote::RemoteRole::Idle;
+                    active
+                };
+                if had_remote {
+                    // Allow the async QUIC endpoint to flush CONNECTION_CLOSE / HostClosed before exit.
+                    std::thread::sleep(std::time::Duration::from_millis(250));
+                }
+            }
+        });
 }

@@ -10,7 +10,7 @@
   import CoverImage from "./CoverImage.svelte";
   import PlaylistIcon from "./collection/PlaylistIcon.svelte";
 
-  let { track, onPlay, number, active, leading, onRemove, removeLabel, metaBadge, compact = false }: {
+  let { track, onPlay, number, active, leading, onRemove, removeLabel, onAddToQueue, metaBadge, compact = false }: {
     track: Track;
     onPlay: () => void;
     number?: number;
@@ -18,6 +18,7 @@
     leading?: Snippet;
     onRemove?: () => void;
     removeLabel?: string;
+    onAddToQueue?: () => void;
     metaBadge?: string | null;
     compact?: boolean;
   } = $props();
@@ -34,7 +35,7 @@
   let pickerId = $props.id();
 </script>
 
-<div class="relative" class:track-row-cv={!pickerOpen}>
+<div class="relative" class:has-open-popover={pickerOpen}>
   <div
     role="group"
     class="group relative flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 transition-colors {hidden
@@ -171,27 +172,39 @@
           ? 'opacity-100 translate-x-0 pointer-events-auto'
           : 'opacity-0 translate-x-1.5 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-hover:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:pointer-events-auto'}"
       >
-        {#if !compact}
+        {#if onAddToQueue}
           <button
             type="button"
             class="icon-btn !w-7 !h-7 shrink-0"
             title={t("queue.add")}
-            onclick={() => player.enqueueTrack(track)}
+            aria-label={t("queue.add")}
+            onclick={() => onAddToQueue()}
           >
-            <ListPlus size={15} />
+            <Plus size={15} />
+          </button>
+        {:else}
+          {#if !compact}
+            <button
+              type="button"
+              class="icon-btn !w-7 !h-7 shrink-0"
+              title={t("queue.add")}
+              onclick={() => player.enqueueTrack(track)}
+            >
+              <ListPlus size={15} />
+            </button>
+          {/if}
+          <button
+            type="button"
+            class="icon-btn !w-7 !h-7 shrink-0"
+            class:active={pickerOpen}
+            title={t("collection.add_to_playlist")}
+            aria-expanded={pickerOpen}
+            aria-controls={pickerOpen ? pickerId : undefined}
+            onclick={() => (pickerOpen = !pickerOpen)}
+          >
+            <Plus size={15} />
           </button>
         {/if}
-        <button
-          type="button"
-          class="icon-btn !w-7 !h-7 shrink-0"
-          class:active={pickerOpen}
-          title={t("collection.add_to_playlist")}
-          aria-expanded={pickerOpen}
-          aria-controls={pickerOpen ? pickerId : undefined}
-          onclick={() => (pickerOpen = !pickerOpen)}
-        >
-          <Plus size={15} />
-        </button>
         {#if onRemove}
           <button
             type="button"
@@ -226,7 +239,18 @@
       {/if}
     </div>
 
-    <!-- Mobile compact menu trigger (opens native Bottom Sheet context menu) -->
+    <!-- Mobile actions -->
+    {#if onAddToQueue}
+      <button
+        type="button"
+        class="md:hidden icon-btn !w-8 !h-8 shrink-0 text-[var(--text-muted)]"
+        title={t("queue.add")}
+        aria-label={t("queue.add")}
+        onclick={() => onAddToQueue()}
+      >
+        <Plus size={16} />
+      </button>
+    {/if}
     <button
       type="button"
       class="md:hidden icon-btn !w-8 !h-8 shrink-0 text-[var(--text-muted)]"

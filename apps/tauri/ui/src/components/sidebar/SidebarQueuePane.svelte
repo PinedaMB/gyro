@@ -247,6 +247,7 @@
           metaBadge={idx === 0 && player.autoplayRelated && !player.isSpinGuest && atQueueEnd
             ? t("queue.up_next_auto")
             : null}
+          onAddToQueue={() => player.enqueueSuggestedTrack(track)}
           onPlay={() => player.playSingleTrack(track, t("queue.suggestions"))}
         />
       {/each}

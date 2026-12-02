@@ -279,7 +279,7 @@ pub fn init_storage_dirs(data: PathBuf, cache: PathBuf) {
     let _ = CUSTOM_CACHE_DIR.set(cache);
 }
 
-fn data_dir() -> Option<PathBuf> {
+pub(crate) fn data_dir() -> Option<PathBuf> {
     if let Some(dir) = CUSTOM_DATA_DIR.get() {
         return Some(dir.clone());
     }

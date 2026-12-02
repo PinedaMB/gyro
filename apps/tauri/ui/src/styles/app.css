@@ -852,6 +852,12 @@ h2,
   contain-intrinsic-size: auto 56px;
 }
 
+.track-list > *.has-open-popover,
+.track-list > *:has(.has-open-popover) {
+  content-visibility: visible;
+  z-index: 30;
+}
+
 .track-cover {
   width: 44px;
   height: 44px;
@@ -992,12 +998,6 @@ input[type="range"]::-moz-range-thumb {
 .pill-btn:active,
 .play-circle:active {
   transform: scale(0.94);
-}
-
-/* Skip off-screen layout/paint for long track lists without clipping active popovers */
-.track-row-cv {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 56px;
 }
 }
 
