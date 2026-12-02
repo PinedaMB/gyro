@@ -398,6 +398,12 @@
     {/await}
   {/if}
 
+  {#if player.spinCardOpen && player.currentTrack}
+    {#await import("./components/spin/SpinCardModal.svelte") then { default: SpinCardModal }}
+      <SpinCardModal open={player.spinCardOpen} onClose={() => player.closeSpinCard()} />
+    {/await}
+  {/if}
+
   {#if updater.whatsNewOpen}
     {#await import("./components/WhatsNewModal.svelte") then { default: WhatsNewModal }}
       <WhatsNewModal />

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Lock, LogOut, RefreshCw, Unlock } from "lucide-svelte";
+  import { Lock, LogOut, RefreshCw, Share2, Unlock } from "lucide-svelte";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
   import { api, isTauriRuntime } from "../../lib/api";
@@ -73,6 +73,7 @@
       if (player.spinStatus.remote_role !== "idle") {
         await player.disconnectSpinRemote();
       } else if (player.spinStatus.local_active) {
+        player.closeSpinCard();
         player.spinStatus = await api.spinStopLocal();
       }
     } catch (err) {
@@ -148,6 +149,18 @@
     </button>
 
     <div class="flex items-center gap-1.5 shrink-0">
+      {#if player.currentTrack && !isReconnecting}
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-bold bg-black/18 hover:bg-black/28 transition-colors"
+          title={t("spin.card_title")}
+          aria-label={t("spin.card_title")}
+          onclick={() => player.openSpinCard()}
+        >
+          <Share2 size={12} />
+          <span class="hidden sm:inline">{t("spin.card_btn")}</span>
+        </button>
+      {/if}
       {#if player.isSpinGuest}
         {#if player.spinRemoteConn.status === "connected"}
           <button

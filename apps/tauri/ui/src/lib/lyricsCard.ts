@@ -21,7 +21,7 @@ export interface LyricsCardOptions {
   aspect: LyricsCardAspect;
 }
 
-interface Palette {
+export interface CardPalette {
   bgStart: string;
   bgMid: string;
   bgEnd: string;
@@ -70,7 +70,10 @@ export function coverSwatchGradient(rgb: [number, number, number] | null): strin
   return `linear-gradient(135deg, hsl(${Math.round(h)} ${Math.round(sat)}% 46%), hsl(${Math.round((h + 14) % 360)} ${Math.round(sat)}% 18%))`;
 }
 
-function paletteFor(theme: LyricsCardThemeId, rgb: [number, number, number] | null): Palette {
+export function paletteFor(
+  theme: LyricsCardThemeId,
+  rgb: [number, number, number] | null,
+): CardPalette {
   if ((theme === "cover" || theme === "blur") && rgb) {
     const [rawH, rawS] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
     // Boost saturation so low-chroma album covers still look rich and editorial
@@ -177,7 +180,7 @@ export const LYRICS_CARD_THEMES: { id: LyricsCardThemeId; swatch: string }[] = [
   { id: "paper", swatch: "linear-gradient(135deg, #ffffff, #d6d3d1)" },
 ];
 
-function drawRoundedRect(
+export function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -199,7 +202,7 @@ function drawRoundedRect(
  * with optional saturation boost. Works identically in WebKitGTK/WebView where
  * `ctx.filter = "blur(...)"` is unsupported.
  */
-function gaussianBlurCanvas(
+export function gaussianBlurCanvas(
   canvas: HTMLCanvasElement,
   radius: number,
   saturation = 1.35,
@@ -285,18 +288,20 @@ function gaussianBlurCanvas(
 
 let cachedLogoPromise: Promise<HTMLImageElement | null> | null = null;
 
-function loadAppLogo(): Promise<HTMLImageElement | null> {
+export function loadAppLogo(): Promise<HTMLImageElement | null> {
   if (!cachedLogoPromise) {
     cachedLogoPromise = loadCorsImage("/gyrotube.svg");
   }
   return cachedLogoPromise;
 }
 
-function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
+export function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.referrerPolicy = "no-referrer";
+    if (!url.startsWith("data:") && !url.startsWith("blob:")) {
+      img.crossOrigin = "anonymous";
+      img.referrerPolicy = "no-referrer";
+    }
     const timer = window.setTimeout(() => resolve(null), 4000);
     img.onload = () => {
       window.clearTimeout(timer);
@@ -310,7 +315,7 @@ function loadCorsImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function wrapLines(
+export function wrapLines(
   ctx: CanvasRenderingContext2D,
   paragraphs: string[],
   maxWidth: number,
@@ -334,7 +339,7 @@ function wrapLines(
   return out;
 }
 
-function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+export function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let trimmed = text;
   while (trimmed.length > 1 && ctx.measureText(`${trimmed}…`).width > maxWidth) {

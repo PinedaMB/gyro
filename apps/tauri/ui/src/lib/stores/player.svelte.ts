@@ -150,6 +150,7 @@ class PlayerStore {
   relatedTrackId = $state<string | null>(null);
   relatedLoading = $state(false);
   spinOpen = $state(false);
+  spinCardOpen = $state(false);
   partyMode = $state(false);
   playlistDraftTrack = $state.raw<Track | null>(null);
 
@@ -714,6 +715,7 @@ class PlayerStore {
   public async disconnectSpinRemote(): Promise<void> {
     if (!isTauriRuntime()) return;
     this.clearSpinPendingAction();
+    this.spinCardOpen = false;
     this.lastRemotePrefetchId = null;
     this.spinHostParticipants = [];
     this.spinTrackAddedBy = {};
@@ -1801,6 +1803,15 @@ class PlayerStore {
     } else {
       this.openSpin();
     }
+  }
+
+  public openSpinCard(): void {
+    if (!this.isSpinActive || !this.currentTrack) return;
+    this.spinCardOpen = true;
+  }
+
+  public closeSpinCard(): void {
+    this.spinCardOpen = false;
   }
 
   private dismissTopOverlay(): boolean {

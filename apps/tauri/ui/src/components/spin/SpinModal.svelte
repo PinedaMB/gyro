@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Globe, Wifi, X } from "lucide-svelte";
+  import { Globe, Share2, Wifi, X } from "lucide-svelte";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
   import { t } from "../../lib/i18n.svelte";
@@ -99,15 +99,29 @@
         </div>
       </div>
 
-      <button
-        type="button"
-        class="icon-btn shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
-        title={t("spin.close")}
-        aria-label={t("spin.close")}
-        onclick={() => player.closeSpin()}
-      >
-        <X size={18} />
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        {#if isLive && player.currentTrack}
+          <button
+            type="button"
+            class="pill-btn !py-1.5 !px-3 text-[12px]"
+            title={t("spin.card_title")}
+            aria-label={t("spin.card_title")}
+            onclick={() => player.openSpinCard()}
+          >
+            <Share2 size={13} />
+            <span>{t("spin.card_btn")}</span>
+          </button>
+        {/if}
+        <button
+          type="button"
+          class="icon-btn shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
+          title={t("spin.close")}
+          aria-label={t("spin.close")}
+          onclick={() => player.closeSpin()}
+        >
+          <X size={18} />
+        </button>
+      </div>
     </header>
 
     <!-- Body -->
