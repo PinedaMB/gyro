@@ -387,6 +387,7 @@
   "spin.display_name": "Your name",
   "spin.display_name_placeholder": "e.g. Alex",
   "spin.edit_profile": "Edit profile",
+  "spin.filter_participants": "Filter participants…",
   "spin.host_badge": "Host",
   "spin.host_enable": "Broadcast as host",
   "spin.host_enable_sub": "Create a synced listening invitation",

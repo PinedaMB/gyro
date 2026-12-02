@@ -512,7 +512,7 @@ pub struct HostPublisher {
     sender: watch::Sender<Option<RemoteSyncPayload>>,
     shared: Arc<HostShared>,
     shutdown_tx: watch::Sender<bool>,
-    task: JoinHandle<()>,
+    task: Option<JoinHandle<()>>,
     endpoint: Endpoint,
 }
 
@@ -593,7 +593,7 @@ impl HostPublisher {
                         let shutdown = shutdown_rx.clone();
                         guests.spawn(async move {
                             if let Ok(Ok(connection)) = timeout(CONNECT_TIMEOUT, incoming).await {
-                                let _ = serve_guest(
+                                let close_reason = serve_guest(
                                     &connection,
                                     token,
                                     state,
@@ -602,7 +602,17 @@ impl HostPublisher {
                                     shared,
                                     shutdown,
                                 ).await;
-                                connection.close(0u32.into(), b"SPIN");
+                                match close_reason {
+                                    Ok(GuestExit::HostClosed) => {
+                                        connection.close(1u32.into(), b"SPIN_HOST_CLOSED");
+                                    }
+                                    Ok(GuestExit::Kicked) => {
+                                        connection.close(2u32.into(), b"SPIN_KICKED");
+                                    }
+                                    _ => {
+                                        connection.close(0u32.into(), b"SPIN");
+                                    }
+                                }
                             }
                         });
                     }
@@ -615,7 +625,7 @@ impl HostPublisher {
             sender,
             shared,
             shutdown_tx,
-            task,
+            task: Some(task),
             endpoint,
         })
     }
@@ -698,10 +708,26 @@ impl HostPublisher {
 impl Drop for HostPublisher {
     fn drop(&mut self) {
         let _ = self.shutdown_tx.send(true);
-        self.task.abort();
+        let task = self.task.take();
         let endpoint = self.endpoint.clone();
-        runtime().spawn(async move { endpoint.close().await });
+        runtime().spawn(async move {
+            if let Some(mut task) = task {
+                tokio::select! {
+                    _ = &mut task => {}
+                    _ = tokio::time::sleep(Duration::from_millis(800)) => {
+                        task.abort();
+                    }
+                }
+            }
+            endpoint.close().await;
+        });
     }
+}
+
+enum GuestExit {
+    Disconnected,
+    HostClosed,
+    Kicked,
 }
 
 struct GuestEntryGuard {
@@ -742,7 +768,7 @@ async fn serve_guest(
     room: String,
     shared: Arc<HostShared>,
     mut shutdown_rx: watch::Receiver<bool>,
-) -> Result<()> {
+) -> Result<GuestExit> {
     let (mut send, mut recv) = timeout(IO_TIMEOUT, async {
         let (send, mut recv) = connection.accept_bi().await?;
         let mut provided = [0; 16];
@@ -849,9 +875,9 @@ async fn serve_guest(
                         let _ = send.finish();
                         tokio::select! {
                             _ = connection.closed() => {}
-                            _ = tokio::time::sleep(Duration::from_millis(150)) => {}
+                            _ = tokio::time::sleep(Duration::from_millis(350)) => {}
                         }
-                        return Ok(());
+                        return Ok(GuestExit::Kicked);
                     }
                     changed = shutdown_rx.changed() => {
                         if changed.is_err() || *shutdown_rx.borrow() {
@@ -864,9 +890,9 @@ async fn serve_guest(
                             let _ = send.finish();
                             tokio::select! {
                                 _ = connection.closed() => {}
-                                _ = tokio::time::sleep(Duration::from_millis(150)) => {}
+                                _ = tokio::time::sleep(Duration::from_millis(350)) => {}
                             }
-                            return Ok(());
+                            return Ok(GuestExit::HostClosed);
                         }
                     }
                 }
@@ -983,7 +1009,7 @@ async fn serve_guest(
                     }
                 }
             }
-        } => result,
+        } => result.map(|()| GuestExit::Disconnected),
     }
 }
 
@@ -1234,9 +1260,30 @@ pub fn start_guest_sync(
                             &profile_for_task,
                         )
                         .await;
+                        let close_reason = connection.close_reason();
                         connection.close(0u32.into(), b"SPIN");
                         if matches!(exit, Ok(RoomExit::ClosedByRemote)) {
                             break;
+                        }
+                        if let Some(iroh::endpoint::ConnectionError::ApplicationClosed(ac)) = close_reason {
+                            let code_bytes = ac.reason.as_ref();
+                            if code_bytes == b"SPIN_HOST_CLOSED" || code_bytes == b"SPIN_KICKED" {
+                                let kicked = code_bytes == b"SPIN_KICKED";
+                                let _ = emit_event(
+                                    &ui_tx,
+                                    &target,
+                                    RemoteEvent::Closed {
+                                        reason: if kicked {
+                                            String::from("El anfitrión te desconectó de la sesión SPIN.")
+                                        } else {
+                                            String::from("El anfitrión terminó la sesión SPIN.")
+                                        },
+                                        kicked,
+                                    },
+                                )
+                                .await;
+                                break;
+                            }
                         }
                         if ready.swap(false, Ordering::AcqRel) {
                             attempt = 0;
@@ -1622,11 +1669,10 @@ mod tests {
             let _ = read_frame::<ServerMessage>(&mut recv).await?;
             let _ = read_frame::<ServerMessage>(&mut recv).await?;
 
-            host.shutdown();
+            drop(host);
             let closed_msg = read_frame::<ServerMessage>(&mut recv).await?;
             assert!(matches!(closed_msg, ServerMessage::HostClosed { .. }));
 
-            drop(host);
             guest.close().await;
             Ok::<_, anyhow::Error>(())
         })

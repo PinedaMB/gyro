@@ -10,7 +10,7 @@
   import CoverImage from "./CoverImage.svelte";
   import PlaylistIcon from "./collection/PlaylistIcon.svelte";
 
-  let { track, onPlay, number, active, leading, onRemove, removeLabel, metaBadge }: {
+  let { track, onPlay, number, active, leading, onRemove, removeLabel, metaBadge, compact = false }: {
     track: Track;
     onPlay: () => void;
     number?: number;
@@ -19,6 +19,7 @@
     onRemove?: () => void;
     removeLabel?: string;
     metaBadge?: string | null;
+    compact?: boolean;
   } = $props();
 
   let current = $derived(active ?? player.currentTrack?.id === track.id);
@@ -63,7 +64,7 @@
 
       <div class="relative shrink-0">
         <CoverImage
-          class="track-cover !w-10 !h-10 md:!w-11 md:!h-11 !rounded-[8px]"
+          class="track-cover !w-10 !h-10 {compact ? '' : 'md:!w-11 md:!h-11'} !rounded-[8px]"
           src={player.trackCoverUrl(track, false)}
           fallbackSrc={player.offlineCoverUrl(track.id)}
           alt=""
@@ -97,7 +98,9 @@
 
       <div class="min-w-0 flex-1">
         <div
-          class="text-[14px] md:text-[15px] font-semibold truncate flex items-center gap-1.5 {current
+          class="{compact
+            ? 'text-[13.5px]'
+            : 'text-[14px] md:text-[15px]'} font-semibold truncate flex items-center gap-1.5 {current
             ? 'text-[var(--accent-bright)] font-bold'
             : ''} {hidden ? 'line-through' : ''}"
           title={track.title}
@@ -107,7 +110,12 @@
           {/if}
           <span class="truncate">{track.title}</span>
         </div>
-        <div class="flex items-center gap-1.5 text-[12.5px] md:text-[13px] text-[var(--text-muted)]" title={track.artist}>
+        <div
+          class="flex items-center gap-1.5 {compact
+            ? 'text-[12px]'
+            : 'text-[12.5px] md:text-[13px]'} text-[var(--text-muted)]"
+          title={track.artist}
+        >
           {#if player.isTrackDownloading(track.id)}
             <span
               class="w-3 h-3 rounded-full border-[1.5px] border-[var(--accent-bright)]/35 border-t-[var(--accent-bright)] animate-spin shrink-0"
@@ -117,15 +125,17 @@
             <ArrowDownCircle size={13} class="text-[var(--accent-bright)] shrink-0" aria-hidden="true" />
           {/if}
           <span class="truncate">{track.artist}{track.album ? ` · ${track.album}` : ""}</span>
-          {#if metaBadge}
-            <span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent-bright)]">
+        </div>
+        {#if metaBadge}
+          <div class="mt-0.5 flex items-center">
+            <span class="inline-flex max-w-full truncate px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent-bright)]">
               {metaBadge}
             </span>
-          {/if}
-        </div>
+          </div>
+        {/if}
       </div>
 
-      {#if track.view_count}
+      {#if track.view_count && !compact}
         <span class="hidden lg:inline text-[11.5px] text-[var(--text-muted)] tabular-nums shrink-0 mr-1 transition-opacity duration-150 {pickerOpen
           ? 'opacity-0'
           : 'md:group-hover:opacity-0 md:group-has-[:focus-visible]:opacity-0'}">
@@ -150,21 +160,27 @@
       <span id={`${pickerId}-playback`} class="sr-only">{playbackLabel}</span>
     {/if}
 
-    <!-- Desktop actions: extra icons fade/slide in smoothly to the left of the fixed-position Heart & duration -->
+    <!-- Desktop actions: extra icons fade/slide in smoothly (collapsed in compact mode until hover so title/artist keep full width) -->
     <div class="hidden md:flex items-center gap-0.5 shrink-0">
       <div
-        class="flex items-center gap-0.5 transition-[opacity,transform] duration-150 ease-out {pickerOpen
+        class="{compact
+          ? pickerOpen
+            ? 'flex'
+            : 'hidden group-hover:flex group-has-[:focus-visible]:flex'
+          : 'flex'} items-center gap-0.5 transition-[opacity,transform] duration-150 ease-out {pickerOpen
           ? 'opacity-100 translate-x-0 pointer-events-auto'
           : 'opacity-0 translate-x-1.5 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-hover:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:pointer-events-auto'}"
       >
-        <button
-          type="button"
-          class="icon-btn !w-7 !h-7 shrink-0"
-          title={t("queue.add")}
-          onclick={() => player.enqueueTrack(track)}
-        >
-          <ListPlus size={15} />
-        </button>
+        {#if !compact}
+          <button
+            type="button"
+            class="icon-btn !w-7 !h-7 shrink-0"
+            title={t("queue.add")}
+            onclick={() => player.enqueueTrack(track)}
+          >
+            <ListPlus size={15} />
+          </button>
+        {/if}
         <button
           type="button"
           class="icon-btn !w-7 !h-7 shrink-0"
@@ -190,7 +206,9 @@
 
       <button
         type="button"
-        class="icon-btn !w-7 !h-7 shrink-0 transition-opacity duration-150 ease-out {favorite || pickerOpen
+        class="{compact && !favorite && !pickerOpen
+          ? 'hidden group-hover:inline-flex group-has-[:focus-visible]:inline-flex'
+          : 'inline-flex'} icon-btn !w-7 !h-7 shrink-0 transition-opacity duration-150 ease-out {favorite || pickerOpen
           ? 'opacity-100'
           : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:pointer-events-auto'}"
         class:fav-active={favorite}

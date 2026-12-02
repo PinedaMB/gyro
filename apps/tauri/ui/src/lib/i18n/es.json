@@ -387,6 +387,7 @@
   "spin.display_name": "Tu nombre",
   "spin.display_name_placeholder": "Ej. Alex",
   "spin.edit_profile": "Editar perfil",
+  "spin.filter_participants": "Buscar participante…",
   "spin.host_badge": "Anfitrión",
   "spin.host_enable": "Transmitir como anfitrión",
   "spin.host_enable_sub": "Crea una invitación de escucha sincronizada",

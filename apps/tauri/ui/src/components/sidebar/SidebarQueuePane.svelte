@@ -173,6 +173,7 @@
         >
           <TrackRow
             {track}
+            compact={true}
             active={isCurrent}
             metaBadge={addedByName ? t("spin.added_by", { name: addedByName }) : null}
             onPlay={() => player.selectQueueIndex(i)}
@@ -239,7 +240,11 @@
     </h4>
     <div class="track-list">
       {#each player.suggestedTracks as track (track.id)}
-        <TrackRow {track} onPlay={() => player.replaceQueueAndPlay([track], 0, t("queue.suggestions"))} />
+        <TrackRow
+          {track}
+          compact={true}
+          onPlay={() => player.replaceQueueAndPlay([track], 0, t("queue.suggestions"))}
+        />
       {/each}
     </div>
   {/if}

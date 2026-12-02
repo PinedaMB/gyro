@@ -8,6 +8,7 @@
     Pencil,
     Radio,
     RefreshCw,
+    Search,
     SlidersHorizontal,
     Unlock,
     User,
@@ -22,6 +23,7 @@
   import SpinQrCard from "./SpinQrCard.svelte";
 
   let joinCode = $state("");
+  let participantQuery = $state("");
   let busy = $state(false);
 
   let isHost = $derived(player.spinStatus.remote_role === "host");
@@ -32,6 +34,20 @@
     player.spinHostParticipants.length > 0
       ? player.spinHostParticipants
       : player.spinStatus.remote_participants,
+  );
+
+  let normParticipantQuery = $derived(participantQuery.trim().toLowerCase());
+  let filteredHostParticipants = $derived(
+    normParticipantQuery
+      ? hostParticipants.filter((p) => p.name.toLowerCase().includes(normParticipantQuery))
+      : hostParticipants,
+  );
+  let filteredGuestParticipants = $derived(
+    normParticipantQuery
+      ? player.spinRemoteConn.participants.filter((p) =>
+          p.name.toLowerCase().includes(normParticipantQuery),
+        )
+      : player.spinRemoteConn.participants,
   );
 
   // Refresh remote status periodically while modal is open and hosting
@@ -247,13 +263,27 @@
 
         {#if hostParticipants.length > 0}
           <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5 flex-1">
-            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              <Users size={12.5} />
-              <span>{t("spin.participants", { count: hostParticipants.length })}</span>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <Users size={12.5} />
+                <span>{t("spin.participants", { count: hostParticipants.length })}</span>
+              </div>
+              {#if hostParticipants.length >= 6}
+                <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--bg)]/60 border border-[var(--border)] w-36">
+                  <Search size={11} class="text-[var(--text-muted)] shrink-0" />
+                  <input
+                    type="search"
+                    bind:value={participantQuery}
+                    placeholder={t("spin.filter_participants")}
+                    aria-label={t("spin.filter_participants")}
+                    class="w-full min-w-0 bg-transparent text-[11.5px] outline-none placeholder:text-[var(--text-muted)]/60"
+                  />
+                </div>
+              {/if}
             </div>
-            <div class="space-y-1.5 max-h-[168px] overflow-y-auto scroll-y pr-0.5">
-              {#each hostParticipants as person (person.id)}
-                <div class="flex items-center justify-between gap-2.5 py-1">
+            <div class="space-y-1.5 md:max-h-[216px] md:overflow-y-auto md:scroll-y md:pr-1">
+              {#each filteredHostParticipants as person (person.id)}
+                <div class="flex items-center justify-between gap-2.5 py-0.5">
                   <div class="flex items-center gap-2.5 min-w-0">
                     <SpinAvatar
                       src={person.avatar}
@@ -358,14 +388,28 @@
       </div>
 
       <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5">
-        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          <Users size={12.5} />
-          <span>{t("spin.participants", { count: player.spinRemoteConn.participants.length })}</span>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <Users size={12.5} />
+            <span>{t("spin.participants", { count: player.spinRemoteConn.participants.length })}</span>
+          </div>
+          {#if player.spinRemoteConn.participants.length >= 6}
+            <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--bg)]/60 border border-[var(--border)] w-36">
+              <Search size={11} class="text-[var(--text-muted)] shrink-0" />
+              <input
+                type="search"
+                bind:value={participantQuery}
+                placeholder={t("spin.filter_participants")}
+                aria-label={t("spin.filter_participants")}
+                class="w-full min-w-0 bg-transparent text-[11.5px] outline-none placeholder:text-[var(--text-muted)]/60"
+              />
+            </div>
+          {/if}
         </div>
         {#if player.spinRemoteConn.participants.length > 0}
-          <div class="space-y-1.5 max-h-[168px] overflow-y-auto scroll-y pr-0.5">
-            {#each player.spinRemoteConn.participants as person (person.id)}
-              <div class="flex items-center justify-between gap-2 py-1">
+          <div class="space-y-1.5 md:max-h-[256px] md:overflow-y-auto md:scroll-y md:pr-1">
+            {#each filteredGuestParticipants as person (person.id)}
+              <div class="flex items-center justify-between gap-2 py-0.5">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <SpinAvatar
                     src={person.avatar}
