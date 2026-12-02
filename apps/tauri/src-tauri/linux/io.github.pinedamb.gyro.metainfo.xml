@@ -8,9 +8,9 @@
   <developer id="io.github.pinedamb">
     <name>PinedaMB</name>
   </developer>
-  <url type="homepage">https://github.com/PinedaMB/gyrotube</url>
-  <url type="bugtracker">https://github.com/PinedaMB/gyrotube/issues</url>
-  <url type="vcs-browser">https://github.com/PinedaMB/gyrotube</url>
+  <url type="homepage">https://github.com/PinedaMB/gyro</url>
+  <url type="bugtracker">https://github.com/PinedaMB/gyro/issues</url>
+  <url type="vcs-browser">https://github.com/PinedaMB/gyro</url>
   <description>
     <p>
       Gyro is a fast, privacy-first YouTube Music desktop client built with Rust, Tauri, and Svelte.
@@ -33,19 +33,19 @@
   <screenshots>
     <screenshot type="default">
       <caption>Home screen in dark mode with quick picks and player sidebar</caption>
-      <image>https://raw.githubusercontent.com/PinedaMB/gyrotube/master/screenshots/home-dark.png</image>
+      <image>https://raw.githubusercontent.com/PinedaMB/gyro/master/screenshots/home-dark.png</image>
     </screenshot>
     <screenshot>
       <caption>Home screen in light mode</caption>
-      <image>https://raw.githubusercontent.com/PinedaMB/gyrotube/master/screenshots/home-light.png</image>
+      <image>https://raw.githubusercontent.com/PinedaMB/gyro/master/screenshots/home-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Local playlist view with suggestions and offline downloads</caption>
-      <image>https://raw.githubusercontent.com/PinedaMB/gyrotube/master/screenshots/playlist.png</image>
+      <image>https://raw.githubusercontent.com/PinedaMB/gyro/master/screenshots/playlist.png</image>
     </screenshot>
     <screenshot>
       <caption>Party Mode with full-screen synced karaoke lyrics</caption>
-      <image>https://raw.githubusercontent.com/PinedaMB/gyrotube/master/screenshots/party-mode.png</image>
+      <image>https://raw.githubusercontent.com/PinedaMB/gyro/master/screenshots/party-mode.png</image>
     </screenshot>
   </screenshots>
   <categories>

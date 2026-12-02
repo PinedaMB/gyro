@@ -13,7 +13,7 @@ class UpdaterStore {
   public latestVersion = $state<string | null>(null);
   public status = $state<UpdateStatus>("idle");
   public canAutoInstall = $state(false);
-  public releaseUrl = $state("https://github.com/PinedaMB/gyrotube/releases/latest");
+  public releaseUrl = $state("https://github.com/PinedaMB/gyro/releases/latest");
   public downloadUrl = $state<string | null>(null);
   public progressPct = $state<number | null>(null);
   public errorMessage = $state<string | null>(null);

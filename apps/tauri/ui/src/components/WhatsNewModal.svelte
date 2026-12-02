@@ -7,7 +7,7 @@
   import { updater } from "../lib/stores/updater.svelte";
   import ModalSheet from "./ModalSheet.svelte";
 
-  const RELEASES_URL = "https://github.com/PinedaMB/gyrotube/releases";
+  const RELEASES_URL = "https://github.com/PinedaMB/gyro/releases";
 
   let locale = $derived(resolveLocale());
   let currentNorm = $derived(normalizeVersion(updater.currentVersion));

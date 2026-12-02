@@ -43,7 +43,7 @@ pub async fn check_for_updates(app: AppHandle) -> Result<UpdateCheckResult, Stri
                 update_available: true,
                 can_auto_install: true,
                 release_url: format!(
-                    "https://github.com/PinedaMB/gyrotube/releases/tag/v{}",
+                    "https://github.com/PinedaMB/gyro/releases/tag/v{}",
                     update.version.trim_start_matches(['v', 'V'])
                 ),
                 download_url: None,

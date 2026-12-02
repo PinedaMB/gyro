@@ -248,7 +248,8 @@ class MainActivity : TauriActivity() {
       if (!parsed.protocol.equals("https", ignoreCase = true)) return false
       val host = parsed.host.lowercase(java.util.Locale.US)
       if (host == "github.com") {
-        return parsed.path.startsWith("/PinedaMB/gyrotube/releases/")
+        return parsed.path.startsWith("/PinedaMB/gyro/releases/") ||
+          parsed.path.startsWith("/PinedaMB/gyrotube/releases/")
       }
       host == "objects.githubusercontent.com" ||
         host == "release-assets.githubusercontent.com" ||

@@ -1,8 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 const GITHUB_LATEST_RELEASE_URL: &str =
-    "https://api.github.com/repos/PinedaMB/gyrotube/releases/latest";
-const GITHUB_RELEASES_PAGE: &str = "https://github.com/PinedaMB/gyrotube/releases/latest";
+    "https://api.github.com/repos/PinedaMB/gyro/releases/latest";
+const GITHUB_RELEASES_PAGE: &str = "https://github.com/PinedaMB/gyro/releases/latest";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdateCheckResult {

@@ -8,7 +8,7 @@
   import { player } from "../../lib/stores/player.svelte";
   import { updater } from "../../lib/stores/updater.svelte";
 
-  const GITHUB_URL = "https://github.com/PinedaMB/gyrotube";
+  const GITHUB_URL = "https://github.com/PinedaMB/gyro";
 
   function openExternal(url: string) {
     const androidBridge = getAndroidBridge();
