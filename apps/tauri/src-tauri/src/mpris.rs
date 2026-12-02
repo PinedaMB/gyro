@@ -222,7 +222,12 @@ mod linux {
         }
 
         async fn identity(&self) -> fdo::Result<String> {
-            Ok("Gyro".into())
+            let name = if cfg!(debug_assertions) {
+                "Gyro (Dev)"
+            } else {
+                "Gyro"
+            };
+            Ok(name.into())
         }
 
         async fn desktop_entry(&self) -> fdo::Result<String> {
@@ -438,7 +443,12 @@ mod linux {
                     app,
                     state: Arc::clone(&state),
                 };
-                let Ok(server) = Server::new("Gyro", player).await else {
+                let bus_name = if cfg!(debug_assertions) {
+                    "GyroDev"
+                } else {
+                    "Gyro"
+                };
+                let Ok(server) = Server::new(bus_name, player).await else {
                     return;
                 };
 

@@ -11,17 +11,27 @@ mod desktop {
 
     #[cfg(unix)]
     fn socket_path() -> PathBuf {
+        let file_name = if cfg!(debug_assertions) {
+            "gyrotube-single-instance-dev.sock"
+        } else {
+            "gyrotube-single-instance.sock"
+        };
         if let Ok(runtime_dir) = std::env::var("XDG_RUNTIME_DIR")
             && !runtime_dir.trim().is_empty()
         {
-            return PathBuf::from(runtime_dir).join("gyrotube-single-instance.sock");
+            return PathBuf::from(runtime_dir).join(file_name);
         }
-        std::env::temp_dir().join("gyrotube-single-instance.sock")
+        std::env::temp_dir().join(file_name)
     }
 
     #[cfg(windows)]
     fn port_file_path() -> PathBuf {
-        std::env::temp_dir().join("gyrotube-single-instance.port")
+        let file_name = if cfg!(debug_assertions) {
+            "gyrotube-single-instance-dev.port"
+        } else {
+            "gyrotube-single-instance.port"
+        };
+        std::env::temp_dir().join(file_name)
     }
 
     pub struct SingleInstanceGuard {

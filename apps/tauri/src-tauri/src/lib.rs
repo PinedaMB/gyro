@@ -100,7 +100,16 @@ pub fn run() {
             if let (Ok(data_dir), Ok(cache_dir)) =
                 (app.path().app_data_dir(), app.path().app_cache_dir())
             {
+                let (data_dir, cache_dir) = if cfg!(debug_assertions) {
+                    (data_dir.join("dev"), cache_dir.join("dev"))
+                } else {
+                    (data_dir, cache_dir)
+                };
                 init_storage_dirs(data_dir, cache_dir);
+            }
+            #[cfg(all(desktop, debug_assertions))]
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.set_title("Gyro (Dev)");
             }
             set_language_preference(load_session_state().language);
             Backend::trim_audio_cache_on_startup();
@@ -206,7 +215,11 @@ pub fn run() {
 
                 let mut tray_builder = TrayIconBuilder::with_id("gyrotube-tray")
                     .menu(&menu)
-                    .tooltip("Gyro")
+                    .tooltip(if cfg!(debug_assertions) {
+                        "Gyro (Dev)"
+                    } else {
+                        "Gyro"
+                    })
                     .show_menu_on_left_click(false)
                     .on_menu_event(|app, event| match event.id.as_ref() {
                         "show" => {
