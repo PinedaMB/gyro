@@ -32,7 +32,7 @@ const READ_IDLE_TIMEOUT: Duration = Duration::from_secs(10);
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(2);
 const PING_INTERVAL: Duration = Duration::from_secs(15);
 const MAX_FRAME: usize = 524_288;
-const MAX_AVATAR_LEN: usize = 24_000;
+const MAX_AVATAR_LEN: usize = 64_000;
 const MAX_GUESTS: usize = 16;
 pub const MAX_REMOTE_QUEUE_ITEMS: usize = 20;
 

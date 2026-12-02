@@ -6,7 +6,7 @@
   function loadHlsCtor(): Promise<HlsCtor> {
     if (cachedHlsCtor) return Promise.resolve(cachedHlsCtor);
     if (!hlsCtorPromise) {
-      hlsCtorPromise = import("hls.js").then((mod) => {
+      hlsCtorPromise = import("hls.js/light").then((mod) => {
         cachedHlsCtor = mod.default;
         return mod.default;
       });

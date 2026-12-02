@@ -30,6 +30,8 @@ export default defineConfig(({ command }) => ({
         manualChunks(id) {
           if (id.includes("@tauri-apps/api/")) return "vendor-tauri";
           if (id.includes("node_modules/svelte/")) return "vendor-svelte";
+          if (id.includes("node_modules/lucide-svelte/")) return "vendor-icons";
+          if (id.includes("/src/lib/i18n/")) return "i18n";
         },
       },
     },

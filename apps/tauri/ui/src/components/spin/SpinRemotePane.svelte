@@ -139,7 +139,7 @@
           size="sm"
         />
         <div class="min-w-0">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div class="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
             {t("settings.spin_profile")}
           </div>
           <div class="text-[13.5px] font-bold text-[var(--text)] truncate">
@@ -179,141 +179,129 @@
     {/if}
   </div>
 
-  <!-- Host card -->
-  {#if !isGuest}
-    <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]">
-      <div class="p-3.5 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <span
-            class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center shrink-0 {isHost
-              ? 'text-[var(--accent-bright)]'
-              : 'text-[var(--text-muted)]'}"
-          >
-            <Radio size={15} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[13.5px] font-semibold leading-snug">{t("spin.host_enable")}</div>
-            <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.host_enable_sub")}</div>
+  {#if isHost}
+    <!-- HOSTING: 2-column horizontal layout (Controls + Participants left, QR right) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
+      <div class="space-y-3.5 flex flex-col">
+        <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]">
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center shrink-0 text-[var(--accent-bright)]">
+                <Radio size={15} />
+              </span>
+              <div class="min-w-0">
+                <div class="text-[13.5px] font-semibold leading-snug">{t("spin.host_enable")}</div>
+                <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.host_enable_sub")}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={true}
+              aria-label={t("spin.host_enable")}
+              disabled={busy || player.spinStatus.local_active}
+            title={player.spinStatus.local_active ? t("spin.tab_locked_local") : undefined}
+              class="relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-50 bg-[var(--accent)]"
+              onclick={() => void toggleRemoteHost()}
+            >
+              <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform translate-x-5"></span>
+            </button>
+          </div>
+
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-muted)] shrink-0">
+                <SlidersHorizontal size={15} />
+              </span>
+              <div class="min-w-0">
+                <div class="text-[13.5px] font-semibold leading-snug">{t("spin.allow_controls")}</div>
+                <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.allow_controls_sub")}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={player.spinStatus.allow_controls}
+              aria-label={t("spin.allow_controls")}
+              class="relative w-11 h-6 rounded-full transition-colors shrink-0 {player.spinStatus.allow_controls
+                ? 'bg-[var(--accent)]'
+                : 'bg-[var(--control-track)]'}"
+              onclick={() => void toggleAllowControls()}
+            >
+              <span
+                class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {player.spinStatus.allow_controls
+                  ? 'translate-x-5'
+                  : ''}"
+              ></span>
+            </button>
+          </div>
+
+          <div class="px-3.5 py-2.5 flex items-center justify-between text-[12px] gap-2">
+            <span class="text-[var(--text-muted)] font-medium">{t("spin.status")}</span>
+            <span class="inline-flex items-center gap-1.5 font-semibold numeric text-[var(--accent-bright)]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)]"></span>
+              {hostGuestLabel}
+            </span>
           </div>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isHost}
-          aria-label={t("spin.host_enable")}
-          disabled={busy}
-          class="relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-50 {isHost
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() => void toggleRemoteHost()}
-        >
-          <span
-            class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {isHost
-              ? 'translate-x-5'
-              : ''}"
-          ></span>
-        </button>
-      </div>
 
-      <!-- Allow guest controls -->
-      <div class="p-3.5 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-muted)] shrink-0">
-            <SlidersHorizontal size={15} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[13.5px] font-semibold leading-snug">{t("spin.allow_controls")}</div>
-            <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.allow_controls_sub")}</div>
+        {#if hostParticipants.length > 0}
+          <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5 flex-1">
+            <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <Users size={12.5} />
+              <span>{t("spin.participants", { count: hostParticipants.length })}</span>
+            </div>
+            <div class="space-y-1.5 max-h-[168px] overflow-y-auto scroll-y pr-0.5">
+              {#each hostParticipants as person (person.id)}
+                <div class="flex items-center justify-between gap-2.5 py-1">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <SpinAvatar
+                      src={person.avatar}
+                      name={person.name}
+                      size="sm"
+                      isHost={Boolean(person.is_host)}
+                    />
+                    <span class="text-[13px] font-semibold truncate">{person.name}</span>
+                    {#if person.is_host}
+                      <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--gold-soft)] text-[var(--gold-bright)] border border-[var(--gold-border)]/40 shrink-0">
+                        {t("spin.host_badge")}
+                      </span>
+                    {/if}
+                  </div>
+                  {#if !person.is_host}
+                    <button
+                      type="button"
+                      class="icon-btn !w-7 !h-7 text-[var(--text-muted)] hover:!text-red-400 shrink-0"
+                      title={t("spin.kick_guest")}
+                      aria-label={t("spin.kick_guest")}
+                      onclick={() => void player.kickSpinGuest(person.id)}
+                    >
+                      <UserX size={14} />
+                    </button>
+                  {/if}
+                </div>
+              {/each}
+            </div>
           </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={player.spinStatus.allow_controls}
-          aria-label={t("spin.allow_controls")}
-          class="relative w-11 h-6 rounded-full transition-colors shrink-0 {player.spinStatus.allow_controls
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() => void toggleAllowControls()}
-        >
-          <span
-            class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {player.spinStatus.allow_controls
-              ? 'translate-x-5'
-              : ''}"
-          ></span>
-        </button>
-      </div>
-
-      <!-- Status row -->
-      <div class="px-3.5 py-2.5 flex items-center justify-between text-[12px] gap-2">
-        <span class="text-[var(--text-muted)] font-medium">{t("spin.status")}</span>
-        {#if isHost}
-          <span class="inline-flex items-center gap-1.5 font-semibold numeric text-[var(--accent-bright)]">
-            <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)]"></span>
-            {hostGuestLabel}
-          </span>
-        {:else}
-          <span class="font-semibold text-[var(--text-muted)]">{t("spin.status_inactive")}</span>
         {/if}
       </div>
+
+      {#if player.spinStatus.remote_ticket}
+        <SpinQrCard
+          class="h-full"
+          kicker={t("spin.active_invite")}
+          qrSvg={player.spinStatus.remote_qr_svg}
+          value={player.spinStatus.remote_ticket}
+          shareUrl={`gyro://spin/${player.spinStatus.remote_ticket}`}
+          copyToast={t("spin.invite_copied")}
+        />
+      {/if}
     </div>
-  {/if}
-
-  {#if isHost && player.spinStatus.remote_ticket}
-    <SpinQrCard
-      kicker={t("spin.active_invite")}
-      qrSvg={player.spinStatus.remote_qr_svg}
-      value={player.spinStatus.remote_ticket}
-      shareUrl={`gyro://spin/${player.spinStatus.remote_ticket}`}
-      copyToast={t("spin.invite_copied")}
-    />
-
-    {#if hostParticipants.length > 0}
-      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5">
-        <div class="flex items-center gap-2 text-[11.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-          <Users size={13} />
-          <span>{t("spin.participants", { count: hostParticipants.length })}</span>
-        </div>
-        <div class="space-y-1.5">
-          {#each hostParticipants as person (person.id)}
-            <div class="flex items-center justify-between gap-2.5 py-1">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <SpinAvatar
-                  src={person.avatar}
-                  name={person.name}
-                  size="sm"
-                  isHost={Boolean(person.is_host)}
-                />
-                <span class="text-[13px] font-semibold truncate">{person.name}</span>
-                {#if person.is_host}
-                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--gold-soft)] text-[var(--gold-bright)] border border-[var(--gold-border)]/40 shrink-0">
-                    {t("spin.host_badge")}
-                  </span>
-                {/if}
-              </div>
-              {#if !person.is_host}
-                <button
-                  type="button"
-                  class="icon-btn !w-7 !h-7 text-[var(--text-muted)] hover:!text-red-400 shrink-0"
-                  title={t("spin.kick_guest")}
-                  aria-label={t("spin.kick_guest")}
-                  onclick={() => void player.kickSpinGuest(person.id)}
-                >
-                  <UserX size={14} />
-                </button>
-              {/if}
-            </div>
-          {/each}
-        </div>
-      </div>
-    {/if}
-  {/if}
-
-  <!-- Guest active room view -->
-  {#if isGuest}
-    <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-3">
-      <div class="flex items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2.5 min-w-0">
+  {:else if isGuest}
+    <!-- GUEST: 2-column horizontal layout (Room state left, Participants right) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
+      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 flex flex-col justify-between gap-3.5">
+        <div class="flex items-center gap-3 min-w-0">
           <SpinAvatar
             src={player.spinRemoteConn.hostAvatar}
             name={player.spinRemoteConn.hostName || "Host"}
@@ -321,7 +309,7 @@
             isHost={true}
           />
           <div class="min-w-0">
-            <div class="text-[13.5px] font-bold truncate">
+            <div class="text-[14px] font-bold truncate">
               {#if player.spinRemoteConn.status === "connected"}
                 {t("spin.connected_to", { host: player.spinRemoteConn.hostName || "Host" })}
               {:else if player.spinRemoteConn.status === "reconnecting"}
@@ -330,7 +318,7 @@
                 {t("spin.connecting")}
               {/if}
             </div>
-            <div class="flex items-center gap-2 text-[11.5px] text-[var(--text-muted)] mt-0.5">
+            <div class="flex items-center gap-2 text-[12px] text-[var(--text-muted)] mt-0.5">
               <span class="inline-flex items-center gap-1">
                 {#if player.spinRemoteConn.allowControls}
                   <Unlock size={11} class="text-[var(--accent-bright)]" />
@@ -346,126 +334,202 @@
             </div>
           </div>
         </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          {#if player.spinRemoteConn.status === "connected"}
+            <button
+              type="button"
+              class="pill-btn flex-1 justify-center !py-2"
+              onclick={() => void player.requestSpinResync()}
+            >
+              <RefreshCw size={13} />
+              {t("spin.resync")}
+            </button>
+          {/if}
+          <button
+            type="button"
+            class="pill-btn flex-1 justify-center !py-2 hover:!text-red-400 hover:!border-red-500/40"
+            onclick={() => void player.disconnectSpinRemote()}
+          >
+            <LogOut size={13} />
+            {t("spin.disconnect_btn")}
+          </button>
+        </div>
       </div>
 
-      {#if player.spinRemoteConn.participants.length > 0}
-        <div class="pt-2 border-t border-[var(--border)] space-y-2">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            <Users size={12} />
-            <span>{t("spin.participants", { count: player.spinRemoteConn.participants.length })}</span>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
+      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5">
+        <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <Users size={12.5} />
+          <span>{t("spin.participants", { count: player.spinRemoteConn.participants.length })}</span>
+        </div>
+        {#if player.spinRemoteConn.participants.length > 0}
+          <div class="space-y-1.5 max-h-[168px] overflow-y-auto scroll-y pr-0.5">
             {#each player.spinRemoteConn.participants as person (person.id)}
-              <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-[var(--bg)]/60 border border-[var(--border)] text-[11.5px] font-semibold">
-                <SpinAvatar
-                  src={person.avatar}
-                  name={person.name}
-                  size="xs"
-                  isHost={Boolean(person.is_host)}
-                />
-                <span class="truncate max-w-[110px]">{person.name}</span>
-              </span>
-            {/each}
-          </div>
-        </div>
-      {/if}
-
-      <div class="flex items-center gap-2 pt-1">
-        {#if player.spinRemoteConn.status === "connected"}
-          <button
-            type="button"
-            class="pill-btn flex-1 justify-center !py-2"
-            onclick={() => void player.requestSpinResync()}
-          >
-            <RefreshCw size={13} />
-            {t("spin.resync")}
-          </button>
-        {/if}
-        <button
-          type="button"
-          class="pill-btn flex-1 justify-center !py-2 hover:!text-red-400 hover:!border-red-500/40"
-          onclick={() => void player.disconnectSpinRemote()}
-        >
-          <LogOut size={13} />
-          {t("spin.disconnect_btn")}
-        </button>
-      </div>
-    </div>
-  {:else if !isHost}
-    <!-- Join room form -->
-    <form
-      class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-3"
-      onsubmit={(e) => {
-        e.preventDefault();
-        void handleJoin();
-      }}
-    >
-      <div>
-        <div class="text-[13.5px] font-semibold leading-snug">{t("spin.join_title")}</div>
-        <p class="text-[12px] text-[var(--text-muted)] mt-0.5 leading-snug">{t("spin.join_sub")}</p>
-      </div>
-
-      <div class="flex items-center gap-1.5">
-        <div class="flex-1 min-w-0 flex items-center rounded-xl bg-[var(--bg)]/65 border border-[var(--border)] focus-within:border-[var(--accent-border)] transition-colors pr-1">
-          <input
-            class="flex-1 min-w-0 px-3 py-2 bg-transparent text-[13px] placeholder:text-[var(--text-muted)]/65 outline-none"
-            type="text"
-            bind:value={joinCode}
-            disabled={busy}
-            placeholder={t("spin.join_placeholder")}
-          />
-          <button
-            type="button"
-            class="icon-btn !w-7 !h-7 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
-            title={t("spin.paste_code")}
-            aria-label={t("spin.paste_code")}
-            onclick={() => void pasteFromClipboard()}
-          >
-            <ClipboardPaste size={14} />
-          </button>
-        </div>
-        <button
-          type="submit"
-          class="pill-btn primary shrink-0 !px-4 !py-2"
-          disabled={busy || !joinCode.trim()}
-        >
-          <LogIn size={14} />
-          {t("spin.join_btn")}
-        </button>
-      </div>
-
-      {#if player.spinRecentRooms.length > 0}
-        <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            <Clock size={11} />
-            <span>{t("spin.recent_rooms")}</span>
-          </div>
-          <div class="space-y-1">
-            {#each player.spinRecentRooms as room (room.code)}
-              <div class="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg)]/45 hover:bg-[var(--surface-hover)] px-2.5 py-1.5 transition-colors">
-                <button
-                  type="button"
-                  disabled={busy}
-                  class="flex items-center gap-2 min-w-0 flex-1 text-left"
-                  onclick={() => void handleJoin(room.code)}
-                >
-                  <SpinAvatar src={room.hostAvatar} name={room.hostName} size="xs" isHost={true} />
-                  <span class="text-[12.5px] font-semibold truncate">{room.hostName}</span>
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn !w-6 !h-6 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
-                  title={t("common.close")}
-                  aria-label={t("common.close")}
-                  onclick={() => player.removeRecentSpinRoom(room.code)}
-                >
-                  <X size={12} />
-                </button>
+              <div class="flex items-center justify-between gap-2 py-1">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <SpinAvatar
+                    src={person.avatar}
+                    name={person.name}
+                    size="sm"
+                    isHost={Boolean(person.is_host)}
+                  />
+                  <span class="text-[13px] font-semibold truncate">{person.name}</span>
+                </div>
+                {#if person.is_host}
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--gold-soft)] text-[var(--gold-bright)] border border-[var(--gold-border)]/40 shrink-0">
+                    {t("spin.host_badge")}
+                  </span>
+                {/if}
               </div>
             {/each}
           </div>
+        {:else}
+          <p class="text-[12px] text-[var(--text-muted)] py-2">
+            {t("spin.connecting")}
+          </p>
+        {/if}
+      </div>
+    </div>
+  {:else}
+    <!-- IDLE: 2-column horizontal layout (Host card left, Join room card right) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
+      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] flex flex-col justify-between">
+        <div class="p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center shrink-0 text-[var(--text-muted)]">
+              <Radio size={15} />
+            </span>
+            <div class="min-w-0">
+              <div class="text-[13.5px] font-semibold leading-snug">{t("spin.host_enable")}</div>
+              <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.host_enable_sub")}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={false}
+            aria-label={t("spin.host_enable")}
+            disabled={busy || player.spinStatus.local_active}
+            title={player.spinStatus.local_active ? t("spin.tab_locked_local") : undefined}
+            class="relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-50 bg-[var(--control-track)]"
+            onclick={() => void toggleRemoteHost()}
+          >
+            <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
+          </button>
         </div>
-      {/if}
-    </form>
+
+        <div class="p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-muted)] shrink-0">
+              <SlidersHorizontal size={15} />
+            </span>
+            <div class="min-w-0">
+              <div class="text-[13.5px] font-semibold leading-snug">{t("spin.allow_controls")}</div>
+              <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.allow_controls_sub")}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={player.spinStatus.allow_controls}
+            aria-label={t("spin.allow_controls")}
+            class="relative w-11 h-6 rounded-full transition-colors shrink-0 {player.spinStatus.allow_controls
+              ? 'bg-[var(--accent)]'
+              : 'bg-[var(--control-track)]'}"
+            onclick={() => void toggleAllowControls()}
+          >
+            <span
+              class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {player.spinStatus.allow_controls
+                ? 'translate-x-5'
+                : ''}"
+            ></span>
+          </button>
+        </div>
+
+        <div class="px-3.5 py-2.5 flex items-center justify-between text-[12px] gap-2">
+          <span class="text-[var(--text-muted)] font-medium">{t("spin.status")}</span>
+          <span class="font-semibold text-[var(--text-muted)]">{t("spin.status_inactive")}</span>
+        </div>
+      </div>
+
+      <form
+        class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 flex flex-col justify-between gap-3"
+        onsubmit={(e) => {
+          e.preventDefault();
+          void handleJoin();
+        }}
+      >
+        <div class="space-y-3">
+          <div>
+            <div class="text-[13.5px] font-semibold leading-snug">{t("spin.join_title")}</div>
+            <p class="text-[12px] text-[var(--text-muted)] mt-0.5 leading-snug">{t("spin.join_sub")}</p>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <div class="flex-1 min-w-0 flex items-center rounded-xl bg-[var(--bg)]/65 border border-[var(--border)] focus-within:border-[var(--accent-border)] transition-colors pr-1">
+              <input
+                class="flex-1 min-w-0 px-3 py-2 bg-transparent text-[13px] placeholder:text-[var(--text-muted)]/65 outline-none"
+                type="text"
+                bind:value={joinCode}
+                disabled={busy || player.spinStatus.local_active}
+            title={player.spinStatus.local_active ? t("spin.tab_locked_local") : undefined}
+                placeholder={t("spin.join_placeholder")}
+              />
+              <button
+                type="button"
+                class="icon-btn !w-7 !h-7 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
+                title={t("spin.paste_code")}
+                aria-label={t("spin.paste_code")}
+                onclick={() => void pasteFromClipboard()}
+              >
+                <ClipboardPaste size={14} />
+              </button>
+            </div>
+            <button
+              type="submit"
+              class="pill-btn primary shrink-0 !px-4 !py-2"
+              disabled={busy || player.spinStatus.local_active || !joinCode.trim()}
+            >
+              <LogIn size={14} />
+              {t("spin.join_btn")}
+            </button>
+          </div>
+        </div>
+
+        {#if player.spinRecentRooms.length > 0}
+          <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <Clock size={11} />
+              <span>{t("spin.recent_rooms")}</span>
+            </div>
+            <div class="space-y-1">
+              {#each player.spinRecentRooms as room (room.code)}
+                <div class="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg)]/45 hover:bg-[var(--surface-hover)] px-2.5 py-1.5 transition-colors">
+                  <button
+                    type="button"
+                    disabled={busy || player.spinStatus.local_active}
+            title={player.spinStatus.local_active ? t("spin.tab_locked_local") : undefined}
+                    class="flex items-center gap-2 min-w-0 flex-1 text-left"
+                    onclick={() => void handleJoin(room.code)}
+                  >
+                    <SpinAvatar src={room.hostAvatar} name={room.hostName} size="xs" isHost={true} />
+                    <span class="text-[12.5px] font-semibold truncate">{room.hostName}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn !w-6 !h-6 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
+                    title={t("common.close")}
+                    aria-label={t("common.close")}
+                    onclick={() => player.removeRecentSpinRoom(room.code)}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              {/each}
+            </div>
+          </div>
+        {/if}
+      </form>
+    </div>
   {/if}
 </div>

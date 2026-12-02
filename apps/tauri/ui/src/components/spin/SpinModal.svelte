@@ -1,6 +1,9 @@
 <script lang="ts">
   import { Globe, Wifi, X } from "lucide-svelte";
+  import { cubicOut } from "svelte/easing";
+  import { fly } from "svelte/transition";
   import { t } from "../../lib/i18n.svelte";
+  import { device } from "../../lib/stores/device.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import SpinIcon from "../icons/SpinIcon.svelte";
   import ModalSheet from "../ModalSheet.svelte";
@@ -11,34 +14,62 @@
   type SpinTab = "local" | "remote";
   let tab = $state<SpinTab>("local");
 
+  let remoteActive = $derived(player.spinStatus.remote_role !== "idle");
+  let localActive = $derived(player.spinStatus.local_active);
+
   $effect(() => {
     if (!player.spinOpen) return;
-    if (player.spinStatus.remote_role !== "idle" && !player.spinStatus.local_active) {
+    if (remoteActive && !localActive) {
       tab = "remote";
+    } else if (localActive && !remoteActive) {
+      tab = "local";
     }
     void player.refreshSpinStatus();
   });
 
   let tabOptions = $derived<SegmentedOption<SpinTab>[]>([
-    { value: "local", label: t("spin.tab_local"), icon: Wifi },
-    { value: "remote", label: t("spin.tab_remote"), icon: Globe },
+    {
+      value: "local",
+      label: t("spin.tab_local"),
+      icon: Wifi,
+      disabled: remoteActive,
+      title: remoteActive ? t("spin.tab_locked_remote") : undefined,
+    },
+    {
+      value: "remote",
+      label: t("spin.tab_remote"),
+      icon: Globe,
+      disabled: localActive,
+      title: localActive ? t("spin.tab_locked_local") : undefined,
+    },
   ]);
 
-  let isLive = $derived(
-    player.spinStatus.local_active || player.spinStatus.remote_role !== "idle",
-  );
+  let isLive = $derived(player.isSpinActive);
+
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.remove();
+      },
+    };
+  }
+
+  function handleWindowKeydown(e: KeyboardEvent) {
+    if (device.isMobile && player.spinOpen && e.key === "Escape") {
+      e.preventDefault();
+      player.closeSpin();
+    }
+  }
 </script>
 
-<ModalSheet
-  open={player.spinOpen}
-  label={t("spin.title")}
-  maxWidth={464}
-  onClose={() => player.closeSpin()}
->
-  <div class="flex flex-col sm:max-h-[calc(100vh-56px)]">
+<svelte:window onkeydown={handleWindowKeydown} />
+
+{#snippet spinContent()}
+  <div class="flex flex-col flex-1 min-h-0 sm:max-h-[calc(100vh-56px)]">
     <!-- Header -->
     <header
-      class="shrink-0 flex items-center justify-between gap-3 px-4 pt-1.5 pb-3.5 sm:px-5 sm:py-4 border-b border-[var(--border)]"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4 border-b border-[var(--border)]"
     >
       <div class="flex items-center gap-2.5 min-w-0">
         <span
@@ -75,20 +106,21 @@
         aria-label={t("spin.close")}
         onclick={() => player.closeSpin()}
       >
-        <X size={17} />
+        <X size={18} />
       </button>
     </header>
 
     <!-- Body -->
-    <div class="sm:flex-1 sm:min-h-0 sm:overflow-y-auto sm:scroll-y px-4 py-4 sm:p-5 space-y-4">
-      <!-- Segmented mode switch -->
-      <SegmentedControl
-        options={tabOptions}
-        value={tab}
-        fullWidth={true}
-        ariaLabel={t("spin.title")}
-        onchange={(v) => (tab = v)}
-      />
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-y px-4 py-4 sm:p-5 space-y-4">
+      <div class="max-w-[420px] md:max-w-[380px] mx-auto w-full">
+        <SegmentedControl
+          options={tabOptions}
+          value={tab}
+          fullWidth={true}
+          ariaLabel={t("spin.title")}
+          onchange={(v) => (tab = v)}
+        />
+      </div>
 
       {#if tab === "local"}
         <SpinLocalPane />
@@ -97,4 +129,30 @@
       {/if}
     </div>
   </div>
-</ModalSheet>
+{/snippet}
+
+{#if player.spinOpen}
+  {#if device.isMobile}
+    <div
+      use:portal
+      in:fly={{ y: 36, duration: 200, easing: cubicOut }}
+      out:fly={{ y: 24, duration: 140, easing: cubicOut }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("spin.title")}
+      class="fixed inset-0 z-[90] flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-hidden"
+      style="padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);"
+    >
+      {@render spinContent()}
+    </div>
+  {:else}
+    <ModalSheet
+      open={player.spinOpen}
+      label={t("spin.title")}
+      maxWidth={740}
+      onClose={() => player.closeSpin()}
+    >
+      {@render spinContent()}
+    </ModalSheet>
+  {/if}
+{/if}

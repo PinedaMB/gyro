@@ -7,11 +7,13 @@
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import SpinAvatar from "../spin/SpinAvatar.svelte";
+  import SpinAvatarCropModal from "../spin/SpinAvatarCropModal.svelte";
 
   let fileInputEl = $state<HTMLInputElement | null>(null);
   let sectionEl = $state<HTMLElement | null>(null);
   let nameInputEl = $state<HTMLInputElement | null>(null);
-  let processing = $state(false);
+  let pendingCropFile = $state<File | null>(null);
+  let cropOpen = $state(false);
   let hasProfileIdentity = $derived(
     Boolean(player.spinAvatar) || player.spinDisplayName.trim().length > 0,
   );
@@ -27,63 +29,13 @@
     }
   });
 
-  async function processAvatarFile(file: File): Promise<string> {
-    const imgUrl = URL.createObjectURL(file);
-    try {
-      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const el = new Image();
-        el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error("decode failed"));
-        el.src = imgUrl;
-      });
-      const size = 96;
-      const canvas = document.createElement("canvas");
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("canvas unavailable");
-
-      const side = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
-      const sx = Math.max(0, ((img.naturalWidth || img.width) - side) / 2);
-      const sy = Math.max(0, ((img.naturalHeight || img.height) - side) / 2);
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
-
-      const candidates: Array<[string, number]> = [
-        ["image/webp", 0.8],
-        ["image/webp", 0.64],
-        ["image/jpeg", 0.78],
-        ["image/jpeg", 0.62],
-      ];
-      for (const [mime, quality] of candidates) {
-        const dataUrl = canvas.toDataURL(mime, quality);
-        if (
-          (dataUrl.startsWith("data:image/webp;base64,") ||
-            dataUrl.startsWith("data:image/jpeg;base64,")) &&
-          dataUrl.length <= 22000
-        ) {
-          return dataUrl;
-        }
-      }
-      throw new Error("avatar too large");
-    } finally {
-      URL.revokeObjectURL(imgUrl);
-    }
-  }
-
-  async function handleAvatarSelect(e: Event) {
+  function handleAvatarSelect(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
-    if (!file || processing) return;
-    processing = true;
-    try {
-      const dataUrl = await processAvatarFile(file);
-      player.setSpinAvatar(dataUrl);
-    } catch {
-      player.showToast(t("settings.spin_avatar_error"));
-    } finally {
-      processing = false;
-    }
+    if (!file) return;
+    pendingCropFile = file;
+    cropOpen = true;
   }
 </script>
 
@@ -125,7 +77,6 @@
         <button
           type="button"
           class="pill-btn"
-          disabled={processing}
           onclick={() => fileInputEl?.click()}
         >
           <Camera size={13} />
@@ -146,7 +97,7 @@
           type="file"
           accept="image/*"
           class="hidden"
-          onchange={(e) => void handleAvatarSelect(e)}
+          onchange={handleAvatarSelect}
         />
       </div>
     </div>
@@ -173,3 +124,13 @@
     </div>
   </div>
 </section>
+
+<SpinAvatarCropModal
+  open={cropOpen}
+  file={pendingCropFile}
+  onClose={() => {
+    cropOpen = false;
+    pendingCropFile = null;
+  }}
+  onApply={(dataUrl) => player.setSpinAvatar(dataUrl)}
+/>

@@ -44,8 +44,8 @@
   }
 </script>
 
-<div class="space-y-3.5">
-  <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]">
+<div class="grid grid-cols-1 gap-4 items-stretch {player.spinStatus.local_active ? 'md:grid-cols-2' : 'max-w-[480px] mx-auto'}">
+  <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] h-fit">
     <!-- Enable local Jukebox -->
     <div class="p-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -66,7 +66,8 @@
         role="switch"
         aria-checked={player.spinStatus.local_active}
         aria-label={t("spin.local_enable")}
-        disabled={busy}
+        disabled={busy || player.spinStatus.remote_role !== "idle"}
+        title={player.spinStatus.remote_role !== "idle" ? t("spin.tab_locked_remote") : undefined}
         class="relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-50 {player.spinStatus.local_active
           ? 'bg-[var(--accent)]'
           : 'bg-[var(--control-track)]'}"
@@ -132,6 +133,7 @@
 
   {#if player.spinStatus.local_active}
     <SpinQrCard
+      class="h-full"
       kicker={t("spin.scan_to_join")}
       qrSvg={player.spinStatus.local_qr_svg}
       value={player.spinStatus.local_url}

@@ -9,9 +9,17 @@
     value: string;
     copyToast: string;
     shareUrl?: string | null;
+    class?: string;
   }
 
-  let { kicker, qrSvg = null, value, copyToast, shareUrl = null }: Props = $props();
+  let {
+    kicker,
+    qrSvg = null,
+    value,
+    copyToast,
+    shareUrl = null,
+    class: extraClass = "",
+  }: Props = $props();
 
   let copied = $state(false);
   let copyTimer: number | null = null;
@@ -64,7 +72,7 @@
 </script>
 
 <div
-  class="rounded-2xl bg-[var(--surface)] border border-[var(--accent-border)]/35 p-4 flex flex-col items-center gap-3.5"
+  class="rounded-2xl bg-[var(--surface)] border border-[var(--accent-border)]/35 p-4 flex flex-col items-center justify-center gap-3.5 {extraClass}"
   style="background-image: radial-gradient(ellipse at 50% 0%, rgba(var(--ambient-rgb), 0.09) 0%, transparent 65%);"
 >
   <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
@@ -73,7 +81,7 @@
 
   {#if qrSvg}
     <div
-      class="qr-box w-[164px] h-[164px] p-2.5 rounded-2xl bg-white ring-1 ring-black/10 shadow-[0_10px_28px_rgba(0,0,0,0.28)]"
+      class="qr-box w-[172px] h-[172px] md:w-[188px] md:h-[188px] p-2.5 rounded-2xl bg-white ring-1 ring-black/10 shadow-[0_10px_28px_rgba(0,0,0,0.28)]"
     >
       <img
         src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`}

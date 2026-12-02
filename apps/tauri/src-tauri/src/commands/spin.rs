@@ -81,6 +81,9 @@ pub async fn spin_status(state: State<'_, AppCoreState>) -> Result<SpinStatusPay
 #[tauri::command]
 pub async fn spin_start_local(state: State<'_, AppCoreState>) -> Result<SpinStatusPayload, String> {
     let mut spin = state.spin.lock().map_err(|e| e.to_string())?;
+    if !matches!(spin.remote_role, RemoteRole::Idle) {
+        return Err("Desconecta primero App a App para activar Jukebox Wi-Fi.".into());
+    }
     if spin.server.is_none() {
         let handle = start_jam_server(
             state.backend.clone(),
@@ -138,6 +141,9 @@ pub async fn spin_start_remote_host(
 ) -> Result<SpinStatusPayload, String> {
     let (cmd_tx, roster_tx, host_name, host_avatar, allow_controls) = {
         let mut spin = state.spin.lock().map_err(|e| e.to_string())?;
+        if spin.server.is_some() {
+            return Err("Detén primero Jukebox Wi-Fi para transmitir en App a App.".into());
+        }
         if let Some(clean_name) = sanitize_name(display_name.as_deref()) {
             spin.host_name = clean_name;
         }
@@ -188,6 +194,9 @@ pub fn spin_join_remote(
 ) -> Result<SpinStatusPayload, String> {
     let target = normalize_room_code(&code)?;
     let mut spin = state.spin.lock().map_err(|e| e.to_string())?;
+    if spin.server.is_some() {
+        return Err("Detén primero Jukebox Wi-Fi para unirte en App a App.".into());
+    }
     if let Some(publisher) = spin.host_publisher.take() {
         publisher.shutdown();
     }
