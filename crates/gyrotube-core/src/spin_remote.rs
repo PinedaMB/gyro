@@ -137,7 +137,7 @@ pub enum ServerMessage {
         host_avatar: Option<String>,
         participants: Vec<SpinParticipant>,
     },
-    Sync(RemoteSyncPayload),
+    Sync(Box<RemoteSyncPayload>),
     HostClosed {
         reason: String,
     },
@@ -184,7 +184,7 @@ pub enum RemoteEvent {
     },
     #[serde(rename = "sync")]
     Sync {
-        payload: RemoteSyncPayload,
+        payload: Box<RemoteSyncPayload>,
         rtt_ms: u32,
     },
     #[serde(rename = "roster")]
@@ -376,7 +376,7 @@ impl HostShared {
             is_host: true,
         });
         let mut guest_entries: Vec<(&String, &ConnectedGuest)> = guests.iter().collect();
-        guest_entries.sort_by(|(a, _), (b, _)| a.cmp(b));
+        guest_entries.sort_by_key(|(a, _)| *a);
         for (id, guest) in guest_entries {
             participants.push(SpinParticipant {
                 id: id.clone(),
@@ -760,6 +760,21 @@ fn empty_sync_snapshot(shared: &HostShared) -> RemoteSyncPayload {
     }
 }
 
+async fn finish_guest_with_notice(
+    connection: &Connection,
+    send: &mut SendStream,
+    msg: ServerMessage,
+    exit: GuestExit,
+) -> Result<GuestExit> {
+    let _ = write_frame(send, &msg).await;
+    let _ = send.finish();
+    tokio::select! {
+        _ = connection.closed() => {}
+        _ = tokio::time::sleep(Duration::from_millis(350)) => {}
+    }
+    Ok(exit)
+}
+
 async fn serve_guest(
     connection: &Connection,
     token: [u8; 16],
@@ -808,11 +823,23 @@ async fn serve_guest(
     initial_sync.position_secs = initial_sync.position_at(now_ms());
     initial_sync.sent_at_ms = now_ms();
     initial_sync.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
-    write_frame(&mut send, &ServerMessage::Sync(initial_sync)).await?;
+    write_frame(&mut send, &ServerMessage::Sync(Box::new(initial_sync))).await?;
 
     let state_for_cmds = state.clone();
     let shared_for_cmds = Arc::clone(&shared);
     let guest_id_for_cmds = guest_id.clone();
+
+    if *shutdown_rx.borrow() {
+        return finish_guest_with_notice(
+            connection,
+            &mut send,
+            ServerMessage::HostClosed {
+                reason: String::from("El anfitrión terminó la sesión SPIN."),
+            },
+            GuestExit::HostClosed,
+        )
+        .await;
+    }
 
     tokio::select! {
         result = async {
@@ -820,6 +847,55 @@ async fn serve_guest(
             loop {
                 let next_heartbeat = sent + HEARTBEAT_INTERVAL;
                 tokio::select! {
+                    biased;
+                    _ = &mut kick_rx => {
+                        return finish_guest_with_notice(
+                            connection,
+                            &mut send,
+                            ServerMessage::Kicked {
+                                reason: String::from("El anfitrión te desconectó de la sesión SPIN."),
+                            },
+                            GuestExit::Kicked,
+                        )
+                        .await;
+                    }
+                    changed = shutdown_rx.changed() => {
+                        if changed.is_err() || *shutdown_rx.borrow() {
+                            return finish_guest_with_notice(
+                                connection,
+                                &mut send,
+                                ServerMessage::HostClosed {
+                                    reason: String::from("El anfitrión terminó la sesión SPIN."),
+                                },
+                                GuestExit::HostClosed,
+                            )
+                            .await;
+                        }
+                    }
+                    changed = state.changed() => {
+                        if changed.is_err() {
+                            return finish_guest_with_notice(
+                                connection,
+                                &mut send,
+                                ServerMessage::HostClosed {
+                                    reason: String::from("El anfitrión terminó la sesión SPIN."),
+                                },
+                                GuestExit::HostClosed,
+                            )
+                            .await;
+                        }
+                        let snapshot = state.borrow_and_update().clone();
+                        if let Some(mut snapshot) = snapshot
+                            && (state_changed(last_sync.as_ref(), &snapshot) || sent.elapsed() >= HEARTBEAT_INTERVAL)
+                        {
+                            last_sync = Some(snapshot.clone());
+                            snapshot.position_secs = snapshot.position_at(now_ms());
+                            snapshot.sent_at_ms = now_ms();
+                            snapshot.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
+                            write_frame(&mut send, &ServerMessage::Sync(Box::new(snapshot))).await?;
+                            sent = Instant::now();
+                        }
+                    }
                     _ = tokio::time::sleep_until(next_heartbeat) => {
                         let mut snapshot = state
                             .borrow_and_update()
@@ -829,22 +905,8 @@ async fn serve_guest(
                         snapshot.position_secs = snapshot.position_at(now_ms());
                         snapshot.sent_at_ms = now_ms();
                         snapshot.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
-                        write_frame(&mut send, &ServerMessage::Sync(snapshot)).await?;
+                        write_frame(&mut send, &ServerMessage::Sync(Box::new(snapshot))).await?;
                         sent = Instant::now();
-                    }
-                    changed = state.changed() => {
-                        changed?;
-                        let snapshot = state.borrow_and_update().clone();
-                        if let Some(mut snapshot) = snapshot
-                            && (state_changed(last_sync.as_ref(), &snapshot) || sent.elapsed() >= HEARTBEAT_INTERVAL)
-                        {
-                            last_sync = Some(snapshot.clone());
-                            snapshot.position_secs = snapshot.position_at(now_ms());
-                            snapshot.sent_at_ms = now_ms();
-                            snapshot.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
-                            write_frame(&mut send, &ServerMessage::Sync(snapshot)).await?;
-                            sent = Instant::now();
-                        }
                     }
                     changed = roster_rx.changed() => {
                         if changed.is_ok() {
@@ -863,36 +925,6 @@ async fn serve_guest(
                         write_frame(&mut send, &msg).await?;
                         if matches!(msg, ServerMessage::Sync(_)) {
                             sent = Instant::now();
-                        }
-                    }
-                    _ = &mut kick_rx => {
-                        let _ = write_frame(
-                            &mut send,
-                            &ServerMessage::Kicked {
-                                reason: String::from("El anfitrión te desconectó de la sesión SPIN."),
-                            },
-                        ).await;
-                        let _ = send.finish();
-                        tokio::select! {
-                            _ = connection.closed() => {}
-                            _ = tokio::time::sleep(Duration::from_millis(350)) => {}
-                        }
-                        return Ok(GuestExit::Kicked);
-                    }
-                    changed = shutdown_rx.changed() => {
-                        if changed.is_err() || *shutdown_rx.borrow() {
-                            let _ = write_frame(
-                                &mut send,
-                                &ServerMessage::HostClosed {
-                                    reason: String::from("El anfitrión terminó la sesión SPIN."),
-                                },
-                            ).await;
-                            let _ = send.finish();
-                            tokio::select! {
-                                _ = connection.closed() => {}
-                                _ = tokio::time::sleep(Duration::from_millis(350)) => {}
-                            }
-                            return Ok(GuestExit::HostClosed);
                         }
                     }
                 }
@@ -925,7 +957,7 @@ async fn serve_guest(
                         snapshot.position_secs = snapshot.position_at(now_ms());
                         snapshot.sent_at_ms = now_ms();
                         snapshot.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
-                        let _ = direct_tx.send(ServerMessage::Sync(snapshot)).await;
+                        let _ = direct_tx.send(ServerMessage::Sync(Box::new(snapshot))).await;
                     }
                     RemoteGuestEvent::AddTrack(mut track) => {
                         track.is_music = false;
@@ -1401,7 +1433,10 @@ async fn poll_lan(target: &str, ui_tx: &async_channel::Sender<RemoteUpdate>) {
                 if emit_event(
                     ui_tx,
                     target,
-                    RemoteEvent::Sync { payload, rtt_ms: 0 },
+                    RemoteEvent::Sync {
+                        payload: Box::new(payload),
+                        rtt_ms: 0,
+                    },
                 )
                 .await
                 .is_err()

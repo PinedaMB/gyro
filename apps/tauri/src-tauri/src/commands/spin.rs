@@ -336,6 +336,7 @@ pub fn spin_remote_add_track(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn spin_sync_snapshot(
     state: State<'_, AppCoreState>,
     is_playing: bool,
