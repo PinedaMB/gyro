@@ -152,12 +152,7 @@
                   <button
                     type="button"
                     class="w-full flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[var(--surface-hover)] text-left transition-colors group"
-                    onclick={() =>
-                      player.replaceQueueAndPlay(
-                        topTracks.map((e) => e.track),
-                        idx,
-                        t("stats.title"),
-                      )}
+                    onclick={() => player.playSingleTrack(entry.track, t("stats.title"))}
                   >
                     <span class="w-4 text-center text-[11.5px] font-bold text-[var(--text-muted)] numeric">
                       {idx + 1}

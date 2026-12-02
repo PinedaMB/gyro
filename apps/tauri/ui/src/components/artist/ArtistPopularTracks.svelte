@@ -22,8 +22,8 @@
     </h2>
 
     <div class="track-list">
-      {#each visibleTracks as track, i (track.id)}
-        <TrackRow {track} onPlay={() => player.replaceQueueAndPlay(tracks, i, artistName)} />
+      {#each visibleTracks as track (track.id)}
+        <TrackRow {track} onPlay={() => player.playSingleTrack(track, artistName)} />
       {/each}
     </div>
 

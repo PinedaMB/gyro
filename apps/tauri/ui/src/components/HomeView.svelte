@@ -435,12 +435,7 @@
                 {#each relatedFeed.tracks.slice(0, 6) as track, i (track.id + ":" + i)}
                   <TrackRow
                     {track}
-                    onPlay={() =>
-                      player.replaceQueueAndPlay(
-                        relatedFeed?.tracks ?? [],
-                        i,
-                        t("related.tracks"),
-                      )}
+                    onPlay={() => player.playSingleTrack(track, t("related.tracks"))}
                   />
                 {/each}
               </div>

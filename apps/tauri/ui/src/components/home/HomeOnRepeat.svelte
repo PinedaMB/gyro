@@ -12,23 +12,21 @@
     const repeated = top.filter((entry) => entry.plays >= 2);
     return repeated.length >= 2 ? repeated : [];
   });
-
-  let tracks = $derived(entries.map((e) => e.track));
 </script>
 
 {#if entries.length > 0}
   <div class="mt-6">
     <Carousel title={t("home.on_repeat")} minCardWidth={164}>
-      {#each entries as entry, i (entry.track.id)}
+      {#each entries as entry (entry.track.id)}
         {@const track = entry.track}
         {@const active = player.currentTrack?.id === track.id}
         <button
           type="button"
           class="group p-2 rounded-2xl hover:bg-[var(--surface-hover)] text-left flex flex-col gap-2 transition-colors"
-          onclick={() => player.replaceQueueAndPlay(tracks, i, t("home.on_repeat"))}
+          onclick={() => player.playSingleTrack(track, t("home.on_repeat"))}
           oncontextmenu={(e) => {
             contextMenu.openTrackMenu(e, track, {
-              onPlay: () => player.replaceQueueAndPlay(tracks, i, t("home.on_repeat")),
+              onPlay: () => player.playSingleTrack(track, t("home.on_repeat")),
             });
           }}
         >

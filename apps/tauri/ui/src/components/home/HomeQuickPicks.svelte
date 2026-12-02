@@ -30,17 +30,17 @@
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
-      {#each tracks as track, i (track.id)}
+      {#each tracks as track (track.id)}
         {@const active = player.currentTrack?.id === track.id}
         <button
           type="button"
           class="group flex items-center gap-3 p-2 pr-3 rounded-xl border text-left transition-all duration-150 {active
             ? 'bg-[var(--accent-soft)]/80 border-[var(--accent-border)]/60'
             : 'bg-[var(--card-bg)]/65 hover:bg-[var(--surface-hover)] border-[var(--border)] hover:border-[var(--border-strong)]'}"
-          onclick={() => player.replaceQueueAndPlay(tracks, i, heading)}
+          onclick={() => player.playSingleTrack(track, heading)}
           oncontextmenu={(e) => {
             contextMenu.openTrackMenu(e, track, {
-              onPlay: () => player.replaceQueueAndPlay(tracks, i, heading),
+              onPlay: () => player.playSingleTrack(track, heading),
             });
           }}
         >

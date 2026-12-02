@@ -56,8 +56,8 @@
               class="group flex items-center gap-2.5 py-2 px-2 rounded-xl hover:bg-white/[0.06] cursor-pointer transition-colors"
               role="button"
               tabindex="0"
-              onclick={() => player.replaceQueueAndPlay(feed.tracks, i, t("related.tracks"))}
-              onkeydown={(e) => e.key === "Enter" && player.replaceQueueAndPlay(feed.tracks, i, t("related.tracks"))}
+              onclick={() => player.playSingleTrack(track, t("related.tracks"))}
+              onkeydown={(e) => e.key === "Enter" && player.playSingleTrack(track, t("related.tracks"))}
             >
               <div class="relative shrink-0">
                 <CoverImage class="track-cover !w-10 !h-10 !rounded-[8px]" src={track.cover_url} alt="" />

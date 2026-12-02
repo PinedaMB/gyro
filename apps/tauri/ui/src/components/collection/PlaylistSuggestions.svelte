@@ -140,12 +140,7 @@
         {#each visibleSuggestions as sug (sug.id)}
           {@const isCurrentSug = player.currentTrack?.id === sug.id}
           {@const isPlayingSug = isCurrentSug && player.isPlaying}
-          {@const playSug = () =>
-            player.replaceQueueAndPlay(
-              [sug, ...tracks],
-              0,
-              mode === "favorites" ? t("collection.favorites") : (playlist?.name ?? "Playlist"),
-            )}
+          {@const playSug = () => player.playSingleTrack(sug, sug.title)}
           <div
             role="group"
             class="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors {isPlayingSug

@@ -1246,6 +1246,10 @@ class PlayerStore {
   public setAutoplay(enabled: boolean): void {
     this.autoplayRelated = enabled;
     void this.persistSession();
+    void this.syncMprisState();
+    if (enabled && this.currentTrack) {
+      this.schedulePrefetchNext(this.loadGen);
+    }
   }
 
   public setAudioQuality(quality: AudioQuality): void {
@@ -2542,18 +2546,26 @@ class PlayerStore {
     }
   }
 
+  public playSingleTrack(track: Track, source?: string): void {
+    this.replaceQueueAndPlay([track], 0, source?.trim() || track.title);
+  }
+
   public replaceQueueAndPlay(tracks: Track[], index: number, source: string): void {
     if (!tracks.length) return;
+    const clampedIndex = Math.max(0, Math.min(index, tracks.length - 1));
+    const picked = tracks[clampedIndex];
     if (this.spinStatus.remote_role === "guest") {
-      const picked = tracks[Math.max(0, Math.min(index, tracks.length - 1))];
       if (picked) this.sendRemoteAddTrack(picked);
       return;
+    }
+    if (picked && this.currentTrack?.id !== picked.id) {
+      this.suggestedTracks = [];
     }
     this.queue = [...tracks];
     this.unshuffledQueue = [...tracks];
     this.sourceName = source;
     this.shuffle = false;
-    void this.playIndex(Math.max(0, Math.min(index, tracks.length - 1)));
+    void this.playIndex(clampedIndex);
   }
 
   private sendRemoteControl(action: "play_pause" | "next" | "prev"): void {
@@ -2863,18 +2875,9 @@ class PlayerStore {
           if (this.loadGen !== gen) return;
           const existing = new Set(this.queue.map((t) => t.id));
           const related = tracks.filter((t) => !existing.has(t.id));
-          if (this.autoplayRelated && this.queue.length === 1 && related.length > 0) {
-            const autoQueued = related.slice(0, 12);
-            this.queue = [...this.queue, ...autoQueued];
-            this.unshuffledQueue = [...this.queue];
-            this.suggestedTracks = related.slice(12, 24);
-            void this.persistSession();
-            void this.syncSpinSnapshot();
-            this.schedulePrefetchNext(gen);
-          } else {
-            this.suggestedTracks = related.slice(0, 12);
-            this.schedulePrefetchNext(gen);
-          }
+          this.suggestedTracks = related.slice(0, 15);
+          this.schedulePrefetchNext(gen);
+          void this.syncMprisState();
         })
         .catch(() => {
           // Ignore radio fetch errors; playback continues with current queue.

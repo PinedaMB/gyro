@@ -54,12 +54,12 @@
 
 {#if videos.length > 0}
   <Carousel title={t("artist.videos")} minCardWidth={240}>
-    {#each videos as video, i (video.id)}
+    {#each videos as video (video.id)}
       <button
         type="button"
         class="group p-2 rounded-2xl hover:bg-white/[0.06] text-left flex flex-col gap-2 transition-colors"
         onclick={() => {
-          player.replaceQueueAndPlay(videos, i, `${details.name} · ${t("artist.videos")}`);
+          player.playSingleTrack(video, `${details.name} · ${t("artist.videos")}`);
         }}
       >
         <div class="relative w-full aspect-video rounded-xl overflow-hidden bg-black/40 border border-white/[0.08] shadow-[0_6px_18px_rgba(0,0,0,0.32)]">

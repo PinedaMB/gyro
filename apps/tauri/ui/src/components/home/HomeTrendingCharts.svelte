@@ -35,7 +35,7 @@
 
     <div class="track-list">
       {#each chartTracks as track, i (track.id)}
-        <TrackRow {track} number={i + 1} onPlay={() => player.replaceQueueAndPlay(chartTracks, i, t("home.trending_hits"))} />
+        <TrackRow {track} number={i + 1} onPlay={() => player.playSingleTrack(track, t("home.trending_hits"))} />
       {/each}
     </div>
   </section>

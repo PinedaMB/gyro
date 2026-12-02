@@ -86,7 +86,7 @@
   <div>
     <div class="track-list">
       {#each tracks as track, i (track.id + ":" + i)}
-        <TrackRow {track} number={i + 1} onPlay={() => player.replaceQueueAndPlay(tracks, i, artistName)} />
+        <TrackRow {track} number={i + 1} onPlay={() => player.playSingleTrack(track, artistName)} />
       {/each}
     </div>
   </div>

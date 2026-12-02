@@ -104,7 +104,7 @@
             </h3>
           {/if}
           <div class="track-list">
-            {#each group.items as { track, index } (track.id)}
+            {#each group.items as { track } (track.id)}
               {@const unavailableOffline = player.isOffline && !player.isTrackDownloaded(track.id)}
               <div class={unavailableOffline ? "opacity-45" : ""}>
                 <TrackRow
@@ -122,7 +122,7 @@
                       }
                       return;
                     }
-                    player.replaceQueueAndPlay(player.recentTracks, index, t("collection.recently_played"));
+                    player.playSingleTrack(track, t("collection.recently_played"));
                   }}
                   onRemove={() => player.removeRecentTrack(track.id)}
                   removeLabel={t("collection.remove_recent")}

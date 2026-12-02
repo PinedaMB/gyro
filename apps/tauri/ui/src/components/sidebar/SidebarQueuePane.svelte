@@ -235,15 +235,19 @@
   {/if}
 
   {#if player.suggestedTracks.length > 0}
+    {@const atQueueEnd = player.currentIndex == null || player.currentIndex >= player.queue.length - 1}
     <h4 class="text-[11.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] mt-1">
       {t("queue.suggestions")}
     </h4>
     <div class="track-list">
-      {#each player.suggestedTracks as track (track.id)}
+      {#each player.suggestedTracks as track, idx (track.id)}
         <TrackRow
           {track}
           compact={true}
-          onPlay={() => player.replaceQueueAndPlay([track], 0, t("queue.suggestions"))}
+          metaBadge={idx === 0 && player.autoplayRelated && !player.isSpinGuest && atQueueEnd
+            ? t("queue.up_next_auto")
+            : null}
+          onPlay={() => player.playSingleTrack(track, t("queue.suggestions"))}
         />
       {/each}
     </div>
