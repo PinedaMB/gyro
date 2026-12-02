@@ -706,6 +706,13 @@
     },
     {
         "type": "file",
+        "url": "https://registry.npmjs.org/hls.js/-/hls.js-1.7.4.tgz",
+        "sha512": "dc697119d3ef4f6607bd060eb7ec8ecd3fc3122a2bfea255348ca51c0efb9207a805375042a8bbd06c1e7cd11498741e346ca30bc53adbe6ebbaa5bf4e99beb6",
+        "dest-filename": "7119d3ef4f6607bd060eb7ec8ecd3fc3122a2bfea255348ca51c0efb9207a805375042a8bbd06c1e7cd11498741e346ca30bc53adbe6ebbaa5bf4e99beb6",
+        "dest": "flatpak-node/npm-cache/_cacache/content-v2/sha512/dc/69"
+    },
+    {
+        "type": "file",
         "url": "https://registry.npmjs.org/is-reference/-/is-reference-3.0.3.tgz",
         "sha512": "8b1909a2a42f00ff3c13ac0bc9d2c61aa089b2b1549eaa07e879da73307c5e60c7d6869653ec71769b6f8a44e068486d679dcacba617881b942365972cc0b08f",
         "dest-filename": "09a2a42f00ff3c13ac0bc9d2c61aa089b2b1549eaa07e879da73307c5e60c7d6869653ec71769b6f8a44e068486d679dcacba617881b942365972cc0b08f",
@@ -1185,6 +1192,12 @@
         "contents": "3793e0c67edeff0f08fe105de9ac6b12ff1b08f2\t{\"key\": \"make-fetch-happen:request-cache:https://registry.npmjs.org/sade/-/sade-1.8.1.tgz\", \"integrity\": \"sha512-xal3CZX1Xlo/k4ApwCFrHVACi9fBqJ7V+mwhBsuf/1IOKbBy098Fex+Wa/5QMubw09pSZ/u8EY8PWgevJsXp1A==\", \"time\": 0, \"size\": 10449, \"metadata\": {\"url\": \"https://registry.npmjs.org/sade/-/sade-1.8.1.tgz\", \"reqHeaders\": {}, \"resHeaders\": {}}}",
         "dest-filename": "23c5a76fbd8b2e9fdfd09ebeb3b9741583db0425428042fcfeaf43e301e6",
         "dest": "flatpak-node/npm-cache/_cacache/index-v5/28/c6"
+    },
+    {
+        "type": "inline",
+        "contents": "3b025ee571f9f5ace5a83c397229fcc9a71bd913\t{\"key\": \"make-fetch-happen:request-cache:https://registry.npmjs.org/hls.js/-/hls.js-1.7.4.tgz\", \"integrity\": \"sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg==\", \"time\": 0, \"size\": 8072437, \"metadata\": {\"url\": \"https://registry.npmjs.org/hls.js/-/hls.js-1.7.4.tgz\", \"reqHeaders\": {}, \"resHeaders\": {}}}",
+        "dest-filename": "0a9ec64dafcbfe2d9d121a80a63d4a7fcf6289c0271d6ff43a94bf705ac4",
+        "dest": "flatpak-node/npm-cache/_cacache/index-v5/80/a7"
     },
     {
         "type": "inline",

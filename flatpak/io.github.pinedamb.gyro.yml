@@ -64,6 +64,6 @@ modules:
     sources:
       - type: git
         url: https://github.com/PinedaMB/gyrotube.git
-        commit: 9ebe852adf4548591d9ed79d347a0d40ade3be0a
+        commit: 05a516378dbeedaf711a6fbfada96abc3d2f7c94
       - cargo-sources.json
       - node-sources.json
