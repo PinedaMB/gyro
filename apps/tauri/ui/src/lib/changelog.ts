@@ -23,6 +23,66 @@ export interface ReleaseChangelog {
  */
 export const CHANGELOG: ReleaseChangelog[] = [
   {
+    version: "1.3.0",
+    items: [
+      {
+        category: "new",
+        title: {
+          es: "Modo SPIN renovado con perfiles, avatares y tarjeta compartible",
+          en: "Revamped SPIN Mode with profiles, avatars & shareable cards",
+        },
+        description: {
+          es: "Protocolo SPIN v2 con sincronización por reloj, perfil propio con recortador de foto, barra en vivo, lista de participantes con búsqueda, exclusión mutua con Jukebox Wi-Fi y nueva tarjeta visual (9:16, 4:5 y 1:1) para compartir lo que estás escuchando juntos.",
+          en: "SPIN protocol v2 with clock sync, custom profile & photo cropper, live status bar, searchable participants list, mutual exclusion with Wi-Fi Jukebox, and new shareable session cards (9:16, 4:5 & 1:1) to show what you are listening to together.",
+        },
+      },
+      {
+        category: "new",
+        title: {
+          es: "Ajustes rediseñados y adaptativos",
+          en: "Redesigned adaptive Settings",
+        },
+        description: {
+          es: "Nueva navegación por secciones (Índice en móvil y panel maestro-detalle en escritorio) con apartados claros para Perfil SPIN, Apariencia, Audio y Almacenamiento.",
+          en: "New section-based navigation (index view on mobile and master-detail layout on desktop) with dedicated sections for SPIN Profile, Appearance, Audio, and Storage.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Cola limpia para canciones individuales",
+          en: "Clean queue for standalone tracks",
+        },
+        description: {
+          es: "Al iniciar una canción suelta desde Inicio, Búsqueda, Artista o Recientes se agrega sola a la cola y las similares aparecen en «Sugerencias a continuación»; solo álbumes, playlists, favoritos y «Reproducir todo» cargan la lista completa.",
+          en: "Playing a standalone track from Home, Search, Artist, or Recents queues only that song while similar tracks stay in Up Next Suggestions; only albums, playlists, favorites, and Play All load full lists.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Arranque mucho más ligero (-58% de JS inicial)",
+          en: "Much lighter startup (-58% initial JS)",
+        },
+        description: {
+          es: "Carga diferida del reproductor lateral y subpaneles, idioma bajo demanda, eliminación de comentarios duplicados en iconos, arranque IPC escalonado y content-visibility en listas largas.",
+          en: "Lazy-loaded player sidebar and sub-panes, on-demand locale loading, stripped duplicate icon comments, staggered startup IPC, and content-visibility for long track lists.",
+        },
+      },
+      {
+        category: "fixed",
+        title: {
+          es: "Reproducción fiable al iniciar en Windows y desconexión limpia en SPIN",
+          en: "Reliable Windows startup playback & clean SPIN disconnect",
+        },
+        description: {
+          es: "Renovación automática de visitorData si YouTube rechaza el token inicial (evitando errores falsos de yt-dlp en Windows), manejo limpio al cerrar sesión el anfitrión en SPIN y filas compactas legibles en la cola lateral.",
+          en: "Automatic visitorData refresh when YouTube rejects the initial token (preventing false yt-dlp errors on Windows), graceful host shutdown handling in SPIN, and readable compact rows in the sidebar queue.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.2.2",
     items: [
       {
