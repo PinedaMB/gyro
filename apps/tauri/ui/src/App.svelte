@@ -13,7 +13,6 @@
   import MiniPlayer from "./components/MiniPlayer.svelte";
   import MobileNav from "./components/MobileNav.svelte";
   import NavSidebar from "./components/NavSidebar.svelte";
-  import SidebarPlayer from "./components/SidebarPlayer.svelte";
   import SpinStatusBar from "./components/spin/SpinStatusBar.svelte";
   import ToastStack from "./components/ToastStack.svelte";
   import { t } from "./lib/i18n.svelte";
@@ -106,23 +105,20 @@
   }
 
   onMount(() => {
-    const startedAt = performance.now();
     const dismissSplash = () => {
       const splash = document.getElementById("app-splash");
       if (!splash || splash.classList.contains("splash-exit")) return;
-      const elapsed = performance.now() - startedAt;
-      const waitMs = Math.max(0, 520 - elapsed);
-      window.setTimeout(() => {
-        splash.classList.add("splash-exit");
-        window.setTimeout(() => splash.remove(), 300);
-      }, waitMs);
+      splash.classList.add("splash-exit");
+      window.setTimeout(() => splash.remove(), 220);
     };
-    const safetyTimer = window.setTimeout(dismissSplash, 1400);
+    const safetyTimer = window.setTimeout(dismissSplash, 1200);
     void player.bootstrap().finally(() => {
       window.clearTimeout(safetyTimer);
       dismissSplash();
     });
-    updater.init();
+    const updaterTimer = window.setTimeout(() => {
+      updater.init();
+    }, 1500);
 
     const handleOffline = () => {
       player.isOffline = true;
@@ -161,7 +157,11 @@
         if (!player.homeFeed && !player.homeLoading) {
           void player.loadHome();
         }
-        if (player.genres.length === 0 && !player.genresLoading) {
+        if (
+          (player.activeView.kind === "explore" || player.activeView.kind === "search") &&
+          player.genres.length === 0 &&
+          !player.genresLoading
+        ) {
           void player.loadGenres();
         }
         void player.syncDownloadedPlaylists();
@@ -177,6 +177,7 @@
     window.addEventListener("offline", handleOffline);
     window.addEventListener("online", handleOnline);
     return () => {
+      window.clearTimeout(updaterTimer);
       if (resizeDebounceTimer !== null) window.clearTimeout(resizeDebounceTimer);
       unlistenResize?.();
       window.removeEventListener("offline", handleOffline);
@@ -195,16 +196,7 @@
     });
   }
 
-  let exploreMounted = $state(false);
   let collectionMounted = $state(false);
-  let searchMounted = $state(false);
-  let lastArtist = $state<{ artistId: string; artistName: string } | null>(null);
-  let lastAlbum = $state<{
-    id: string;
-    title: string;
-    coverUrl?: string | null;
-    isPlaylist: boolean;
-  } | null>(null);
 
   let miniPlayerVisible = $derived(!player.sidebarOpen && Boolean(player.currentTrack));
 
@@ -241,36 +233,8 @@
   });
 
   $effect(() => {
-    if (player.activeView.kind === "explore") {
-      exploreMounted = true;
-    } else if (player.activeView.kind === "collection") {
+    if (player.activeView.kind === "collection") {
       collectionMounted = true;
-    } else if (player.activeView.kind === "search") {
-      searchMounted = true;
-    } else if (player.activeView.kind === "artist") {
-      if (
-        !lastArtist ||
-        lastArtist.artistId !== player.activeView.artistId ||
-        lastArtist.artistName !== player.activeView.artistName
-      ) {
-        lastArtist = {
-          artistId: player.activeView.artistId,
-          artistName: player.activeView.artistName,
-        };
-      }
-    } else if (player.activeView.kind === "album") {
-      if (
-        !lastAlbum ||
-        lastAlbum.id !== player.activeView.id ||
-        lastAlbum.isPlaylist !== Boolean(player.activeView.isPlaylist)
-      ) {
-        lastAlbum = {
-          id: player.activeView.id,
-          title: player.activeView.title,
-          coverUrl: player.activeView.coverUrl,
-          isPlaylist: Boolean(player.activeView.isPlaylist),
-        };
-      }
     }
   });
 
@@ -323,42 +287,33 @@
     <div class="flex-1 min-w-0 h-full relative overflow-hidden" style="contain: layout paint;">
       <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
       <main class="relative z-10 w-full h-full overflow-hidden">
-        {#if exploreMounted}
-          <div
-            class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y"
-            class:hidden={player.activeView.kind !== "explore"}
-          >
+        {#if player.activeView.kind === "explore"}
+          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
             {#await import("./components/ExploreView.svelte") then { default: ExploreView }}
               <ExploreView />
             {/await}
           </div>
         {/if}
 
-        {#if lastArtist}
-          <div
-            class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y"
-            class:hidden={player.activeView.kind !== "artist"}
-          >
+        {#if player.activeView.kind === "artist"}
+          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
             {#await import("./components/ArtistView.svelte") then { default: ArtistView }}
               <ArtistView
-                artistId={lastArtist.artistId}
-                artistName={lastArtist.artistName}
+                artistId={player.activeView.artistId}
+                artistName={player.activeView.artistName}
               />
             {/await}
           </div>
         {/if}
 
-        {#if lastAlbum}
-          <div
-            class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y"
-            class:hidden={player.activeView.kind !== "album"}
-          >
+        {#if player.activeView.kind === "album"}
+          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
             {#await import("./components/AlbumView.svelte") then { default: AlbumView }}
               <AlbumView
-                id={lastAlbum.id}
-                title={lastAlbum.title}
-                coverUrl={lastAlbum.coverUrl}
-                isPlaylist={lastAlbum.isPlaylist}
+                id={player.activeView.id}
+                title={player.activeView.title}
+                coverUrl={player.activeView.coverUrl}
+                isPlaylist={Boolean(player.activeView.isPlaylist)}
               />
             {/await}
           </div>
@@ -382,11 +337,8 @@
           </div>
         {/if}
 
-        {#if searchMounted}
-          <div
-            class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y"
-            class:hidden={player.activeView.kind !== "search"}
-          >
+        {#if player.activeView.kind === "search"}
+          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
             {#await import("./components/SearchView.svelte") then { default: SearchView }}
               <SearchView />
             {/await}
@@ -419,7 +371,9 @@
           : 'max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-md:inset-0'}"
         transition:playerFly
       >
-        <SidebarPlayer />
+        {#await import("./components/SidebarPlayer.svelte") then { default: SidebarPlayer }}
+          <SidebarPlayer />
+        {/await}
       </div>
     {/if}
   </div>

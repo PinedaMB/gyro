@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Globe, RefreshCw } from "lucide-svelte";
+  import { onMount } from "svelte";
   import { t } from "../lib/i18n.svelte";
   import { player } from "../lib/stores/player.svelte";
   import { formatSubscribers } from "../lib/types";
@@ -48,6 +49,12 @@
   );
   let topArtists = $derived(player.homeFeed?.top_artists ?? []);
   let stations = $derived(player.genres.slice(0, 6));
+
+  onMount(() => {
+    if (player.genres.length === 0 && !player.genresLoading && !player.isOffline) {
+      void player.loadGenres();
+    }
+  });
 </script>
 
 <div class="page-clamp">

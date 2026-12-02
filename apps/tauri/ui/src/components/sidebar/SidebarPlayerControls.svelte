@@ -19,7 +19,6 @@
   import { formatDuration } from "../../lib/types";
   import AnimatedCover from "../AnimatedCover.svelte";
   import SegmentedControl, { type SegmentedOption } from "../SegmentedControl.svelte";
-  import SyncedVideoPlayer from "../SyncedVideoPlayer.svelte";
   import SidebarActionPopovers from "./SidebarActionPopovers.svelte";
 
   type MediaMode = "song" | "video";
@@ -230,7 +229,9 @@
     }}
   >
     {#if player.videoMode && player.currentTrack}
-      <SyncedVideoPlayer class="w-full aspect-video rounded-2xl" />
+      {#await import("../SyncedVideoPlayer.svelte") then { default: SyncedVideoPlayer }}
+        <SyncedVideoPlayer class="w-full aspect-video rounded-2xl" />
+      {/await}
     {:else}
       {#key player.currentTrack?.id ?? "none"}
         <div

@@ -44,6 +44,9 @@
   });
 
   onMount(() => {
+    if (player.genres.length === 0 && !player.genresLoading && !player.isOffline) {
+      void player.loadGenres();
+    }
     if (!player.searchQuery && !player.isOffline) {
       requestAnimationFrame(() => inputEl?.focus());
     }

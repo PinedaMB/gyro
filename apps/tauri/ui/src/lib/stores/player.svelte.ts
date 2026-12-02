@@ -2,7 +2,7 @@ import { getAndroidBridge, getAndroidWindow } from "../androidBridge";
 import { api, isTauriRuntime } from "../api";
 import { DualDeckAudioEngine, extractDominantRgb } from "../audioEngine";
 import { NativeRustAudioEngine, type AudioEngineBackend } from "../nativeAudioEngine";
-import { t } from "../i18n.svelte";
+import { setI18nLanguage, t } from "../i18n.svelte";
 import {
   EQ_PRESETS,
   loadEqSettings,
@@ -518,6 +518,7 @@ class PlayerStore {
         s.audio_quality === "Normal" || s.audio_quality === "Low" ? s.audio_quality : "High";
       this.backgroundPlayback = s.background_playback ?? true;
       this.language = s.language ?? "Auto";
+      setI18nLanguage(this.language);
       this.themeMode = (s.theme_mode as ThemeMode) || "system";
 
       // On compact / mobile viewports, keep the player sheet closed on startup so Home is visible
@@ -541,10 +542,6 @@ class PlayerStore {
         });
         void this.syncMprisState();
         this.videoMode = this.videoFeatureEnabled && Boolean(restored.is_video);
-        this.probeCounterpartForCurrent(restored);
-        void api.prefetchAudio(restored).catch(() => {
-          // Playback retries if the background preparation fails.
-        });
         this.durationSecs = restored.duration_secs ?? 0;
         const savedPos = Number.isFinite(s.position_secs) ? Math.max(0, s.position_secs) : 0;
         this.positionSecs =
@@ -555,19 +552,32 @@ class PlayerStore {
             if (this.currentTrack?.id === restored.id) this.ambientRgb = rgb;
           });
         }
-        this.loadAnimatedCoverForTrack(restored);
-        this.lyricsLoading = true;
-        void api
-          .getLyrics(restored.title, restored.artist, restored.duration_secs, restored.id)
-          .then((data) => {
-            if (this.currentTrack?.id === restored.id) {
-              this.lyrics = data;
-              if (this.positionSecs > 0) this.updateActiveLyric(this.positionSecs);
-            }
-          })
-          .finally(() => {
-            if (this.currentTrack?.id === restored.id) this.lyricsLoading = false;
+        // Defer non-critical track enrichment so initial home render & IPC stay responsive
+        this.scheduleIdle(() => {
+          if (this.currentTrack?.id !== restored.id) return;
+          this.probeCounterpartForCurrent(restored);
+          void api.prefetchAudio(restored).catch(() => {
+            // Playback retries if the background preparation fails.
           });
+          if (this.sidebarOpen) {
+            this.loadAnimatedCoverForTrack(restored);
+          }
+        }, 450);
+        this.scheduleIdle(() => {
+          if (this.currentTrack?.id !== restored.id) return;
+          this.lyricsLoading = true;
+          void api
+            .getLyrics(restored.title, restored.artist, restored.duration_secs, restored.id)
+            .then((data) => {
+              if (this.currentTrack?.id === restored.id) {
+                this.lyrics = data;
+                if (this.positionSecs > 0) this.updateActiveLyric(this.positionSecs);
+              }
+            })
+            .finally(() => {
+              if (this.currentTrack?.id === restored.id) this.lyricsLoading = false;
+            });
+        }, 800);
       }
       if (typeof window !== "undefined") {
         const flushPosition = () => {
@@ -582,14 +592,31 @@ class PlayerStore {
       this.showToast(String(err));
     }
     void this.loadHome();
-    void this.loadGenres();
-    void this.refreshDownloadedTracks();
-    if (isTauriRuntime()) {
-      void api.spinUpdateProfile(this.spinDisplayName, this.spinAvatar).catch(() => {});
-    }
-    void this.refreshSpinStatus();
     void this.bindNativeEvents();
     this.bindAndroidSpinDeepLink();
+    this.scheduleIdle(() => {
+      void this.refreshDownloadedTracks();
+    }, 150);
+    this.scheduleIdle(() => {
+      if (isTauriRuntime()) {
+        void api.spinUpdateProfile(this.spinDisplayName, this.spinAvatar).catch(() => {});
+      }
+      void this.refreshSpinStatus();
+    }, 900);
+  }
+
+  private scheduleIdle(fn: () => void, delayMs: number): void {
+    if (typeof window === "undefined") return;
+    window.setTimeout(() => {
+      const ric = (window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      }).requestIdleCallback;
+      if (typeof ric === "function") {
+        ric(fn, { timeout: 600 });
+      } else {
+        fn();
+      }
+    }, delayMs);
   }
 
   private bindAndroidSpinDeepLink(): void {
@@ -1206,6 +1233,7 @@ class PlayerStore {
 
   public setLanguage(lang: AppLanguage): void {
     this.language = lang;
+    setI18nLanguage(lang);
     void this.persistSession();
   }
 
@@ -1684,6 +1712,9 @@ class PlayerStore {
   public openPlayerSheet(): void {
     if (this.sidebarOpen) return;
     this.sidebarOpen = true;
+    if (this.currentTrack && !this.animatedCoverSquareUrl && !this.animatedCoverTallUrl) {
+      this.loadAnimatedCoverForTrack(this.currentTrack);
+    }
     if (this.isMobilePlayerHistoryEnabled()) {
       this.pushOverlayState({ playerOpen: true });
     } else {

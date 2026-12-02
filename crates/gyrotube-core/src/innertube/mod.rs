@@ -174,6 +174,12 @@ impl InnerTubeClient {
         }
     }
 
+    pub fn invalidate_visitor_data(&self) {
+        if let Ok(mut guard) = self.visitor_cache.write() {
+            *guard = None;
+        }
+    }
+
     pub async fn visitor_data(&self, force_refresh: bool) -> Option<String> {
         if !force_refresh
             && let Ok(guard) = self.visitor_cache.read()

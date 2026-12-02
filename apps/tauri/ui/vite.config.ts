@@ -23,6 +23,9 @@ export default defineConfig(({ command }) => ({
       ignored: ["**/src-tauri/**"],
     },
   },
+  esbuild: {
+    legalComments: "none",
+  },
   build: {
     target: "esnext",
     rollupOptions: {
@@ -31,7 +34,8 @@ export default defineConfig(({ command }) => ({
           if (id.includes("@tauri-apps/api/")) return "vendor-tauri";
           if (id.includes("node_modules/svelte/")) return "vendor-svelte";
           if (id.includes("node_modules/lucide-svelte/")) return "vendor-icons";
-          if (id.includes("/src/lib/i18n/")) return "i18n";
+          if (id.includes("/src/lib/i18n/en.json")) return "i18n-en";
+          if (id.includes("/src/lib/i18n/es.json")) return "i18n-es";
         },
       },
     },

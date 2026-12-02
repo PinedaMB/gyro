@@ -4,10 +4,7 @@
   import { t } from "../lib/i18n.svelte";
   import { player } from "../lib/stores/player.svelte";
   import AnimatedCover from "./AnimatedCover.svelte";
-  import SidebarLyricsPane from "./sidebar/SidebarLyricsPane.svelte";
   import SidebarPlayerControls from "./sidebar/SidebarPlayerControls.svelte";
-  import SidebarQueuePane from "./sidebar/SidebarQueuePane.svelte";
-  import SidebarRelatedPane from "./sidebar/SidebarRelatedPane.svelte";
 
   // Kept at SidebarPlayer level so switching tabs never cancels an active sleep timer
   let sleepRemainingSecs = $state<number | null>(null);
@@ -188,11 +185,17 @@
         tallBackdropActive={showTallBackdrop && tallCoverReady}
       />
     {:else if player.sidebarTab === "lyrics"}
-      <SidebarLyricsPane />
+      {#await import("./sidebar/SidebarLyricsPane.svelte") then { default: SidebarLyricsPane }}
+        <SidebarLyricsPane />
+      {/await}
     {:else if player.sidebarTab === "related"}
-      <SidebarRelatedPane />
+      {#await import("./sidebar/SidebarRelatedPane.svelte") then { default: SidebarRelatedPane }}
+        <SidebarRelatedPane />
+      {/await}
     {:else}
-      <SidebarQueuePane />
+      {#await import("./sidebar/SidebarQueuePane.svelte") then { default: SidebarQueuePane }}
+        <SidebarQueuePane />
+      {/await}
     {/if}
   </div>
 

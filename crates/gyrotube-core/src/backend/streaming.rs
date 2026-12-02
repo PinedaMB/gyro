@@ -493,131 +493,165 @@ impl Backend {
         } else {
             Duration::from_secs(4)
         };
-        for source in self.innertube.ordered_profiles() {
-            let started = Instant::now();
-            let extracted = self
-                .innertube
-                .extract_direct_stream(
-                    video_id,
-                    source,
-                    visitor_data.as_deref(),
-                    timeout,
-                    None,
-                )
-                .await;
-            let (remote, ext, size_hint) = match extracted {
-                Ok(stream) => stream,
-                Err(err) => {
-                    eprintln!("[audio] id={video_id} fuente={source} extracción: {err}");
-                    continue;
-                }
+        let mut last_innertube_err: Option<String> = None;
+
+        // Pass 1: try all InnerTube profiles with cached visitorData.
+        // Pass 2 (if all fail): invalidate visitorData (YouTube occasionally flags a token for
+        // /player while /browse still works, which otherwise stayed poisoned for 6h until restart)
+        // and retry once with a fresh visitorData and a slightly longer timeout.
+        for attempt in 0..2 {
+            let (vd, attempt_timeout) = if attempt == 0 {
+                (visitor_data.clone(), timeout)
+            } else {
+                eprintln!("[audio] id={video_id} refrescando visitorData tras fallo en todos los perfiles");
+                self.innertube.invalidate_visitor_data();
+                let fresh = self.innertube.visitor_data(true).await;
+                let retry_vd = if fresh == visitor_data { None } else { fresh };
+                (retry_vd, Duration::from_secs(6))
             };
-            match streamer
-                .start_chunked_http_stream(video_id, remote, ext, size_hint, &streams_dir)
-                .await
-            {
-                Ok(local_stream) => {
-                    self.innertube.record_working_profile(source);
-                    log_audio_timing(video_id, source, started);
-                    if let Ok(mut cache) = self.stream_cache.write() {
-                        cache.retain(|_, (ts, s)| stream_url_is_fresh(*ts, s));
-                        cache.insert(video_id.to_owned(), (Instant::now(), local_stream.clone()));
+
+            for source in self.innertube.ordered_profiles() {
+                let started = Instant::now();
+                let extracted = self
+                    .innertube
+                    .extract_direct_stream(
+                        video_id,
+                        source,
+                        vd.as_deref(),
+                        attempt_timeout,
+                        None,
+                    )
+                    .await;
+                let (remote, ext, size_hint) = match extracted {
+                    Ok(stream) => stream,
+                    Err(err) => {
+                        eprintln!("[audio] id={video_id} fuente={source} extracción: {err}");
+                        last_innertube_err = Some(err);
+                        continue;
                     }
-                    return Ok(local_stream);
+                };
+                match streamer
+                    .start_chunked_http_stream(video_id, remote, ext, size_hint, &streams_dir)
+                    .await
+                {
+                    Ok(local_stream) => {
+                        self.innertube.record_working_profile(source);
+                        log_audio_timing(video_id, source, started);
+                        if let Ok(mut cache) = self.stream_cache.write() {
+                            cache.retain(|_, (ts, s)| stream_url_is_fresh(*ts, s));
+                            cache.insert(video_id.to_owned(), (Instant::now(), local_stream.clone()));
+                        }
+                        return Ok(local_stream);
+                    }
+                    Err(err) => {
+                        eprintln!("[audio] id={video_id} fuente={source} descarga: {err}");
+                        last_innertube_err = Some(err);
+                    }
                 }
-                Err(err) => eprintln!("[audio] id={video_id} fuente={source} descarga: {err}"),
             }
         }
 
         #[cfg(target_os = "android")]
         {
-            Err("No se pudo resolver el flujo de audio (Android).".to_string())
+            Err(last_innertube_err
+                .unwrap_or_else(|| "No se pudo resolver el flujo de audio (Android).".to_string()))
         }
 
         #[cfg(not(target_os = "android"))]
         {
+            // Fallback: extract stream URL via yt-dlp excluding tv_samsung (which triggers 6s ad / 403)
+            // and skipping HLS/DASH manifest downloads.
+            #[cfg(feature = "native-audio")]
+            let ytdlp_format = match self.innertube.audio_quality() {
+                crate::models::AudioQuality::High => "141/251/140/bestaudio",
+                crate::models::AudioQuality::Normal => "250/140/249/bestaudio",
+                crate::models::AudioQuality::Low => "249/139/250/worstaudio/bestaudio",
+            };
+            #[cfg(not(feature = "native-audio"))]
+            let ytdlp_format = match self.innertube.audio_quality() {
+                crate::models::AudioQuality::High => "251/140/bestaudio",
+                crate::models::AudioQuality::Normal => "250/249/140/bestaudio",
+                crate::models::AudioQuality::Low => "249/139/250/worstaudio/bestaudio",
+            };
+            let mut cmd = crate::audio_streamer::ytdlp_command();
+            cmd.kill_on_drop(true)
+                .args([
+                    "--ignore-config",
+                    "--no-playlist",
+                    "--no-warnings",
+                    "--socket-timeout",
+                    "5",
+                    "--retries",
+                    "1",
+                    "--dump-single-json",
+                    "--skip-download",
+                    "--extractor-args",
+                    "youtube:player_client=default,-tv_samsung;skip=hls,dash",
+                    "--js-runtimes",
+                    "node",
+                    "--remote-components",
+                    "ejs:github",
+                    "-f",
+                    ytdlp_format,
+                    "--",
+                ])
+                .arg(format!("https://music.youtube.com/watch?v={video_id}"));
+            let started = Instant::now();
+            let result = tokio::time::timeout(Duration::from_secs(12), cmd.output()).await;
+            log_audio_timing(video_id, "extraccion-yt-dlp", started);
 
-        // Fallback: extract stream URL via yt-dlp excluding tv_samsung (which triggers 6s ad / 403)
-        // and skipping HLS/DASH manifest downloads.
-        #[cfg(feature = "native-audio")]
-        let ytdlp_format = match self.innertube.audio_quality() {
-            crate::models::AudioQuality::High => "141/251/140/bestaudio",
-            crate::models::AudioQuality::Normal => "250/140/249/bestaudio",
-            crate::models::AudioQuality::Low => "249/139/250/worstaudio/bestaudio",
-        };
-        #[cfg(not(feature = "native-audio"))]
-        let ytdlp_format = match self.innertube.audio_quality() {
-            crate::models::AudioQuality::High => "251/140/bestaudio",
-            crate::models::AudioQuality::Normal => "250/249/140/bestaudio",
-            crate::models::AudioQuality::Low => "249/139/250/worstaudio/bestaudio",
-        };
-        let mut cmd = crate::audio_streamer::ytdlp_command();
-        cmd.kill_on_drop(true)
-            .args([
-                "--ignore-config",
-                "--no-playlist",
-                "--no-warnings",
-                "--socket-timeout",
-                "5",
-                "--retries",
-                "1",
-                "--dump-single-json",
-                "--skip-download",
-                "--extractor-args",
-                "youtube:player_client=default,-tv_samsung;skip=hls,dash",
-                "--js-runtimes",
-                "node",
-                "--remote-components",
-                "ejs:github",
-                "-f",
-                ytdlp_format,
-                "--",
-            ])
-            .arg(format!("https://music.youtube.com/watch?v={video_id}"));
-        let started = Instant::now();
-        let result = tokio::time::timeout(Duration::from_secs(12), cmd.output()).await;
-        log_audio_timing(video_id, "extraccion-yt-dlp", started);
-        let mut expected_bytes_hint: Option<u64> = None;
-        if let Ok(Ok(output)) = result
-            && output.status.success()
-        {
-            expected_bytes_hint = filesize_from_ytdlp_json(&output.stdout);
-            if let Ok(remote) = stream_from_ytdlp_json(&output.stdout) {
-                let ext = if remote.url.contains("mime=audio%2Fmp4") {
-                    "m4a"
-                } else {
-                    "webm"
-                };
-                if let Ok(local_stream) = streamer
-                    .start_chunked_http_stream(
-                        video_id,
-                        remote,
-                        ext,
-                        expected_bytes_hint,
-                        &streams_dir,
-                    )
-                    .await
-                {
-                    if let Ok(mut cache) = self.stream_cache.write() {
-                        cache.retain(|_, (ts, s)| stream_url_is_fresh(*ts, s));
-                        cache.insert(video_id.to_string(), (Instant::now(), local_stream.clone()));
+            if let Ok(Err(io_err)) = &result
+                && io_err.kind() == std::io::ErrorKind::NotFound
+            {
+                return Err(match last_innertube_err {
+                    Some(reason) => format!(
+                        "No se pudo obtener el audio desde YouTube ({reason}). Intenta de nuevo en unos segundos."
+                    ),
+                    None => "No se pudo obtener el audio desde YouTube. Intenta de nuevo en unos segundos.".to_string(),
+                });
+            }
+
+            let mut expected_bytes_hint: Option<u64> = None;
+            if let Ok(Ok(output)) = result
+                && output.status.success()
+            {
+                expected_bytes_hint = filesize_from_ytdlp_json(&output.stdout);
+                if let Ok(remote) = stream_from_ytdlp_json(&output.stdout) {
+                    let ext = if remote.url.contains("mime=audio%2Fmp4") {
+                        "m4a"
+                    } else {
+                        "webm"
+                    };
+                    if let Ok(local_stream) = streamer
+                        .start_chunked_http_stream(
+                            video_id,
+                            remote,
+                            ext,
+                            expected_bytes_hint,
+                            &streams_dir,
+                        )
+                        .await
+                    {
+                        if let Ok(mut cache) = self.stream_cache.write() {
+                            cache.retain(|_, (ts, s)| stream_url_is_fresh(*ts, s));
+                            cache.insert(video_id.to_string(), (Instant::now(), local_stream.clone()));
+                        }
+                        return Ok(local_stream);
                     }
-                    return Ok(local_stream);
                 }
             }
-        }
 
-        let pipe_started = Instant::now();
-        let resolved = streamer
-            .start_ytdlp_pipe_stream(video_id, expected_bytes_hint, &streams_dir)
-            .await?;
-        log_audio_timing(video_id, "stream-tuberia-yt-dlp", pipe_started);
+            let pipe_started = Instant::now();
+            let resolved = streamer
+                .start_ytdlp_pipe_stream(video_id, expected_bytes_hint, &streams_dir)
+                .await?;
+            log_audio_timing(video_id, "stream-tuberia-yt-dlp", pipe_started);
 
-        if let Ok(mut cache) = self.stream_cache.write() {
-            cache.retain(|_, (ts, s)| stream_url_is_fresh(*ts, s));
-            cache.insert(video_id.to_string(), (Instant::now(), resolved.clone()));
-        }
-        Ok(resolved)
+            if let Ok(mut cache) = self.stream_cache.write() {
+                cache.retain(|_, (ts, s)| stream_url_is_fresh(*ts, s));
+                cache.insert(video_id.to_string(), (Instant::now(), resolved.clone()));
+            }
+            Ok(resolved)
         }
     }
 

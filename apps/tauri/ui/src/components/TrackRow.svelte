@@ -34,7 +34,7 @@
   let pickerId = $props.id();
 </script>
 
-<div class="relative">
+<div class="relative" class:track-row-cv={!pickerOpen}>
   <div
     role="group"
     class="group relative flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 transition-colors {hidden

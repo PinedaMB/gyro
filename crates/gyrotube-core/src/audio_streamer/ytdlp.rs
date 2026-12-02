@@ -10,7 +10,24 @@ use super::http::parse_total_bytes_from_headers;
 
 #[cfg(not(target_os = "android"))]
 pub(crate) fn ytdlp_command() -> Command {
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let bundled = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(|d| d.join("yt-dlp.exe")))
+            .filter(|p| p.is_file());
+        let mut c = match bundled {
+            Some(path) => Command::new(path),
+            None => Command::new("yt-dlp"),
+        };
+        // Avoid flashing a console window on Windows when spawning yt-dlp.
+        c.creation_flags(0x08000000);
+        c
+    };
+
+    #[cfg(not(target_os = "windows"))]
     let mut cmd = Command::new("yt-dlp");
+
     // Inside a Linux AppImage, AppRun injects LD_LIBRARY_PATH pointing to bundled libs
     // (often built on Ubuntu), which breaks host Python/yt-dlp/node on other distros (e.g. Fedora).
     if std::env::var_os("APPIMAGE").is_some() {

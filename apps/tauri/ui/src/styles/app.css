@@ -993,6 +993,12 @@ input[type="range"]::-moz-range-thumb {
 .play-circle:active {
   transform: scale(0.94);
 }
+
+/* Skip off-screen layout/paint for long track lists without clipping active popovers */
+.track-row-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
 }
 
 @media (prefers-reduced-motion: reduce) {
