@@ -1,4 +1,4 @@
-import type { ActiveView, CollectionSubView, MainTab } from "./types";
+import type { ActiveView, CollectionSubView, MainTab, SettingsSection } from "./types";
 
 export interface RouteOverlays {
   playerOpen?: boolean;
@@ -34,6 +34,8 @@ export function viewToHash(view: ActiveView, overlays: RouteOverlays = {}): stri
     } else {
       path = "#/collection";
     }
+  } else if (view.kind === "settings") {
+    path = view.section ? `#/settings/${view.section}` : "#/settings";
   } else {
     path = `#/${view.kind}`;
   }
@@ -89,7 +91,24 @@ export function hashToView(rawHash: string): {
     };
   }
   if (head === "settings") {
-    return { view: { kind: "settings" }, tab: "home", playerOpen, partyOpen, spinOpen };
+    const rawSec = segments[1];
+    const validSections: ReadonlySet<string> = new Set([
+      "spin",
+      "appearance",
+      "audio",
+      "integrations",
+      "storage",
+      "about",
+    ]);
+    const section =
+      rawSec && validSections.has(rawSec) ? (rawSec as SettingsSection) : undefined;
+    return {
+      view: section ? { kind: "settings", section } : { kind: "settings" },
+      tab: "home",
+      playerOpen,
+      partyOpen,
+      spinOpen,
+    };
   }
   if (head === "artist" && segments[1]) {
     const artistId = decodeURIComponent(segments[1]);
@@ -130,6 +149,9 @@ export function isSameView(a: ActiveView, b: ActiveView): boolean {
   if (a.kind === "search" && b.kind === "search") return (a.query ?? "") === (b.query ?? "");
   if (a.kind === "collection" && b.kind === "collection") {
     return isSameCollectionSub(a.sub, b.sub);
+  }
+  if (a.kind === "settings" && b.kind === "settings") {
+    return (a.section ?? null) === (b.section ?? null);
   }
   if (a.kind === "artist" && b.kind === "artist") return a.artistId === b.artistId;
   if (a.kind === "album" && b.kind === "album") return a.id === b.id;

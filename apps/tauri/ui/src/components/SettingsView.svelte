@@ -1,42 +1,32 @@
 <script lang="ts">
   import {
     ArrowLeft,
-    AudioLines,
-    Check,
-    ChevronDown,
-    Download,
-    FastForward,
-    FolderArchive,
-    Globe,
+    ChevronRight,
     HardDrive,
-    History,
-    Monitor,
-    Moon,
+    Info,
     Music2,
     Palette,
+    Plug,
     Radio,
-    Sparkles,
-    Sun,
-    SunMoon,
-    Trash2,
-    Upload,
+    Search,
+    X,
   } from "lucide-svelte";
-  import { getAndroidBridge } from "../lib/androidBridge";
   import { api, isTauriRuntime } from "../lib/api";
   import { t } from "../lib/i18n.svelte";
-  import { device } from "../lib/stores/device.svelte";
   import { player } from "../lib/stores/player.svelte";
   import { updater } from "../lib/stores/updater.svelte";
-  import type { AppLanguage, AudioQuality, ThemeMode } from "../lib/types";
-  import SegmentedControl, { type SegmentedOption } from "./SegmentedControl.svelte";
+  import type { SettingsSection, ThemePalette } from "../lib/types";
   import SettingsAboutSection from "./settings/SettingsAboutSection.svelte";
-  import SettingsEqSection from "./settings/SettingsEqSection.svelte";
+  import SettingsAppearanceSection from "./settings/SettingsAppearanceSection.svelte";
   import SettingsIntegrationsSection from "./settings/SettingsIntegrationsSection.svelte";
+  import SettingsPlaybackSection from "./settings/SettingsPlaybackSection.svelte";
   import SettingsSpinProfileSection from "./settings/SettingsSpinProfileSection.svelte";
+  import SettingsStorageSection from "./settings/SettingsStorageSection.svelte";
+  import SpinAvatar from "./spin/SpinAvatar.svelte";
 
   let cacheBytes = $state(0);
   let downloadsBytes = $state(0);
-  let fileInputEl = $state<HTMLInputElement | null>(null);
+  let searchQuery = $state("");
 
   $effect(() => {
     if (player.activeView.kind === "settings" && isTauriRuntime()) {
@@ -44,17 +34,6 @@
       void api.getDownloadsBytes().then((b) => (downloadsBytes = b)).catch(() => {});
     }
   });
-
-  let cacheMb = $derived((cacheBytes / (1024 * 1024)).toFixed(1));
-  let downloadsMb = $derived((downloadsBytes / (1024 * 1024)).toFixed(1));
-  let downloadedCount = $derived(player.downloadedTrackIds.size);
-  let downloadsSongLabel = $derived(
-    downloadedCount === 1
-      ? t("collection.song_one")
-      : t("collection.song_many", { count: downloadedCount }),
-  );
-  let cachePct = $derived(Math.min(100, (cacheBytes / (1024 * 1024 * 1024)) * 100));
-  let crossfadePct = $derived(Math.round((player.crossfadeSecs / 10) * 100));
 
   async function clearCache() {
     if (!isTauriRuntime()) return;
@@ -74,123 +53,155 @@
     }
   }
 
-  async function exportLibrary() {
-    try {
-      const json = player.exportLibraryJson();
-      const date = new Date().toISOString().slice(0, 10);
-      const filename = `gyro-library-${date}.json`;
-
-      // 1. Android native bridge -> saves directly to Downloads/Gyro via MediaStore
-      const androidBridge = getAndroidBridge();
-      if (device.isAndroid && androidBridge?.saveBackupJson) {
-        const res = androidBridge.saveBackupJson(filename, json);
-        if (res === "ok") {
-          player.showToast(t("settings.export_done"));
-          return;
-        }
-        throw new Error(res.replace(/^error:/, "") || "Backup export failed");
-      }
-
-      // 2. Desktop Tauri native command -> saves directly to Downloads/
-      if (isTauriRuntime() && !device.isAndroid) {
-        await api.saveBackupJson(filename, json);
-        player.showToast(t("settings.export_done"));
-        return;
-      }
-
-      // 3. Browser fallback
-      const blob = new Blob([json], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      player.showToast(t("settings.export_done"));
-    } catch (err) {
-      player.showToast(String(err));
-    }
-  }
-
-  async function handleImportFile(e: Event) {
-    const input = e.currentTarget as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = "";
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const res = player.importLibraryJson(text);
-      if (res.favoritesAdded === 0 && res.playlistsAdded === 0 && res.artistsAdded === 0) {
-        player.showToast(t("settings.import_nothing"));
-      } else {
-        player.showToast(
-          t("settings.import_done", {
-            favorites: res.favoritesAdded,
-            playlists: res.playlistsAdded,
-          }),
-        );
-      }
-    } catch {
-      player.showToast(t("settings.import_invalid"));
-    }
-  }
-
-  let themeOptions = $derived<SegmentedOption<ThemeMode>[]>([
-    { value: "system", label: t("settings.theme_system"), icon: Monitor },
-    { value: "dark", label: t("settings.theme_dark"), icon: Moon },
-    { value: "light", label: t("settings.theme_light"), icon: Sun },
-  ]);
-
-  let languageOptions = $derived<SegmentedOption<AppLanguage>[]>([
-    { value: "Auto", label: t("settings.lang_auto") },
-    { value: "Es", label: "Español" },
-    { value: "En", label: "English" },
-  ]);
-
-  let qualityOptions = $derived<SegmentedOption<AudioQuality>[]>([
-    { value: "High", label: t("settings.quality_high") },
-    { value: "Normal", label: t("settings.quality_normal") },
-    { value: "Low", label: t("settings.quality_low") },
-  ]);
-
-  const PALETTE_SWATCHES = [
-    { id: "gyro", labelKey: "settings.palette_gyro", colors: ["#131218", "#1e1c26", "#10b981"] },
-    { id: "amoled", labelKey: "settings.palette_amoled", colors: ["#000000", "#101014", "#10b981"] },
-    { id: "catppuccin", labelKey: "settings.palette_catppuccin", colors: ["#1e1e2e", "#28283d", "#cba6f7"] },
-    { id: "nord", labelKey: "settings.palette_nord", colors: ["#2e3440", "#3b4252", "#88c0d0"] },
-    { id: "rose-pine", labelKey: "settings.palette_rose_pine", colors: ["#1b131a", "#f8b4cc", "#f48fb1"] },
-    { id: "tokyo-night", labelKey: "settings.palette_tokyo_night", colors: ["#1a1b26", "#24283b", "#7aa2f7"] },
-    { id: "gruvbox", labelKey: "settings.palette_gruvbox", colors: ["#282828", "#3c3836", "#fe8019"] },
-  ] as const;
-
-  let paletteMenuOpen = $state(false);
-  let paletteMenuEl = $state<HTMLDivElement | null>(null);
-  let activePaletteSwatch = $derived(
-    PALETTE_SWATCHES.find((s) => s.id === player.themePalette) ?? PALETTE_SWATCHES[0],
+  let routeSection = $derived<SettingsSection | undefined>(
+    player.activeView.kind === "settings" ? player.activeView.section : undefined,
   );
 
-  $effect(() => {
-    if (!paletteMenuOpen) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (paletteMenuEl && !paletteMenuEl.contains(e.target as Node)) {
-        paletteMenuOpen = false;
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") paletteMenuOpen = false;
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
+  let desktopSection = $derived<SettingsSection>(routeSection ?? "appearance");
+
+  let spinConfigured = $derived(
+    Boolean(player.spinAvatar) || player.spinDisplayName.trim().length > 0,
+  );
+
+  let themeSummary = $derived(
+    player.themeMode === "dark"
+      ? t("settings.theme_dark")
+      : player.themeMode === "light"
+        ? t("settings.theme_light")
+        : t("settings.theme_system"),
+  );
+
+  const PALETTE_LABEL_KEYS: Record<ThemePalette, Parameters<typeof t>[0]> = {
+    gyro: "settings.palette_gyro",
+    amoled: "settings.palette_amoled",
+    catppuccin: "settings.palette_catppuccin",
+    nord: "settings.palette_nord",
+    "rose-pine": "settings.palette_rose_pine",
+    "tokyo-night": "settings.palette_tokyo_night",
+    gruvbox: "settings.palette_gruvbox",
+  };
+
+  let paletteSummary = $derived(t(PALETTE_LABEL_KEYS[player.themePalette] ?? "settings.palette_gyro"));
+
+  let qualitySummary = $derived(
+    player.audioQuality === "High"
+      ? t("settings.quality_high")
+      : player.audioQuality === "Low"
+        ? t("settings.quality_low")
+        : t("settings.quality_normal"),
+  );
+
+  let activeIntegrationsCount = $derived(
+    (player.integrations.discordRpcEnabled ? 1 : 0) +
+      (player.integrations.listenBrainzEnabled ? 1 : 0) +
+      (player.integrations.lastFmEnabled ? 1 : 0),
+  );
+
+  let integrationsSummary = $derived(
+    activeIntegrationsCount === 0
+      ? t("settings.summary_integrations_none")
+      : activeIntegrationsCount === 1
+        ? t("settings.summary_integrations_one")
+        : t("settings.summary_integrations_count", { count: activeIntegrationsCount }),
+  );
+
+  let cacheMb = $derived((cacheBytes / (1024 * 1024)).toFixed(0));
+  let downloadsMb = $derived((downloadsBytes / (1024 * 1024)).toFixed(0));
+
+  interface CategoryItem {
+    id: SettingsSection;
+    title: string;
+    summary: string;
+    keywords: string;
+    icon: typeof Palette;
+    badge?: "dot" | "update" | null;
+  }
+
+  let categories = $derived<CategoryItem[]>([
+    {
+      id: "spin",
+      title: t("settings.spin_profile"),
+      summary: player.spinDisplayName.trim() || t("settings.summary_spin_empty"),
+      keywords: "spin profile perfil avatar photo foto name nombre",
+      icon: Radio,
+      badge: !spinConfigured ? "dot" : null,
+    },
+    {
+      id: "appearance",
+      title: t("settings.appearance"),
+      summary: `${themeSummary} · ${paletteSummary}`,
+      keywords: "theme tema dark oscuro light claro system palette paleta color language idioma animated covers portadas",
+      icon: Palette,
+    },
+    {
+      id: "audio",
+      title: t("settings.audio_section"),
+      summary: `${qualitySummary}${player.eqSettings.enabled ? ` · ${t("settings.summary_eq_on")}` : ""}`,
+      keywords: "audio quality calidad crossfade autoplay sponsorblock background eq equalizer ecualizador bass normalize",
+      icon: Music2,
+    },
+    {
+      id: "integrations",
+      title: t("settings.integrations"),
+      summary: integrationsSummary,
+      keywords: "discord rpc listenbrainz lastfm scrobble token api key",
+      icon: Plug,
+    },
+    {
+      id: "storage",
+      title: t("settings.storage"),
+      summary: t("settings.summary_storage", { cache: cacheMb, downloads: downloadsMb }),
+      keywords: "cache caché downloads descargas offline search history historial backup respaldo export import json",
+      icon: HardDrive,
+    },
+    {
+      id: "about",
+      title: t("settings.about"),
+      summary:
+        updater.status === "available" && updater.latestVersion
+          ? t("settings.summary_update", { version: updater.latestVersion })
+          : `v${updater.currentVersion}`,
+      keywords: "about acerca version updater actualizar changelog github license",
+      icon: Info,
+      badge: updater.status === "available" ? "update" : null,
+    },
+  ]);
+
+  let normalizedQuery = $derived(searchQuery.trim().toLowerCase());
+  let filteredCategories = $derived(
+    normalizedQuery
+      ? categories.filter(
+          (cat) =>
+            cat.title.toLowerCase().includes(normalizedQuery) ||
+            cat.summary.toLowerCase().includes(normalizedQuery) ||
+            cat.keywords.toLowerCase().includes(normalizedQuery),
+        )
+      : categories,
+  );
+
+  let effectiveDesktopSection = $derived.by(() => {
+    if (
+      normalizedQuery &&
+      filteredCategories.length > 0 &&
+      !filteredCategories.some((c) => c.id === desktopSection)
+    ) {
+      return filteredCategories[0].id;
+    }
+    return desktopSection;
   });
+
+  let activeMobileCategory = $derived(
+    routeSection ? (categories.find((c) => c.id === routeSection) ?? null) : null,
+  );
+
+  let mobileBottomSpace = $derived(
+    player.isSpinActive || (!player.sidebarOpen && Boolean(player.currentTrack))
+      ? "!pb-24 md:!pb-28"
+      : "!pb-10 md:!pb-28",
+  );
 </script>
 
-<div class="page-clamp !max-w-[780px] space-y-6">
+<div class="page-clamp !max-w-[960px] space-y-5 {mobileBottomSpace}">
   <!-- Header -->
   <header class="flex items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
@@ -204,451 +215,211 @@
         <ArrowLeft size={16} />
       </button>
       <div class="min-w-0">
-        <h1 class="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-tight">
-          {t("settings.title")}
-        </h1>
+        {#if activeMobileCategory}
+          <div class="md:hidden">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] leading-none">
+              {t("settings.title")}
+            </div>
+            <h1 class="text-[21px] font-extrabold tracking-[-0.02em] leading-tight truncate mt-0.5">
+              {activeMobileCategory.title}
+            </h1>
+          </div>
+          <h1 class="hidden md:block text-[28px] font-extrabold tracking-[-0.025em] leading-tight">
+            {t("settings.title")}
+          </h1>
+        {:else}
+          <h1 class="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.025em] leading-tight">
+            {t("settings.title")}
+          </h1>
+        {/if}
       </div>
     </div>
-    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold numeric bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] shrink-0">
+
+    <button
+      type="button"
+      class="px-2.5 py-1 rounded-full text-[11px] font-bold numeric shrink-0 transition-colors {updater.status === 'available'
+        ? 'bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-bright)]'
+        : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]'}"
+      onclick={() => {
+        const isDesktop = typeof window !== "undefined" && window.innerWidth >= 768;
+        player.openSettingsSection("about", !isDesktop);
+      }}
+    >
       Gyro v{updater.currentVersion}
-    </span>
+    </button>
   </header>
 
-  <!-- Appearance & Language -->
-  <section class="space-y-2.5">
-    <h2 class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1">
-      <Palette size={12} class="text-[var(--accent-bright)]" />
-      {t("settings.appearance")}
-    </h2>
-    <div
-      class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]"
-      style="box-shadow: var(--card-shadow);"
-    >
-      <div class="p-3.5 sm:p-4 rounded-t-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <SunMoon size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.theme")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.theme_sub")}</div>
-          </div>
-        </div>
-        <div class="flex sm:justify-end w-full sm:w-auto [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 sm:[&_button]:flex-initial">
-          <SegmentedControl
-            options={themeOptions}
-            value={player.themeMode}
-            ariaLabel={t("settings.theme")}
-            onchange={(mode) => player.setThemeMode(mode)}
-          />
-        </div>
-      </div>
-
-      <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Palette size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.palette")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.palette_sub")}</div>
-          </div>
-        </div>
-        <div class="relative w-full sm:w-52 shrink-0" bind:this={paletteMenuEl}>
-          <button
-            type="button"
-            class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[var(--bg)]/65 hover:bg-[var(--surface-hover)] border transition-colors text-left {paletteMenuOpen
-              ? 'border-[var(--accent-border)]'
-              : 'border-[var(--border)]'}"
-            aria-haspopup="listbox"
-            aria-expanded={paletteMenuOpen}
-            aria-label={t("settings.palette")}
-            onclick={() => (paletteMenuOpen = !paletteMenuOpen)}
-          >
-            <span class="flex items-center gap-2.5 min-w-0">
-              <span class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
-                {#each activePaletteSwatch.colors as col}
-                  <span
-                    class="w-3.5 h-3.5 rounded-full border border-white/25"
-                    style="background: {col};"
-                  ></span>
-                {/each}
-              </span>
-              <span class="text-[13px] font-semibold text-[var(--text)] truncate">
-                {t(activePaletteSwatch.labelKey)}
-              </span>
-            </span>
-            <ChevronDown
-              size={15}
-              class="text-[var(--text-muted)] shrink-0 transition-transform duration-150 {paletteMenuOpen ? 'rotate-180' : ''}"
-            />
-          </button>
-
-          {#if paletteMenuOpen}
-            <div
-              role="listbox"
-              aria-label={t("settings.palette")}
-              class="absolute right-0 left-0 mt-1.5 z-30 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] p-1.5 shadow-[0_14px_34px_rgba(0,0,0,0.42)] space-y-0.5"
-            >
-              {#each PALETTE_SWATCHES as sw (sw.id)}
-                {@const active = player.themePalette === sw.id}
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  class="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-left transition-colors {active
-                    ? 'bg-[var(--accent-soft)] text-[var(--text)]'
-                    : 'hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
-                  onclick={() => {
-                    player.setThemePalette(sw.id);
-                    paletteMenuOpen = false;
-                  }}
-                >
-                  <span class="flex items-center gap-2.5 min-w-0">
-                    <span class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
-                      {#each sw.colors as col}
-                        <span
-                          class="w-3.5 h-3.5 rounded-full border border-white/25"
-                          style="background: {col};"
-                        ></span>
-                      {/each}
-                    </span>
-                    <span class="text-[12.5px] font-semibold truncate">{t(sw.labelKey)}</span>
-                  </span>
-                  {#if active}
-                    <Check size={14} class="text-[var(--accent-bright)] shrink-0" />
-                  {/if}
-                </button>
-              {/each}
-            </div>
-          {/if}
-        </div>
-      </div>
-
-      <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Globe size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.language")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.language_sub")}</div>
-          </div>
-        </div>
-        <div class="flex sm:justify-end w-full sm:w-auto [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 sm:[&_button]:flex-initial">
-          <SegmentedControl
-            options={languageOptions}
-            value={player.language}
-            ariaLabel={t("settings.language")}
-            onchange={(lang) => player.setLanguage(lang)}
-          />
-        </div>
-      </div>
-
-      <div class="p-4 rounded-b-2xl flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Sparkles size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.animated_covers")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.animated_covers_sub")}</div>
-          </div>
-        </div>
+  <!-- Quick search bar (always visible on desktop and on mobile index) -->
+  <div class={activeMobileCategory ? "hidden md:block" : ""}>
+    <div class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-[var(--surface)] border border-[var(--border)] focus-within:border-[var(--accent-border)] transition-colors">
+      <Search size={15} class="text-[var(--text-muted)] shrink-0" />
+      <input
+        type="search"
+        bind:value={searchQuery}
+        placeholder={t("settings.search_placeholder")}
+        aria-label={t("settings.search_placeholder")}
+        class="flex-1 min-w-0 bg-transparent text-[13.5px] text-[var(--text)] placeholder:text-[var(--text-muted)]/65 outline-none"
+      />
+      {#if searchQuery}
         <button
           type="button"
-          role="switch"
-          aria-checked={player.animatedCoversEnabled}
-          aria-label={t("settings.animated_covers")}
-          class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.animatedCoversEnabled
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() => player.setAnimatedCoversEnabled(!player.animatedCoversEnabled)}
+          class="icon-btn !w-6 !h-6 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
+          title={t("header.clear")}
+          aria-label={t("header.clear")}
+          onclick={() => (searchQuery = "")}
         >
-          <span
-            class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.animatedCoversEnabled
-              ? 'translate-x-5'
-              : 'translate-x-0'}"
-          ></span>
+          <X size={13} />
         </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Playback -->
-  <section class="space-y-2.5">
-    <h2 class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1">
-      <Music2 size={12} class="text-[var(--accent-bright)]" />
-      {t("settings.playback")}
-    </h2>
-    <div
-      class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]"
-      style="box-shadow: var(--card-shadow);"
-    >
-      <div class="p-3.5 sm:p-4 rounded-t-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Music2 size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.audio_quality")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.audio_quality_sub")}</div>
-          </div>
-        </div>
-        <div class="flex sm:justify-end w-full sm:w-auto [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 sm:[&_button]:flex-initial">
-          <SegmentedControl
-            options={qualityOptions}
-            value={player.audioQuality}
-            ariaLabel={t("settings.audio_quality")}
-            onchange={(q) => player.setAudioQuality(q)}
-          />
-        </div>
-      </div>
-
-      <div class="p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <AudioLines size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.crossfade")}</div>
-            <div class="text-[12px] text-[var(--text-muted)] numeric">
-              {player.crossfadeSecs === 0
-                ? t("settings.crossfade_off")
-                : t("settings.crossfade_secs", { secs: player.crossfadeSecs })}
-            </div>
-          </div>
-        </div>
-        <input
-          class="w-full sm:w-44 !h-1.5 shrink-0"
-          type="range"
-          min="0"
-          max="10"
-          step="1"
-          value={player.crossfadeSecs}
-          aria-label={t("settings.crossfade")}
-          style="background: linear-gradient(to right, var(--accent-bright) {crossfadePct}%, var(--control-track) {crossfadePct}%);"
-          oninput={(e) => player.setCrossfadeSecs(Number((e.currentTarget as HTMLInputElement).value))}
-        />
-      </div>
-
-      <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Sparkles size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.autoplay")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.autoplay_sub")}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={player.autoplayRelated}
-          aria-label={t("settings.autoplay")}
-          class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.autoplayRelated
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() => player.setAutoplay(!player.autoplayRelated)}
-        >
-          <span
-            class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.autoplayRelated
-              ? 'translate-x-5'
-              : 'translate-x-0'}"
-          ></span>
-        </button>
-      </div>
-
-      <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <FastForward size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.sponsorblock")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.sponsorblock_sub")}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={player.sponsorBlockEnabled}
-          aria-label={t("settings.sponsorblock")}
-          class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.sponsorBlockEnabled
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() => player.setSponsorBlockEnabled(!player.sponsorBlockEnabled)}
-        >
-          <span
-            class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.sponsorBlockEnabled
-              ? 'translate-x-5'
-              : 'translate-x-0'}"
-          ></span>
-        </button>
-      </div>
-
-      {#if !device.isAndroid}
-        <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-              <Radio size={16} />
-            </span>
-            <div class="min-w-0">
-              <div class="text-[14px] font-semibold leading-snug">{t("settings.background")}</div>
-              <div class="text-[12px] text-[var(--text-muted)]">{t("settings.background_sub")}</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={player.backgroundPlayback}
-            aria-label={t("settings.background")}
-            class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.backgroundPlayback
-              ? 'bg-[var(--accent)]'
-              : 'bg-[var(--control-track)]'}"
-            onclick={() => player.setBackgroundPlayback(!player.backgroundPlayback)}
-          >
-            <span
-              class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.backgroundPlayback
-                ? 'translate-x-5'
-                : 'translate-x-0'}"
-            ></span>
-          </button>
-        </div>
       {/if}
     </div>
-  </section>
+  </div>
 
-  <!-- Equalizer & Normalization -->
-  <SettingsEqSection />
+  <!-- MOBILE: Index list (when no sub-section) OR focused sub-section -->
+  <div class="md:hidden space-y-4">
+    {#if activeMobileCategory}
+      {#if activeMobileCategory.id === "spin"}
+        <SettingsSpinProfileSection />
+      {:else if activeMobileCategory.id === "appearance"}
+        <SettingsAppearanceSection />
+      {:else if activeMobileCategory.id === "audio"}
+        <SettingsPlaybackSection />
+      {:else if activeMobileCategory.id === "integrations"}
+        <SettingsIntegrationsSection />
+      {:else if activeMobileCategory.id === "storage"}
+        <SettingsStorageSection
+          {cacheBytes}
+          {downloadsBytes}
+          onClearCache={clearCache}
+          onClearDownloads={clearDownloads}
+        />
+      {:else if activeMobileCategory.id === "about"}
+        <SettingsAboutSection />
+      {/if}
+    {:else if filteredCategories.length === 0}
+      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-8 text-center text-[13px] text-[var(--text-muted)]">
+        {t("settings.search_empty", { query: searchQuery.trim() })}
+      </div>
+    {:else}
+      <nav aria-label={t("settings.categories_label")} class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden" style="box-shadow: var(--card-shadow);">
+        {#each filteredCategories as cat (cat.id)}
+          {@const Icon = cat.icon}
+          <button
+            type="button"
+            class="w-full min-h-[62px] px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[var(--surface-hover)]/60 active:bg-[var(--surface-hover)] transition-colors"
+            onclick={() => {
+              searchQuery = "";
+              player.openSettingsSection(cat.id, true);
+            }}
+          >
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              {#if cat.id === "spin" && spinConfigured}
+                <SpinAvatar
+                  src={player.spinAvatar}
+                  name={player.spinDisplayName || "?"}
+                  size="sm"
+                />
+              {:else}
+                <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
+                  <Icon size={17} />
+                </span>
+              {/if}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-[14.5px] font-semibold leading-snug truncate">
+                    {cat.title}
+                  </span>
+                  {#if cat.badge === "update"}
+                    <span class="w-2 h-2 rounded-full bg-[var(--accent-bright)] shrink-0"></span>
+                  {:else if cat.badge === "dot"}
+                    <span class="w-2 h-2 rounded-full bg-[var(--gold-bright)] shrink-0"></span>
+                  {/if}
+                </div>
+                <div class="text-[12px] text-[var(--text-muted)] truncate mt-0.5">
+                  {cat.summary}
+                </div>
+              </div>
+            </div>
+            <ChevronRight size={17} class="text-[var(--text-muted)]/70 shrink-0" />
+          </button>
+        {/each}
+      </nav>
+    {/if}
+  </div>
 
-  <!-- SPIN Profile -->
-  <SettingsSpinProfileSection />
-
-  <!-- Opt-in Integrations (Discord, ListenBrainz, Last.fm) -->
-  <SettingsIntegrationsSection />
-
-  <!-- Storage & Backup -->
-  <section class="space-y-2.5">
-    <h2 class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1">
-      <HardDrive size={12} class="text-[var(--accent-bright)]" />
-      {t("settings.storage")}
-    </h2>
-    <div
-      class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden"
+  <!-- DESKTOP: Master-Detail (Category rail on the left + Detail pane on the right) -->
+  <div class="hidden md:grid md:grid-cols-[248px_minmax(0,1fr)] md:gap-6 md:items-start">
+    <nav
+      aria-label={t("settings.categories_label")}
+      class="sticky top-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-1.5 space-y-1"
       style="box-shadow: var(--card-shadow);"
     >
-      <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0 flex-1">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <HardDrive size={16} />
-          </span>
-          <div class="min-w-0 flex-1 space-y-1.5">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.cache")}</div>
-            <div class="text-[12px] text-[var(--text-muted)] numeric">
-              {t("settings.cache_sub", { mb: cacheMb })}
+      {#if filteredCategories.length === 0}
+        <p class="px-3 py-4 text-[12px] text-[var(--text-muted)] text-center">
+          {t("settings.search_empty", { query: searchQuery.trim() })}
+        </p>
+      {:else}
+        {#each filteredCategories as cat (cat.id)}
+          {@const Icon = cat.icon}
+          {@const active = effectiveDesktopSection === cat.id}
+          <button
+            type="button"
+            class="w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors border {active
+              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]/50 text-[var(--text)]'
+              : 'border-transparent hover:bg-[var(--surface-hover)]/70 text-[var(--text-muted)] hover:text-[var(--text)]'}"
+            onclick={() => player.openSettingsSection(cat.id, false)}
+          >
+            {#if cat.id === "spin" && spinConfigured}
+              <SpinAvatar
+                src={player.spinAvatar}
+                name={player.spinDisplayName || "?"}
+                size="sm"
+              />
+            {:else}
+              <span
+                class="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 {active
+                  ? 'bg-[var(--accent)]/15 text-[var(--accent-bright)]'
+                  : 'bg-[var(--bg)]/55 text-[var(--text-muted)]'}"
+              >
+                <Icon size={16} />
+              </span>
+            {/if}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[13.5px] font-semibold truncate">{cat.title}</span>
+                {#if cat.badge === "update"}
+                  <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)] shrink-0"></span>
+                {:else if cat.badge === "dot"}
+                  <span class="w-1.5 h-1.5 rounded-full bg-[var(--gold-bright)] shrink-0"></span>
+                {/if}
+              </div>
+              <div class="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                {cat.summary}
+              </div>
             </div>
-            <div class="h-1.5 w-full max-w-[260px] rounded-full bg-[var(--control-track)] overflow-hidden">
-              <div
-                class="h-full rounded-full bg-[var(--accent-bright)] transition-[width] duration-300"
-                style="width: {cachePct}%"
-              ></div>
-            </div>
-          </div>
-        </div>
-        <button
-          type="button"
-          class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400 shrink-0"
-          disabled={cacheBytes === 0}
-          onclick={() => void clearCache()}
-        >
-          <Trash2 size={13} />
-          {t("settings.clear")}
-        </button>
-      </div>
-
-      <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0 flex-1">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Download size={16} />
-          </span>
-          <div class="min-w-0 flex-1">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.downloads")}</div>
-            <div class="text-[12px] text-[var(--text-muted)] numeric">
-              {downloadedCount === 0 && downloadsBytes === 0
-                ? t("settings.downloads_empty")
-                : `${downloadsMb} MB · ${downloadsSongLabel}`}
-            </div>
-          </div>
-        </div>
-        <button
-          type="button"
-          class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400 shrink-0"
-          disabled={downloadsBytes === 0 && downloadedCount === 0}
-          onclick={() => void clearDownloads()}
-        >
-          <Trash2 size={13} />
-          {t("settings.clear")}
-        </button>
-      </div>
-
-      <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <History size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.search_history")}</div>
-            <div class="text-[12px] text-[var(--text-muted)] numeric">
-              {player.recentSearches.length === 1
-                ? t("settings.search_history_one")
-                : t("settings.search_history_many", { count: player.recentSearches.length })}
-            </div>
-          </div>
-        </div>
-        <button
-          type="button"
-          class="pill-btn shrink-0"
-          disabled={player.recentSearches.length === 0 && player.searchHistory.length === 0}
-          onclick={() => player.clearSearchHistory()}
-        >
-          <Trash2 size={13} />
-          {t("settings.clear")}
-        </button>
-      </div>
-
-      <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0 flex-1">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <FolderArchive size={16} />
-          </span>
-          <div class="min-w-0 flex-1">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.backup")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.backup_sub")}</div>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
-          <button type="button" class="pill-btn flex-1 sm:flex-none justify-center" onclick={exportLibrary}>
-            <Download size={13} />
-            {t("settings.export")}
           </button>
-          <button type="button" class="pill-btn flex-1 sm:flex-none justify-center" onclick={() => fileInputEl?.click()}>
-            <Upload size={13} />
-            {t("settings.import")}
-          </button>
-          <input
-            bind:this={fileInputEl}
-            type="file"
-            accept=".json,application/json"
-            class="hidden"
-            onchange={(e) => void handleImportFile(e)}
-          />
-        </div>
-      </div>
+        {/each}
+      {/if}
+    </nav>
+
+    <div class="min-w-0">
+      {#if effectiveDesktopSection === "spin"}
+        <SettingsSpinProfileSection />
+      {:else if effectiveDesktopSection === "appearance"}
+        <SettingsAppearanceSection />
+      {:else if effectiveDesktopSection === "audio"}
+        <SettingsPlaybackSection />
+      {:else if effectiveDesktopSection === "integrations"}
+        <SettingsIntegrationsSection />
+      {:else if effectiveDesktopSection === "storage"}
+        <SettingsStorageSection
+          {cacheBytes}
+          {downloadsBytes}
+          onClearCache={clearCache}
+          onClearDownloads={clearDownloads}
+        />
+      {:else if effectiveDesktopSection === "about"}
+        <SettingsAboutSection />
+      {/if}
     </div>
-  </section>
-
-  <!-- About -->
-  <SettingsAboutSection />
+  </div>
 </div>

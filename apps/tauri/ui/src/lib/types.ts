@@ -201,12 +201,20 @@ export type CollectionSubView =
   | { kind: "favorites" }
   | { kind: "playlist"; id: string };
 
+export type SettingsSection =
+  | "spin"
+  | "appearance"
+  | "audio"
+  | "integrations"
+  | "storage"
+  | "about";
+
 export type ActiveView =
   | { kind: "home" }
   | { kind: "explore" }
   | { kind: "search"; query?: string }
   | { kind: "collection"; sub?: CollectionSubView }
-  | { kind: "settings" }
+  | { kind: "settings"; section?: SettingsSection }
   | { kind: "artist"; artistId: string; artistName: string }
   | { kind: "album"; id: string; title: string; coverUrl?: string | null; isPlaylist?: boolean };
 

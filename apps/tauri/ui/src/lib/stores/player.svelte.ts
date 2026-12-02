@@ -99,6 +99,7 @@ import type {
   RelatedFeed,
   SearchResults,
   SessionState,
+  SettingsSection,
   SpinParticipant,
   SpinRecentRoom,
   SpinStatus,
@@ -1904,21 +1905,31 @@ class PlayerStore {
     this.commitRoute({ kind: "album", id, title, coverUrl, isPlaylist }, this.activeTab);
   }
 
-  public openSettings(): void {
-    if (this.activeView.kind === "settings") {
+  public openSettings(section?: SettingsSection): void {
+    if (this.activeView.kind === "settings" && !section) {
       this.goBack();
       return;
     }
-    this.commitRoute({ kind: "settings" }, this.activeTab);
+    this.commitRoute(section ? { kind: "settings", section } : { kind: "settings" }, this.activeTab);
+  }
+
+  public openSettingsSection(section?: SettingsSection, pushHistory = true): void {
+    const view: ActiveView = section ? { kind: "settings", section } : { kind: "settings" };
+    if (pushHistory) {
+      this.commitRoute(view, this.activeTab);
+      return;
+    }
+    this.activeView = view;
+    this.replaceOverlayState();
   }
 
   public openSpinProfileSettings(): void {
     this.spinProfileFocusSeq += 1;
-    if (this.activeView.kind === "settings") {
+    if (this.activeView.kind === "settings" && this.activeView.section === "spin") {
       this.closeSpin();
       return;
     }
-    this.commitRoute({ kind: "settings" }, this.activeTab);
+    this.commitRoute({ kind: "settings", section: "spin" }, this.activeTab);
   }
 
   public setChartCountry(country: string | null): void {
