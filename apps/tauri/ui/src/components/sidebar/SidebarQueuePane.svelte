@@ -108,7 +108,7 @@
           <span>{t("queue.save_short")}</span>
         </button>
       {/if}
-      {#if player.queue.length > 1}
+      {#if player.queue.length > 1 && !player.isSpinGuest}
         <button
           type="button"
           class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-red-500/20 hover:text-red-400 transition-colors"
@@ -129,10 +129,13 @@
     <div class="track-list" role="list">
       {#each player.queue as track, i (track.id + ":" + i)}
         {@const isCurrent = player.currentIndex === i}
+        {@const canReorder = !player.spinControlsLocked && !(player.isSpinGuest && i === 0)}
+        {@const addedByName = player.spinTrackAddedBy[track.id]}
         {@const isPointerDragging = pointerDragFrom === i}
         {@const activeDropTarget =
-          (dragOverIdx === i && dragFrom !== i) ||
-          (pointerDragOver === i && pointerDragFrom != null && pointerDragFrom !== i)}
+          canReorder &&
+          ((dragOverIdx === i && dragFrom !== i) ||
+            (pointerDragOver === i && pointerDragFrom != null && pointerDragFrom !== i))}
         <div
           bind:this={rowEls[i]}
           class="relative rounded-xl transition-shadow {activeDropTarget
@@ -140,15 +143,18 @@
             : ''} {isPointerDragging ? 'z-20 shadow-lg bg-[var(--bg-elevated)] opacity-95' : ''}"
           style={isPointerDragging ? `transform: translateY(${pointerOffsetY}px);` : undefined}
           role="listitem"
-          draggable={!device.isTouch}
+          draggable={!device.isTouch && canReorder}
           oncontextmenu={(e) => {
             if (pointerDragFrom != null) {
               e.preventDefault();
               e.stopPropagation();
             }
           }}
-          ondragstart={() => (dragFrom = i)}
+          ondragstart={() => {
+            if (canReorder) dragFrom = i;
+          }}
           ondragover={(e) => {
+            if (!canReorder) return;
             e.preventDefault();
             dragOverIdx = i;
           }}
@@ -156,7 +162,7 @@
             if (dragOverIdx === i) dragOverIdx = null;
           }}
           ondrop={() => {
-            if (dragFrom != null) player.moveQueueItem(dragFrom, i);
+            if (canReorder && dragFrom != null) player.moveQueueItem(dragFrom, i);
             dragFrom = null;
             dragOverIdx = null;
           }}
@@ -168,28 +174,31 @@
           <TrackRow
             {track}
             active={isCurrent}
-            onPlay={() => void player.playIndex(i)}
-            onRemove={() => player.removeQueueIndex(i)}
+            metaBadge={addedByName ? t("spin.added_by", { name: addedByName }) : null}
+            onPlay={() => player.selectQueueIndex(i)}
+            onRemove={player.isSpinGuest ? undefined : () => player.removeQueueIndex(i)}
             removeLabel={t("queue.remove")}
           >
             {#snippet leading()}
-              <span
-                role="presentation"
-                data-drag-handle
-                class="inline-flex items-center justify-center p-1.5 -ml-1.5 rounded-md cursor-grab active:cursor-grabbing text-[var(--text-muted)] opacity-55 md:opacity-35 group-hover:opacity-90 touch-none select-none shrink-0"
-                style="touch-action: none;"
-                onpointerdown={(e) => startPointerDrag(e, i)}
-                onpointermove={movePointerDrag}
-                onpointerup={(e) => endPointerDrag(e, true)}
-                onpointercancel={(e) => endPointerDrag(e, false)}
-                onclick={(e) => e.stopPropagation()}
-                oncontextmenu={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-              >
-                <GripVertical size={15} aria-hidden="true" />
-              </span>
+              {#if canReorder}
+                <span
+                  role="presentation"
+                  data-drag-handle
+                  class="inline-flex items-center justify-center p-1.5 -ml-1.5 rounded-md cursor-grab active:cursor-grabbing text-[var(--text-muted)] opacity-55 md:opacity-35 group-hover:opacity-90 touch-none select-none shrink-0"
+                  style="touch-action: none;"
+                  onpointerdown={(e) => startPointerDrag(e, i)}
+                  onpointermove={movePointerDrag}
+                  onpointerup={(e) => endPointerDrag(e, true)}
+                  onpointercancel={(e) => endPointerDrag(e, false)}
+                  onclick={(e) => e.stopPropagation()}
+                  oncontextmenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <GripVertical size={15} aria-hidden="true" />
+                </span>
+              {/if}
             {/snippet}
           </TrackRow>
         </div>
@@ -197,30 +206,32 @@
     </div>
   {/if}
 
-  <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
-    <div class="min-w-0">
-      <div class="text-[13px] font-bold">{t("queue.autoplay")}</div>
-      <p class="text-[11.5px] text-[var(--text-muted)] leading-snug">
-        {t("queue.autoplay_desc")}
-      </p>
+  {#if !player.isSpinGuest}
+    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="text-[13px] font-bold">{t("queue.autoplay")}</div>
+        <p class="text-[11.5px] text-[var(--text-muted)] leading-snug">
+          {t("queue.autoplay_desc")}
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={player.autoplayRelated}
+        aria-label={t("queue.autoplay")}
+        class="w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.autoplayRelated
+          ? 'bg-[var(--accent)]'
+          : 'bg-[var(--control-track)]'}"
+        onclick={() => player.setAutoplay(!player.autoplayRelated)}
+      >
+        <span
+          class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.autoplayRelated
+            ? 'translate-x-4'
+            : 'translate-x-0'}"
+        ></span>
+      </button>
     </div>
-    <button
-      type="button"
-      role="switch"
-      aria-checked={player.autoplayRelated}
-      aria-label={t("queue.autoplay")}
-      class="w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.autoplayRelated
-        ? 'bg-[var(--accent)]'
-        : 'bg-[var(--control-track)]'}"
-      onclick={() => player.setAutoplay(!player.autoplayRelated)}
-    >
-      <span
-        class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.autoplayRelated
-          ? 'translate-x-4'
-          : 'translate-x-0'}"
-      ></span>
-    </button>
-  </div>
+  {/if}
 
   {#if player.suggestedTracks.length > 0}
     <h4 class="text-[11.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] mt-1">

@@ -14,6 +14,7 @@
   import MobileNav from "./components/MobileNav.svelte";
   import NavSidebar from "./components/NavSidebar.svelte";
   import SidebarPlayer from "./components/SidebarPlayer.svelte";
+  import SpinStatusBar from "./components/spin/SpinStatusBar.svelte";
   import ToastStack from "./components/ToastStack.svelte";
   import { t } from "./lib/i18n.svelte";
   import { contextMenu } from "./lib/stores/contextMenu.svelte";
@@ -56,28 +57,38 @@
     if (e.key === " " && tag !== "BUTTON" && tag !== "A" && target?.getAttribute("role") !== "button") {
       if (player.currentTrack) {
         e.preventDefault();
+        if (player.spinControlsLocked) {
+          player.showToast(t("toast.spin_controls_disabled"));
+          return;
+        }
         void player.togglePlay();
       }
       return;
     }
 
     if (e.key === "ArrowRight" && player.currentTrack) {
+      e.preventDefault();
+      if (player.spinControlsLocked) {
+        player.showToast(t("toast.spin_controls_disabled"));
+        return;
+      }
       if (e.shiftKey) {
-        e.preventDefault();
         void player.next();
       } else {
-        e.preventDefault();
         player.seek(Math.min(player.durationSecs || 0, player.getExactPositionSecs() + 5));
       }
       return;
     }
 
     if (e.key === "ArrowLeft" && player.currentTrack) {
+      e.preventDefault();
+      if (player.spinControlsLocked) {
+        player.showToast(t("toast.spin_controls_disabled"));
+        return;
+      }
       if (e.shiftKey) {
-        e.preventDefault();
         void player.prev();
       } else {
-        e.preventDefault();
         player.seek(Math.max(0, player.getExactPositionSecs() - 5));
       }
       return;
@@ -199,10 +210,16 @@
 
   let toastBottomClass = $derived(
     miniPlayerVisible
-      ? "bottom-[calc(8.25rem+var(--safe-bottom))] md:bottom-[5.75rem]"
+      ? player.isSpinActive
+        ? "bottom-[calc(10.75rem+var(--safe-bottom))] md:bottom-[8.25rem]"
+        : "bottom-[calc(8.25rem+var(--safe-bottom))] md:bottom-[5.75rem]"
       : player.sidebarOpen
-        ? "bottom-[calc(1.5rem+var(--safe-bottom))] md:bottom-5"
-        : "bottom-[calc(4.5rem+var(--safe-bottom))] md:bottom-5",
+        ? player.isSpinActive
+          ? "bottom-[calc(4rem+var(--safe-bottom))] md:bottom-14"
+          : "bottom-[calc(1.5rem+var(--safe-bottom))] md:bottom-5"
+        : player.isSpinActive
+          ? "bottom-[calc(7rem+var(--safe-bottom))] md:bottom-14"
+          : "bottom-[calc(4.5rem+var(--safe-bottom))] md:bottom-5",
   );
 
   $effect(() => {
@@ -408,6 +425,8 @@
   </div>
 
   <MiniPlayer />
+
+  <SpinStatusBar />
 
   <MobileNav />
 

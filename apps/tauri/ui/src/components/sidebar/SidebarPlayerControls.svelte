@@ -3,7 +3,7 @@
     ChevronRight,
     Disc3,
     Film,
-    LogOut,
+    Lock,
     Music,
     Pause,
     Play,
@@ -93,6 +93,7 @@
   });
 
   function triggerSeekFeedback(side: "left" | "right") {
+    if (player.spinControlsLocked) return;
     const step = side === "right" ? 10 : -10;
     const target = Math.max(
       0,
@@ -109,7 +110,7 @@
   }
 
   function handleCoverTouchStart(e: TouchEvent) {
-    if (e.touches.length !== 1 || !player.currentTrack) return;
+    if (e.touches.length !== 1 || !player.currentTrack || player.spinControlsLocked) return;
     const t0 = e.touches[0];
     swipeActive = true;
     swipeLockedHorizontal = false;
@@ -197,43 +198,13 @@
       ? Math.max(0, Math.min(100, (displayPos / player.durationSecs) * 100))
       : 0,
   );
+  let controlsLocked = $derived(player.spinControlsLocked);
+  let lockedTitle = $derived(
+    t("spin.controls_locked", { host: player.spinRemoteConn.hostName || "Host" }),
+  );
 </script>
 
 <div in:fade={{ duration: 180 }} class="flex-1 flex flex-col items-center justify-between py-3 gap-4">
-  {#if player.spinStatus.remote_role === "guest"}
-    <div class="w-full max-w-[310px] flex items-center justify-between gap-2 px-3 py-1.5 rounded-full bg-[var(--gold-soft)] border border-[var(--gold-border)] text-[var(--gold-bright)] text-[11.5px] font-semibold">
-      <button
-        type="button"
-        class="flex items-center gap-2 min-w-0 flex-1 text-left"
-        onclick={() => player.openSpin()}
-      >
-        <span
-          class="w-2 h-2 rounded-full shrink-0 {player.spinRemoteConn.status === 'connected'
-            ? 'bg-[var(--gold-bright)] animate-pulse'
-            : 'bg-amber-400/60'}"
-        ></span>
-        <span class="truncate">
-          {#if player.spinRemoteConn.status === "connected"}
-            {t("spin.connected_to", { host: player.spinRemoteConn.hostName || "Host" })}
-          {:else if player.spinRemoteConn.status === "reconnecting"}
-            {t("spin.reconnecting")}
-          {:else}
-            {t("spin.connecting")}
-          {/if}
-        </span>
-      </button>
-      <button
-        type="button"
-        class="inline-flex items-center justify-center w-6 h-6 rounded-full hover:bg-black/15 transition-colors shrink-0"
-        title={t("spin.leave_room")}
-        aria-label={t("spin.leave_room")}
-        onclick={() => void player.disconnectSpinRemote()}
-      >
-        <LogOut size={12} />
-      </button>
-    </div>
-  {/if}
-
   <!-- Song / Video mode toggle -->
   {#if player.currentTrack && player.videoFeatureEnabled}
     <SegmentedControl
@@ -372,22 +343,30 @@
     <div class="w-full space-y-2.5">
       <input
         class="sidebar-seek w-full"
+        class:spin-seek-locked={controlsLocked}
         type="range"
         min="0"
         max={Math.max(1, player.durationSecs)}
         step="0.5"
         value={displayPos}
-        disabled={!player.currentTrack}
+        disabled={!player.currentTrack || controlsLocked}
+        title={controlsLocked ? lockedTitle : undefined}
         aria-label={t("a11y.seek")}
         style="background: linear-gradient(to right, var(--accent-bright) {progressPct}%, var(--control-track) {progressPct}%);"
         onpointerdown={() => {
+          if (controlsLocked) return;
           seeking = true;
           seekDraft = player.positionSecs;
         }}
         oninput={(e) => {
+          if (controlsLocked) return;
           seekDraft = Number((e.currentTarget as HTMLInputElement).value);
         }}
         onchange={(e) => {
+          if (controlsLocked) {
+            seeking = false;
+            return;
+          }
           const target = Number((e.currentTarget as HTMLInputElement).value);
           seeking = false;
           player.seek(target);
@@ -402,40 +381,51 @@
       </div>
     </div>
 
+    {#if controlsLocked}
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[11.5px] font-semibold text-[var(--text-muted)]">
+        <Lock size={12} class="shrink-0" />
+        <span>{lockedTitle}</span>
+      </div>
+    {/if}
+
     <!-- Transport controls -->
     <div class="w-full flex items-center justify-center gap-4 pt-1 pb-1">
       <button
         type="button"
-        class="icon-btn relative {player.shuffle
-          ? 'active'
-          : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-        title={t("player.shuffle")}
+        disabled={player.isSpinGuest}
+        class="icon-btn relative {player.isSpinGuest
+          ? 'opacity-35 cursor-not-allowed'
+          : player.shuffle
+            ? 'active'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+        title={player.isSpinGuest ? t("toast.spin_guest_only_queue") : t("player.shuffle")}
         onclick={() => player.toggleShuffle()}
       >
         <Shuffle size={17} />
-        {#if player.shuffle}
+        {#if player.shuffle && !player.isSpinGuest}
           <span class="w-1 h-1 rounded-full bg-[var(--accent-bright)] absolute bottom-0.5"></span>
         {/if}
       </button>
 
       <button
         type="button"
-        class="icon-btn !w-9 !h-9"
-        disabled={!player.currentTrack}
-        title={t("player.previous")}
+        class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+        disabled={!player.currentTrack || controlsLocked}
+        title={controlsLocked ? lockedTitle : t("player.previous")}
         onclick={() => void player.prev()}
       >
-        <SkipBack size={20} fill="currentColor" />
+        <SkipBack size={20} fill="currentColor" class={player.spinPendingAction === "prev" ? "animate-pulse" : ""} />
       </button>
 
       <button
         type="button"
-        class="play-circle !w-[56px] !h-[56px] shrink-0"
-        disabled={!player.currentTrack}
-        title={t("player.play_pause")}
+        class="play-circle !w-[56px] !h-[56px] shrink-0 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
+        disabled={!player.currentTrack || controlsLocked}
+        aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
+        title={controlsLocked ? lockedTitle : t("player.play_pause")}
         onclick={() => void player.togglePlay()}
       >
-        {#if player.isLoadingAudio}
+        {#if player.isLoadingAudio || player.spinPendingAction === "play_pause"}
           <span class="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
         {:else if player.isPlaying}
           <Pause size={22} fill="currentColor" />
@@ -446,24 +436,27 @@
 
       <button
         type="button"
-        class="icon-btn !w-9 !h-9"
-        disabled={!player.currentTrack}
-        title={t("player.next")}
+        class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+        disabled={!player.currentTrack || controlsLocked}
+        title={controlsLocked ? lockedTitle : t("player.next")}
         onclick={() => void player.next()}
       >
-        <SkipForward size={20} fill="currentColor" />
+        <SkipForward size={20} fill="currentColor" class={player.spinPendingAction === "next" ? "animate-pulse" : ""} />
       </button>
 
       <button
         type="button"
-        class="icon-btn relative {player.repeat
-          ? 'active'
-          : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-        title={t("player.repeat")}
+        disabled={player.isSpinGuest}
+        class="icon-btn relative {player.isSpinGuest
+          ? 'opacity-35 cursor-not-allowed'
+          : player.repeat
+            ? 'active'
+            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+        title={player.isSpinGuest ? t("toast.spin_guest_only_queue") : t("player.repeat")}
         onclick={() => player.toggleRepeat()}
       >
         <Repeat size={17} />
-        {#if player.repeat}
+        {#if player.repeat && !player.isSpinGuest}
           <span class="w-1 h-1 rounded-full bg-[var(--accent-bright)] absolute bottom-0.5"></span>
         {/if}
       </button>
@@ -490,5 +483,24 @@
     background: #ffffff;
     border: 2px solid var(--accent);
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
+  }
+
+  :global(.spin-seek-locked) {
+    cursor: default !important;
+    opacity: 0.72;
+  }
+
+  :global(.spin-seek-locked::-webkit-slider-thumb) {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    border: 0;
+  }
+
+  :global(.spin-seek-locked::-moz-range-thumb) {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    border: 0;
   }
 </style>

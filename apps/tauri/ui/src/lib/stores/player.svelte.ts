@@ -33,7 +33,9 @@ import {
   readRecentSearches,
   readShowRomanization,
   readShowTranslation,
+  readSpinAvatar,
   readSpinDisplayName,
+  readSpinRecentRooms,
   readSponsorBlockEnabled,
   readTranslationLang,
   writeAnimatedCoversEnabled,
@@ -49,7 +51,9 @@ import {
   writeRecentSearches,
   writeShowRomanization,
   writeShowTranslation,
+  writeSpinAvatar,
   writeSpinDisplayName,
+  writeSpinRecentRooms,
   writeSponsorBlockEnabled,
   writeTranslationLang,
 } from "./localPrefs";
@@ -95,6 +99,8 @@ import type {
   RelatedFeed,
   SearchResults,
   SessionState,
+  SpinParticipant,
+  SpinRecentRoom,
   SpinStatus,
   SponsorSegment,
   ThemeMode,
@@ -269,17 +275,56 @@ class PlayerStore {
     remote_ticket: null,
     remote_qr_svg: null,
     remote_guest_count: 0,
+    remote_participants: [],
   });
   spinDisplayName = $state<string>(readSpinDisplayName());
+  spinAvatar = $state<string | null>(readSpinAvatar());
+  spinProfileFocusSeq = $state(0);
+  spinRecentRooms = $state<SpinRecentRoom[]>(readSpinRecentRooms());
+  spinHostParticipants = $state<SpinParticipant[]>([]);
+  spinTrackAddedBy = $state<Record<string, string>>({});
+  spinPendingAction = $state<"play_pause" | "next" | "prev" | "seek" | null>(null);
+  private spinPendingTimer: number | null = null;
+  private lastRemotePrefetchId: string | null = null;
   spinRemoteConn = $state<{
     status: "idle" | "connecting" | "connected" | "reconnecting";
     hostName: string;
+    hostAvatar: string | null;
     allowControls: boolean;
+    participants: SpinParticipant[];
+    rttMs: number;
+    attempt: number;
+    addedBy: Record<string, string>;
   }>({
     status: "idle",
     hostName: "",
+    hostAvatar: null,
     allowControls: false,
+    participants: [],
+    rttMs: 0,
+    attempt: 0,
+    addedBy: {},
   });
+
+  get isSpinActive(): boolean {
+    return this.spinStatus.local_active || this.spinStatus.remote_role !== "idle";
+  }
+
+  get isSpinHost(): boolean {
+    return this.spinStatus.local_active || this.spinStatus.remote_role === "host";
+  }
+
+  get isSpinGuest(): boolean {
+    return this.spinStatus.remote_role === "guest";
+  }
+
+  get spinCanControl(): boolean {
+    return !this.isSpinGuest || this.spinRemoteConn.allowControls;
+  }
+
+  get spinControlsLocked(): boolean {
+    return this.isSpinGuest && !this.spinRemoteConn.allowControls;
+  }
 
   // Network & offline downloads (Spotify-style auto-sync per playlist)
   isOffline = $state(typeof navigator !== "undefined" ? !navigator.onLine : false);
@@ -538,6 +583,9 @@ class PlayerStore {
     void this.loadHome();
     void this.loadGenres();
     void this.refreshDownloadedTracks();
+    if (isTauriRuntime()) {
+      void api.spinUpdateProfile(this.spinDisplayName, this.spinAvatar).catch(() => {});
+    }
     void this.refreshSpinStatus();
     void this.bindNativeEvents();
     this.bindAndroidSpinDeepLink();
@@ -555,11 +603,64 @@ class PlayerStore {
     }
   }
 
+  private clearSpinPendingAction(): void {
+    if (this.spinPendingTimer !== null) {
+      window.clearTimeout(this.spinPendingTimer);
+      this.spinPendingTimer = null;
+    }
+    this.spinPendingAction = null;
+  }
+
+  private setSpinPendingAction(action: "play_pause" | "next" | "prev" | "seek"): void {
+    if (this.spinPendingTimer !== null) {
+      window.clearTimeout(this.spinPendingTimer);
+    }
+    this.spinPendingAction = action;
+    this.spinPendingTimer = window.setTimeout(() => {
+      this.spinPendingTimer = null;
+      this.spinPendingAction = null;
+    }, 2500);
+  }
+
+  private recordRecentSpinRoom(code: string, hostName: string, hostAvatar: string | null): void {
+    const cleanCode = code.trim();
+    if (!cleanCode) return;
+    const entry: SpinRecentRoom = {
+      code: cleanCode,
+      hostName: hostName.trim() || "Host",
+      hostAvatar,
+      lastJoinedAt: Date.now(),
+    };
+    const next = [entry, ...this.spinRecentRooms.filter((r) => r.code !== cleanCode)].slice(0, 3);
+    this.spinRecentRooms = next;
+    writeSpinRecentRooms(next);
+  }
+
+  public removeRecentSpinRoom(code: string): void {
+    const next = this.spinRecentRooms.filter((r) => r.code !== code);
+    this.spinRecentRooms = next;
+    writeSpinRecentRooms(next);
+  }
+
   public setSpinDisplayName(name: string): void {
     const clean = name.slice(0, 28);
     this.spinDisplayName = clean;
     writeSpinDisplayName(clean);
-    if (this.spinStatus.local_active || this.spinStatus.remote_role === "host") {
+    if (isTauriRuntime()) {
+      void api.spinUpdateProfile(clean, this.spinAvatar).catch(() => {});
+    }
+    if (this.isSpinHost) {
+      void this.syncSpinSnapshot();
+    }
+  }
+
+  public setSpinAvatar(avatar: string | null): void {
+    this.spinAvatar = avatar;
+    writeSpinAvatar(avatar);
+    if (isTauriRuntime()) {
+      void api.spinUpdateProfile(this.spinDisplayName, avatar).catch(() => {});
+    }
+    if (this.isSpinHost) {
       void this.syncSpinSnapshot();
     }
   }
@@ -567,22 +668,58 @@ class PlayerStore {
   public async joinSpinRemote(code: string): Promise<void> {
     const clean = code.trim();
     if (!clean || !isTauriRuntime()) return;
-    this.spinStatus = await api.spinJoinRemote(clean);
+    this.spinStatus = await api.spinJoinRemote(clean, this.spinDisplayName, this.spinAvatar);
+    this.lastRemotePrefetchId = null;
+    this.spinTrackAddedBy = {};
     this.spinRemoteConn = {
       status: "connecting",
       hostName: "",
+      hostAvatar: null,
       allowControls: false,
+      participants: [],
+      rttMs: 0,
+      attempt: 1,
+      addedBy: {},
     };
   }
 
   public async disconnectSpinRemote(): Promise<void> {
     if (!isTauriRuntime()) return;
+    this.clearSpinPendingAction();
+    this.lastRemotePrefetchId = null;
+    this.spinHostParticipants = [];
+    this.spinTrackAddedBy = {};
     this.spinStatus = await api.spinStopRemote();
     this.spinRemoteConn = {
       status: "idle",
       hostName: "",
+      hostAvatar: null,
       allowControls: false,
+      participants: [],
+      rttMs: 0,
+      attempt: 0,
+      addedBy: {},
     };
+  }
+
+  public async requestSpinResync(): Promise<void> {
+    if (!isTauriRuntime() || !this.isSpinGuest) return;
+    try {
+      await api.spinRemoteResync();
+      this.showToast(t("toast.spin_resynced"));
+    } catch (err) {
+      this.showToast(String(err));
+    }
+  }
+
+  public async kickSpinGuest(guestId: string): Promise<void> {
+    if (!isTauriRuntime() || this.spinStatus.remote_role !== "host") return;
+    try {
+      this.spinStatus = await api.spinKickGuest(guestId);
+      this.spinHostParticipants = this.spinStatus.remote_participants ?? [];
+    } catch (err) {
+      this.showToast(String(err));
+    }
   }
 
   public async joinSpinFromDeepLink(code: string): Promise<void> {
@@ -618,28 +755,123 @@ class PlayerStore {
         if (this.repeat !== repeat) this.toggleRepeat();
       },
       onSetVolume: (volume) => this.setVolume(volume),
-      onMoveQueue: (from, to) => this.moveQueueItem(from, to),
+      onMoveQueue: (from, to, relative) => {
+        if (relative) {
+          const base = this.currentIndex ?? 0;
+          this.moveQueueItem(base + from, base + to);
+        } else {
+          this.moveQueueItem(from, to);
+        }
+      },
       onEnqueueTrack: (track, guestName) => {
+        this.spinTrackAddedBy = {
+          ...this.spinTrackAddedBy,
+          [track.id]: guestName,
+        };
         this.enqueueTrack(track, true);
         this.showToast(t("toast.spin_guest_added", { guest: guestName, title: track.title }));
       },
-      onRemoteSync: (payload, error) => {
-        if (error) {
+      onHostRoster: (roster) => {
+        this.spinHostParticipants = roster.participants;
+        this.spinStatus = {
+          ...this.spinStatus,
+          remote_participants: roster.participants,
+          remote_guest_count: roster.participants.filter((p) => !p.is_host).length,
+        };
+        if (roster.joined) {
+          this.showToast(t("toast.spin_guest_joined", { name: roster.joined }));
+        } else if (roster.left) {
+          this.showToast(t("toast.spin_guest_left", { name: roster.left }));
+        }
+      },
+      onRemoteSync: (target, event) => {
+        if (event.kind === "status") {
           if (this.spinStatus.remote_role === "guest") {
             this.spinRemoteConn = {
               ...this.spinRemoteConn,
-              status: "reconnecting",
+              status: event.status,
+              attempt: event.attempt,
             };
           }
-          this.showToast(error);
+          if (event.message) {
+            this.showToast(event.message);
+          }
           return;
         }
-        if (!payload) return;
+        if (event.kind === "roster") {
+          this.spinRemoteConn = {
+            ...this.spinRemoteConn,
+            hostName: event.host_name || this.spinRemoteConn.hostName || "Host",
+            hostAvatar: event.host_avatar ?? null,
+            participants: event.participants,
+          };
+          if (this.spinRemoteConn.status === "connected" && this.spinStatus.remote_ticket) {
+            this.recordRecentSpinRoom(
+              this.spinStatus.remote_ticket,
+              event.host_name || this.spinRemoteConn.hostName || "Host",
+              event.host_avatar ?? null,
+            );
+          }
+          return;
+        }
+        if (event.kind === "closed") {
+          this.clearSpinPendingAction();
+          this.lastRemotePrefetchId = null;
+          this.spinTrackAddedBy = {};
+          this.spinStatus = {
+            ...this.spinStatus,
+            remote_role: "idle",
+            remote_ticket: null,
+            remote_qr_svg: null,
+            remote_guest_count: 0,
+            remote_participants: [],
+          };
+          this.spinRemoteConn = {
+            status: "idle",
+            hostName: "",
+            hostAvatar: null,
+            allowControls: false,
+            participants: [],
+            rttMs: 0,
+            attempt: 0,
+            addedBy: {},
+          };
+          this.showToast(event.kicked ? t("toast.spin_kicked") : t("toast.spin_host_closed"));
+          return;
+        }
+        if (event.kind === "error") {
+          this.showToast(event.message);
+          return;
+        }
+        const payload = event.payload;
+        const wasConnected = this.spinRemoteConn.status === "connected";
+        const prevAllow = this.spinRemoteConn.allowControls;
+        const nextAllow = Boolean(payload.allow_controls);
+        const hostName = payload.host_name || this.spinRemoteConn.hostName || "Host";
+        if (wasConnected && prevAllow !== nextAllow) {
+          this.showToast(
+            nextAllow
+              ? t("toast.spin_controls_enabled", { host: hostName })
+              : t("toast.spin_controls_locked_by_host", { host: hostName }),
+          );
+        }
+        this.clearSpinPendingAction();
+        const addedBy = payload.added_by ?? {};
+        this.spinTrackAddedBy = addedBy;
         this.spinRemoteConn = {
+          ...this.spinRemoteConn,
           status: "connected",
-          hostName: payload.host_name || "Host",
-          allowControls: Boolean(payload.allow_controls),
+          hostName,
+          allowControls: nextAllow,
+          rttMs: event.rtt_ms,
+          attempt: 0,
+          addedBy,
         };
+        this.recordRecentSpinRoom(
+          this.spinStatus.remote_ticket || target,
+          hostName,
+          this.spinRemoteConn.hostAvatar,
+        );
         if (!payload.track) {
           ++this.loadGen;
           this.currentIndex = null;
@@ -657,11 +889,16 @@ class PlayerStore {
         const currentTrack = { ...payload.track, is_music: false };
         const upcoming = (payload.queue ?? []).map((item) => ({ ...item, is_music: false }));
         const syncedQueue = [currentTrack, ...upcoming];
+        const nextUp = syncedQueue[1] ?? null;
+        if (nextUp && nextUp.id !== this.lastRemotePrefetchId && isTauriRuntime()) {
+          this.lastRemotePrefetchId = nextUp.id;
+          void api.prefetchAudio(nextUp).catch(() => {});
+        }
         if (trackChanged || (!this.engine.activeDeck.src && !this.isLoadingAudio)) {
           this.engine.stop();
           this.queue = syncedQueue;
           this.unshuffledQueue = syncedQueue;
-          this.sourceName = `SPIN · ${payload.host_name || "Host"}`;
+          this.sourceName = `SPIN · ${hostName}`;
           void this.playIndex(0, false, targetPos, !payload.is_playing);
         } else {
           // Keep upcoming queue synced even while the current song stays the same
@@ -677,9 +914,9 @@ class PlayerStore {
             if (
               deck.readyState >= 1 &&
               !deck.seeking &&
-              Math.abs(deck.currentTime - targetPos) > (payload.is_playing ? 1.8 : 0.35)
+              Math.abs(deck.currentTime - targetPos) > (payload.is_playing ? 1.5 : 0.35)
             ) {
-              this.seek(targetPos);
+              this.applyLocalSeek(targetPos);
             }
             if (!payload.is_playing) {
               deck.pause();
@@ -1675,6 +1912,15 @@ class PlayerStore {
     this.commitRoute({ kind: "settings" }, this.activeTab);
   }
 
+  public openSpinProfileSettings(): void {
+    this.spinProfileFocusSeq += 1;
+    if (this.activeView.kind === "settings") {
+      this.closeSpin();
+      return;
+    }
+    this.commitRoute({ kind: "settings" }, this.activeTab);
+  }
+
   public setChartCountry(country: string | null): void {
     this.chartCountry = writeChartCountry(country);
   }
@@ -2256,6 +2502,11 @@ class PlayerStore {
 
   public replaceQueueAndPlay(tracks: Track[], index: number, source: string): void {
     if (!tracks.length) return;
+    if (this.spinStatus.remote_role === "guest") {
+      const picked = tracks[Math.max(0, Math.min(index, tracks.length - 1))];
+      if (picked) this.sendRemoteAddTrack(picked);
+      return;
+    }
     this.queue = [...tracks];
     this.unshuffledQueue = [...tracks];
     this.sourceName = source;
@@ -2268,7 +2519,19 @@ class PlayerStore {
       this.showToast(t("toast.spin_controls_disabled"));
       return;
     }
-    void api.spinRemoteControl(action).catch((err) => this.showToast(String(err)));
+    this.setSpinPendingAction(action);
+    void api.spinRemoteControl(action).catch((err) => {
+      this.clearSpinPendingAction();
+      this.showToast(String(err));
+    });
+  }
+
+  public selectQueueIndex(idx: number): void {
+    if (this.spinStatus.remote_role === "guest") {
+      this.showToast(t("toast.spin_guest_only_queue"));
+      return;
+    }
+    void this.playIndex(idx);
   }
 
   private sendRemoteAddTrack(track: Track): void {
@@ -2341,6 +2604,10 @@ class PlayerStore {
   }
 
   public removeQueueIndex(idx: number): void {
+    if (this.spinStatus.remote_role === "guest") {
+      this.showToast(t("toast.spin_guest_only_queue"));
+      return;
+    }
     const res = removeQueueAt(this.queue, this.currentIndex, idx);
     if (!res) return;
     this.queue = res.queue;
@@ -2352,6 +2619,18 @@ class PlayerStore {
   }
 
   public moveQueueItem(from: number, to: number): void {
+    if (this.spinStatus.remote_role === "guest") {
+      if (!this.spinRemoteConn.allowControls) {
+        this.showToast(t("toast.spin_controls_disabled"));
+        return;
+      }
+      const base = this.currentIndex ?? 0;
+      const relFrom = from - base;
+      const relTo = to - base;
+      if (relFrom < 1 || relTo < 1 || relFrom === relTo) return;
+      void api.spinRemoteMoveQueue(relFrom, relTo).catch((err) => this.showToast(String(err)));
+      return;
+    }
     const res = moveQueueIndices(this.queue, this.currentIndex, from, to);
     if (!res) return;
     this.queue = res.queue;
@@ -2361,6 +2640,10 @@ class PlayerStore {
   }
 
   public clearQueue(): void {
+    if (this.spinStatus.remote_role === "guest") {
+      this.showToast(t("toast.spin_guest_only_queue"));
+      return;
+    }
     const current = this.currentTrack;
     if (current) {
       this.queue = [current];
@@ -2614,6 +2897,23 @@ class PlayerStore {
   }
 
   public seek(secs: number): void {
+    if (this.spinStatus.remote_role === "guest") {
+      if (!this.spinRemoteConn.allowControls) {
+        this.showToast(t("toast.spin_controls_disabled"));
+        return;
+      }
+      this.setSpinPendingAction("seek");
+      this.applyLocalSeek(secs, false);
+      void api.spinRemoteSeek(secs).catch((err) => {
+        this.clearSpinPendingAction();
+        this.showToast(String(err));
+      });
+      return;
+    }
+    this.applyLocalSeek(secs, true);
+  }
+
+  private applyLocalSeek(secs: number, broadcast = true): void {
     const wasPlaying = this.isPlaying || this.videoSyncPauseActive;
     this.positionSecs = secs;
     this.seekSeq += 1;
@@ -2651,9 +2951,11 @@ class PlayerStore {
     }
     this.updateActiveLyric(secs);
     this.syncAndroidForegroundService(this.isPlaying);
-    void this.syncSpinSnapshot();
+    if (broadcast) {
+      void this.syncSpinSnapshot();
+      void this.persistSession();
+    }
     void this.syncMprisState(true);
-    void this.persistSession();
   }
 
   public async prev(): Promise<void> {
@@ -2702,6 +3004,10 @@ class PlayerStore {
   }
 
   public toggleShuffle(): void {
+    if (this.spinStatus.remote_role === "guest") {
+      this.showToast(t("toast.spin_guest_only_queue"));
+      return;
+    }
     this.shuffle = !this.shuffle;
     if (this.queue.length <= 1 || this.currentIndex == null) {
       void this.syncMprisState();
@@ -2723,6 +3029,10 @@ class PlayerStore {
   }
 
   public toggleRepeat(): void {
+    if (this.spinStatus.remote_role === "guest") {
+      this.showToast(t("toast.spin_guest_only_queue"));
+      return;
+    }
     this.repeat = !this.repeat;
     void this.persistSession();
     void this.syncMprisState();
@@ -2892,6 +3202,9 @@ class PlayerStore {
     if (!isTauriRuntime()) return;
     try {
       this.spinStatus = await api.spinStatus();
+      if (this.spinStatus.remote_role === "host") {
+        this.spinHostParticipants = this.spinStatus.remote_participants ?? [];
+      }
       void this.syncSpinSnapshot();
     } catch {
       // ignore
@@ -2948,6 +3261,8 @@ class PlayerStore {
         currentIndex: this.currentIndex,
         queue: this.queue,
         displayName: this.spinDisplayName || undefined,
+        avatar: this.spinAvatar ?? "",
+        addedBy: this.spinTrackAddedBy,
       });
     } catch {
       // ignore

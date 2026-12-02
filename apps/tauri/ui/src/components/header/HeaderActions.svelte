@@ -5,9 +5,16 @@
   import SpinIcon from "../icons/SpinIcon.svelte";
   import WindowControls from "./WindowControls.svelte";
 
-  let spinLive = $derived(
-    player.spinStatus.local_active || player.spinStatus.remote_role !== "idle",
-  );
+  let spinLive = $derived(player.isSpinActive);
+  let spinTitle = $derived.by(() => {
+    if (player.isSpinGuest) {
+      return t("header.spin_mode_guest", { host: player.spinRemoteConn.hostName || "Host" });
+    }
+    if (player.isSpinHost) {
+      return t("header.spin_mode_host");
+    }
+    return t("header.spin_mode");
+  });
 </script>
 
 <div class="justify-self-end flex items-center gap-1 sm:gap-1.5 shrink-0">
@@ -26,7 +33,8 @@
     disabled={player.isOffline && !spinLive}
     class="icon-btn max-md:!w-9 max-md:!h-9 relative"
     class:active={player.spinOpen || spinLive}
-    title={t("header.spin_mode")}
+    title={spinTitle}
+    aria-label={spinTitle}
     onclick={() => player.toggleSpin()}
   >
     <SpinIcon size={19} spinning={spinLive} />

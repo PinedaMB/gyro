@@ -12,12 +12,12 @@ use gyrotube_core::i18n::set_language_preference;
 use gyrotube_core::i18n::tr;
 use gyrotube_core::jam::JamCommand;
 use gyrotube_core::models::{init_storage_dirs, load_session_state};
-use gyrotube_core::spin_remote::RemoteRole;
+use gyrotube_core::spin_remote::{RemoteEvent, RemoteRole};
 #[cfg(desktop)]
 use tauri::WindowEvent;
 use tauri::{Emitter, Manager};
 
-use commands::{AppCoreState, SpinCommandEvent, SpinRemoteSyncEvent};
+use commands::{AppCoreState, SpinCommandEvent, SpinHostRosterEvent, SpinRemoteSyncEvent};
 
 #[cfg(desktop)]
 fn build_tray_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
@@ -116,9 +116,9 @@ pub fn run() {
 
             // Construct core state AFTER init_storage_dirs so Android has valid writable dirs
             #[cfg(desktop)]
-            let (core_state, jam_cmd_rx, remote_rx, native_audio_rx) = AppCoreState::new();
+            let (core_state, jam_cmd_rx, remote_rx, roster_rx, native_audio_rx) = AppCoreState::new();
             #[cfg(not(desktop))]
-            let (core_state, jam_cmd_rx, remote_rx) = AppCoreState::new();
+            let (core_state, jam_cmd_rx, remote_rx, roster_rx) = AppCoreState::new();
             app.manage(core_state);
             app.manage(mpris::MprisHandle::start(app.handle().clone()));
             app.manage(discord_rpc::DiscordRpcHandle::start());
@@ -167,7 +167,14 @@ pub fn run() {
                         JamCommand::TogglePlayPause => SpinCommandEvent::TogglePlayPause,
                         JamCommand::NextTrack => SpinCommandEvent::NextTrack,
                         JamCommand::PrevTrack => SpinCommandEvent::PrevTrack,
-                        JamCommand::MoveTrack(from, to) => SpinCommandEvent::MoveTrack { from, to },
+                        JamCommand::Seek(position_secs) => {
+                            SpinCommandEvent::Seek { position_secs }
+                        }
+                        JamCommand::MoveTrack {
+                            from,
+                            to,
+                            relative,
+                        } => SpinCommandEvent::MoveTrack { from, to, relative },
                     };
                     let _ = handle_for_jam.emit("spin:command", event);
                 }
@@ -178,25 +185,48 @@ pub fn run() {
             tauri::async_runtime::spawn(async move {
                 while let Ok(update) = remote_rx.recv().await {
                     let state = handle_for_remote.state::<AppCoreState>();
-                    let current = state.spin.lock().is_ok_and(|spin| {
-                        matches!(&spin.remote_role, RemoteRole::Guest(target) if *target == update.target)
+                    let current = state.spin.lock().is_ok_and(|mut spin| {
+                        let is_current = matches!(
+                            &spin.remote_role,
+                            RemoteRole::Guest(target) if *target == update.target
+                        );
+                        if is_current && matches!(update.event, RemoteEvent::Closed { .. }) {
+                            spin.guest_session = None;
+                            spin.remote_role = RemoteRole::Idle;
+                        }
+                        is_current
                     });
                     if !current {
                         continue;
                     }
-                    let event = match update.result {
-                        Ok(payload) => SpinRemoteSyncEvent {
-                            target: update.target,
-                            payload: Some(payload),
-                            error: None,
-                        },
-                        Err(err) => SpinRemoteSyncEvent {
-                            target: update.target,
-                            payload: None,
-                            error: Some(err),
-                        },
+                    let event = SpinRemoteSyncEvent {
+                        target: update.target,
+                        event: update.event,
                     };
                     let _ = handle_for_remote.emit("spin:remote-sync", event);
+                }
+            });
+
+            // Bridge SPIN Remote host roster updates to the frontend
+            let handle_for_roster = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                while let Ok(roster) = roster_rx.recv().await {
+                    let state = handle_for_roster.state::<AppCoreState>();
+                    let is_host = state
+                        .spin
+                        .lock()
+                        .is_ok_and(|spin| matches!(&spin.remote_role, RemoteRole::Host(_)));
+                    if !is_host {
+                        continue;
+                    }
+                    let _ = handle_for_roster.emit(
+                        "spin:host-roster",
+                        SpinHostRosterEvent {
+                            participants: roster.participants,
+                            joined: roster.joined,
+                            left: roster.left,
+                        },
+                    );
                 }
             });
 
@@ -329,7 +359,12 @@ pub fn run() {
             commands::spin_start_remote_host,
             commands::spin_stop_remote,
             commands::spin_join_remote,
+            commands::spin_update_profile,
             commands::spin_remote_control,
+            commands::spin_remote_seek,
+            commands::spin_remote_move_queue,
+            commands::spin_remote_resync,
+            commands::spin_kick_guest,
             commands::spin_remote_add_track,
             commands::spin_sync_snapshot,
             commands::get_app_version,

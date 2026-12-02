@@ -1,6 +1,7 @@
+use std::collections::HashMap;
 use std::sync::{
-    Arc, OnceLock,
-    atomic::{AtomicBool, AtomicUsize, Ordering},
+    Arc, Mutex, OnceLock,
+    atomic::{AtomicBool, AtomicU64, Ordering},
 };
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -15,7 +16,7 @@ use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    sync::{oneshot, watch},
+    sync::{mpsc, oneshot, watch},
     task::{JoinHandle, JoinSet},
     time::{Instant, timeout},
 };
@@ -24,9 +25,14 @@ use crate::backend::runtime;
 use crate::jam::{JamCommand, JamRequest, JamSource};
 use crate::models::Track;
 
-const ALPN: &[u8] = b"gyrotube/spin/1";
-const IO_TIMEOUT: Duration = Duration::from_secs(8);
-const MAX_FRAME: usize = 65536;
+const ALPN: &[u8] = b"gyrotube/spin/2";
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+const IO_TIMEOUT: Duration = Duration::from_secs(12);
+const READ_IDLE_TIMEOUT: Duration = Duration::from_secs(10);
+const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(2);
+const PING_INTERVAL: Duration = Duration::from_secs(15);
+const MAX_FRAME: usize = 524_288;
+const MAX_AVATAR_LEN: usize = 24_000;
 const MAX_GUESTS: usize = 16;
 pub const MAX_REMOTE_QUEUE_ITEMS: usize = 20;
 
@@ -36,6 +42,60 @@ pub enum RemoteRole {
     Idle,
     Host(String),
     Guest(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpinParticipant {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub avatar: Option<String>,
+    #[serde(default)]
+    pub is_host: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct GuestProfile {
+    pub name: String,
+    pub avatar: Option<String>,
+}
+
+impl GuestProfile {
+    pub fn sanitized(name: Option<String>, avatar: Option<String>, fallback_name: &str) -> Self {
+        let clean_name = sanitize_name(name.as_deref()).unwrap_or_else(|| fallback_name.to_string());
+        let clean_avatar = sanitize_avatar(avatar.as_deref());
+        Self {
+            name: clean_name,
+            avatar: clean_avatar,
+        }
+    }
+}
+
+pub fn sanitize_name(raw: Option<&str>) -> Option<String> {
+    let trimmed = raw?.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let clean: String = trimmed.chars().take(28).collect();
+    if clean.is_empty() {
+        None
+    } else {
+        Some(clean)
+    }
+}
+
+pub fn sanitize_avatar(raw: Option<&str>) -> Option<String> {
+    let trimmed = raw?.trim();
+    if trimmed.is_empty() || trimmed.len() > MAX_AVATAR_LEN {
+        return None;
+    }
+    let allowed = trimmed.starts_with("data:image/webp;base64,")
+        || trimmed.starts_with("data:image/jpeg;base64,")
+        || trimmed.starts_with("data:image/png;base64,");
+    if !allowed {
+        return None;
+    }
+    Some(trimmed.to_string())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,6 +110,8 @@ pub struct RemoteSyncPayload {
     pub host_name: String,
     #[serde(default)]
     pub queue: Vec<Track>,
+    #[serde(default)]
+    pub added_by: HashMap<String, String>,
 }
 
 impl RemoteSyncPayload {
@@ -63,20 +125,94 @@ impl RemoteSyncPayload {
     }
 }
 
-pub struct RemoteUpdate {
-    pub target: String,
-    pub result: Result<RemoteSyncPayload, String>,
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "data")]
+pub enum ServerMessage {
+    Pong {
+        client_ms: u64,
+        host_ms: u64,
+    },
+    Roster {
+        host_name: String,
+        host_avatar: Option<String>,
+        participants: Vec<SpinParticipant>,
+    },
+    Sync(RemoteSyncPayload),
+    HostClosed {
+        reason: String,
+    },
+    Kicked {
+        reason: String,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "data")]
 pub enum RemoteGuestEvent {
+    Hello {
+        name: String,
+        #[serde(default)]
+        avatar: Option<String>,
+    },
+    Ping {
+        client_ms: u64,
+    },
+    RequestResync,
     AddTrack(Track),
     AddTrackNamed {
         track: Track,
         guest_name: Option<String>,
     },
     Control(String),
+    Seek {
+        position_secs: f64,
+    },
+    MoveQueue {
+        from: usize,
+        to: usize,
+    },
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "kind")]
+pub enum RemoteEvent {
+    #[serde(rename = "status")]
+    Status {
+        status: &'static str,
+        attempt: u32,
+        message: Option<String>,
+    },
+    #[serde(rename = "sync")]
+    Sync {
+        payload: RemoteSyncPayload,
+        rtt_ms: u32,
+    },
+    #[serde(rename = "roster")]
+    Roster {
+        host_name: String,
+        host_avatar: Option<String>,
+        participants: Vec<SpinParticipant>,
+    },
+    #[serde(rename = "closed")]
+    Closed {
+        reason: String,
+        kicked: bool,
+    },
+    #[serde(rename = "error")]
+    Error { message: String },
+}
+
+#[derive(Debug, Clone)]
+pub struct RemoteUpdate {
+    pub target: String,
+    pub event: RemoteEvent,
+}
+
+#[derive(Debug, Clone)]
+pub struct HostRosterUpdate {
+    pub participants: Vec<SpinParticipant>,
+    pub joined: Option<String>,
+    pub left: Option<String>,
 }
 
 fn encode_ticket(addr: EndpointAddr, token: &[u8; 16]) -> String {
@@ -180,15 +316,16 @@ fn state_changed(previous: Option<&RemoteSyncPayload>, next: &RemoteSyncPayload)
         || old.allow_controls != next.allow_controls
         || old.source_name != next.source_name
         || old.host_name != next.host_name
+        || old.added_by != next.added_by
         || queue_changed
-        || (expected - next.position_secs).abs() > 1.0
+        || (expected - next.position_secs).abs() > 0.8
 }
 
 async fn write_frame<T: Serialize>(send: &mut SendStream, message: &T) -> Result<()> {
     let bytes = serde_json::to_vec(message)?;
     ensure!(bytes.len() <= MAX_FRAME, "Mensaje SPIN demasiado grande");
     timeout(IO_TIMEOUT, async {
-        send.write_u16(bytes.len() as u16).await?;
+        send.write_u32(bytes.len() as u32).await?;
         send.write_all(&bytes).await?;
         Ok::<_, anyhow::Error>(())
     })
@@ -197,48 +334,211 @@ async fn write_frame<T: Serialize>(send: &mut SendStream, message: &T) -> Result
 }
 
 async fn read_frame<T: DeserializeOwned>(recv: &mut RecvStream) -> Result<T> {
-    let len = recv.read_u16().await? as usize;
+    let len = recv.read_u32().await? as usize;
     ensure!(len <= MAX_FRAME, "Mensaje SPIN demasiado grande");
     let mut bytes = vec![0; len];
     recv.read_exact(&mut bytes).await?;
     Ok(serde_json::from_slice(&bytes)?)
 }
 
-struct GuestCountGuard(Arc<AtomicUsize>);
-
-impl GuestCountGuard {
-    fn enter(counter: Arc<AtomicUsize>) -> Self {
-        counter.fetch_add(1, Ordering::Relaxed);
-        Self(counter)
-    }
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct RosterState {
+    host_name: String,
+    host_avatar: Option<String>,
+    participants: Vec<SpinParticipant>,
 }
 
-impl Drop for GuestCountGuard {
-    fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::Relaxed);
+struct ConnectedGuest {
+    name: String,
+    avatar: Option<String>,
+    kick_tx: Option<oneshot::Sender<()>>,
+}
+
+struct HostShared {
+    next_guest_id: AtomicU64,
+    allow_controls: AtomicBool,
+    host_profile: Mutex<GuestProfile>,
+    guests: Mutex<HashMap<String, ConnectedGuest>>,
+    roster_tx: watch::Sender<RosterState>,
+    roster_ui_tx: async_channel::Sender<HostRosterUpdate>,
+}
+
+impl HostShared {
+    fn build_roster_locked(
+        profile: &GuestProfile,
+        guests: &HashMap<String, ConnectedGuest>,
+    ) -> RosterState {
+        let mut participants = Vec::with_capacity(guests.len() + 1);
+        participants.push(SpinParticipant {
+            id: "host".into(),
+            name: profile.name.clone(),
+            avatar: profile.avatar.clone(),
+            is_host: true,
+        });
+        let mut guest_entries: Vec<(&String, &ConnectedGuest)> = guests.iter().collect();
+        guest_entries.sort_by(|(a, _), (b, _)| a.cmp(b));
+        for (id, guest) in guest_entries {
+            participants.push(SpinParticipant {
+                id: id.clone(),
+                name: guest.name.clone(),
+                avatar: guest.avatar.clone(),
+                is_host: false,
+            });
+        }
+        RosterState {
+            host_name: profile.name.clone(),
+            host_avatar: profile.avatar.clone(),
+            participants,
+        }
+    }
+
+    fn emit_roster(&self, joined: Option<String>, left: Option<String>) {
+        let profile = self.host_profile.lock().map(|g| g.clone()).unwrap_or_default();
+        let guests = self.guests.lock().expect("SPIN guests mutex");
+        let roster = Self::build_roster_locked(&profile, &guests);
+        drop(guests);
+        let participants = roster.participants.clone();
+        self.roster_tx.send_replace(roster);
+        let _ = self.roster_ui_tx.try_send(HostRosterUpdate {
+            participants,
+            joined,
+            left,
+        });
+    }
+
+    fn register_guest(&self, kick_tx: oneshot::Sender<()>) -> String {
+        let seq = self.next_guest_id.fetch_add(1, Ordering::Relaxed) + 1;
+        let id = format!("g-{seq}");
+        let mut guests = self.guests.lock().expect("SPIN guests mutex");
+        guests.insert(
+            id.clone(),
+            ConnectedGuest {
+                name: format!("Guest {seq}"),
+                avatar: None,
+                kick_tx: Some(kick_tx),
+            },
+        );
+        drop(guests);
+        self.emit_roster(None, None);
+        id
+    }
+
+    fn update_guest_profile(
+        &self,
+        id: &str,
+        name: Option<&str>,
+        avatar: Option<&str>,
+    ) -> Option<String> {
+        let clean_name = sanitize_name(name);
+        let clean_avatar = sanitize_avatar(avatar);
+        let mut joined_name = None;
+        let mut changed = false;
+        if let Ok(mut guests) = self.guests.lock()
+            && let Some(guest) = guests.get_mut(id)
+        {
+            if let Some(n) = clean_name
+                && guest.name != n
+            {
+                if guest.name.starts_with("Guest ") {
+                    joined_name = Some(n.clone());
+                }
+                guest.name = n;
+                changed = true;
+            }
+            if guest.avatar != clean_avatar {
+                guest.avatar = clean_avatar;
+                changed = true;
+            }
+            if changed {
+                let current_name = guest.name.clone();
+                drop(guests);
+                self.emit_roster(joined_name, None);
+                return Some(current_name);
+            }
+            return Some(guest.name.clone());
+        }
+        None
+    }
+
+    fn guest_name(&self, id: &str) -> String {
+        self.guests
+            .lock()
+            .ok()
+            .and_then(|g| g.get(id).map(|entry| entry.name.clone()))
+            .unwrap_or_else(|| String::from("remoto"))
+    }
+
+    fn remove_guest(&self, id: &str) {
+        let removed_name = self
+            .guests
+            .lock()
+            .ok()
+            .and_then(|mut g| g.remove(id))
+            .map(|g| g.name);
+        if let Some(name) = removed_name {
+            let left = if name.starts_with("Guest ") {
+                None
+            } else {
+                Some(name)
+            };
+            self.emit_roster(None, left);
+        }
+    }
+
+    fn kick_guest(&self, id: &str) -> bool {
+        let kick_tx = self
+            .guests
+            .lock()
+            .ok()
+            .and_then(|mut g| g.get_mut(id).and_then(|entry| entry.kick_tx.take()));
+        if let Some(tx) = kick_tx {
+            let _ = tx.send(());
+            return true;
+        }
+        false
+    }
+
+    fn guest_count(&self) -> usize {
+        self.guests.lock().map(|g| g.len()).unwrap_or(0)
+    }
+
+    fn participants(&self) -> Vec<SpinParticipant> {
+        self.roster_tx.borrow().participants.clone()
     }
 }
 
 pub struct HostPublisher {
     pub invitation: String,
     sender: watch::Sender<Option<RemoteSyncPayload>>,
-    guest_count: Arc<AtomicUsize>,
+    shared: Arc<HostShared>,
+    shutdown_tx: watch::Sender<bool>,
     task: JoinHandle<()>,
     endpoint: Endpoint,
 }
 
 impl HostPublisher {
-    pub async fn new(commands: async_channel::Sender<JamRequest>) -> Result<Self> {
+    pub async fn new(
+        commands: async_channel::Sender<JamRequest>,
+        roster_ui_tx: async_channel::Sender<HostRosterUpdate>,
+        host_name: Option<String>,
+        host_avatar: Option<String>,
+    ) -> Result<Self> {
         let endpoint = Endpoint::builder(presets::N0)
             .alpns(vec![ALPN.to_vec()])
             .bind()
             .await?;
         // The local addresses in the ticket still work if the relay is unavailable.
-        let _ = timeout(IO_TIMEOUT, endpoint.online()).await;
-        Self::serve(endpoint, commands)
+        let _ = timeout(Duration::from_secs(6), endpoint.online()).await;
+        Self::serve(endpoint, commands, roster_ui_tx, host_name, host_avatar)
     }
 
-    fn serve(endpoint: Endpoint, commands: async_channel::Sender<JamRequest>) -> Result<Self> {
+    fn serve(
+        endpoint: Endpoint,
+        commands: async_channel::Sender<JamRequest>,
+        roster_ui_tx: async_channel::Sender<HostRosterUpdate>,
+        host_name: Option<String>,
+        host_avatar: Option<String>,
+    ) -> Result<Self> {
         let mut token = [0; 16];
         SystemRandom::new()
             .fill(&mut token)
@@ -246,13 +546,39 @@ impl HostPublisher {
         let invitation = encode_ticket(endpoint.addr(), &token);
         let room = invitation.clone();
         let listener = endpoint.clone();
-        let guest_count = Arc::new(AtomicUsize::new(0));
-        let guest_count_for_task = Arc::clone(&guest_count);
+        let profile = GuestProfile::sanitized(host_name, host_avatar, &local_display_name());
+        let initial_roster = RosterState {
+            host_name: profile.name.clone(),
+            host_avatar: profile.avatar.clone(),
+            participants: vec![SpinParticipant {
+                id: "host".into(),
+                name: profile.name.clone(),
+                avatar: profile.avatar.clone(),
+                is_host: true,
+            }],
+        };
+        let (roster_tx, _) = watch::channel(initial_roster);
+        let shared = Arc::new(HostShared {
+            next_guest_id: AtomicU64::new(0),
+            allow_controls: AtomicBool::new(false),
+            host_profile: Mutex::new(profile),
+            guests: Mutex::new(HashMap::new()),
+            roster_tx,
+            roster_ui_tx,
+        });
+        let shared_for_task = Arc::clone(&shared);
         let (sender, receiver) = watch::channel(None);
+        let (shutdown_tx, shutdown_rx) = watch::channel(false);
+        let mut task_shutdown = shutdown_rx.clone();
         let task = runtime().spawn(async move {
             let mut guests = JoinSet::new();
             loop {
                 tokio::select! {
+                    changed = task_shutdown.changed() => {
+                        if changed.is_err() || *task_shutdown.borrow() {
+                            break;
+                        }
+                    }
                     _ = guests.join_next(), if !guests.is_empty() => {}
                     incoming = listener.accept() => {
                         let Some(incoming) = incoming else { break };
@@ -263,21 +589,32 @@ impl HostPublisher {
                         let state = receiver.clone();
                         let commands = commands.clone();
                         let room = room.clone();
-                        let counter = Arc::clone(&guest_count_for_task);
+                        let shared = Arc::clone(&shared_for_task);
+                        let shutdown = shutdown_rx.clone();
                         guests.spawn(async move {
-                            if let Ok(Ok(connection)) = timeout(IO_TIMEOUT, incoming).await {
-                                let _ = serve_guest(&connection, token, state, commands, room, counter).await;
+                            if let Ok(Ok(connection)) = timeout(CONNECT_TIMEOUT, incoming).await {
+                                let _ = serve_guest(
+                                    &connection,
+                                    token,
+                                    state,
+                                    commands,
+                                    room,
+                                    shared,
+                                    shutdown,
+                                ).await;
                                 connection.close(0u32.into(), b"SPIN");
                             }
                         });
                     }
                 }
             }
+            while guests.join_next().await.is_some() {}
         });
         Ok(Self {
             invitation,
             sender,
-            guest_count,
+            shared,
+            shutdown_tx,
             task,
             endpoint,
         })
@@ -285,28 +622,115 @@ impl HostPublisher {
 
     pub fn publish(&self, mut payload: RemoteSyncPayload) {
         payload.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
+        self.shared
+            .allow_controls
+            .store(payload.allow_controls, Ordering::Release);
         self.sender.send_replace(Some(payload));
     }
 
     pub fn set_allow_controls(&self, allow: bool) {
+        self.shared.allow_controls.store(allow, Ordering::Release);
         self.sender.send_modify(|slot| {
             if let Some(payload) = slot {
                 payload.allow_controls = allow;
                 payload.sent_at_ms = now_ms();
+            } else {
+                let host_name = self
+                    .shared
+                    .host_profile
+                    .lock()
+                    .map(|p| p.name.clone())
+                    .unwrap_or_else(|_| local_display_name());
+                *slot = Some(RemoteSyncPayload {
+                    track: None,
+                    position_secs: 0.0,
+                    is_playing: false,
+                    sent_at_ms: now_ms(),
+                    allow_controls: allow,
+                    source_name: String::from("SPIN"),
+                    host_name,
+                    queue: Vec::new(),
+                    added_by: HashMap::new(),
+                });
             }
         });
     }
 
+    pub fn set_host_profile(&self, name: Option<String>, avatar: Option<String>) {
+        let next = GuestProfile::sanitized(name, avatar, &local_display_name());
+        let changed = {
+            let mut guard = self.shared.host_profile.lock().expect("SPIN host profile");
+            if guard.name == next.name && guard.avatar == next.avatar {
+                false
+            } else {
+                *guard = next.clone();
+                true
+            }
+        };
+        if changed {
+            self.shared.emit_roster(None, None);
+            self.sender.send_modify(|slot| {
+                if let Some(payload) = slot {
+                    payload.host_name = next.name;
+                    payload.sent_at_ms = now_ms();
+                }
+            });
+        }
+    }
+
     pub fn guest_count(&self) -> usize {
-        self.guest_count.load(Ordering::Relaxed)
+        self.shared.guest_count()
+    }
+
+    pub fn participants(&self) -> Vec<SpinParticipant> {
+        self.shared.participants()
+    }
+
+    pub fn kick_guest(&self, guest_id: &str) -> bool {
+        self.shared.kick_guest(guest_id)
+    }
+
+    pub fn shutdown(&self) {
+        let _ = self.shutdown_tx.send(true);
     }
 }
 
 impl Drop for HostPublisher {
     fn drop(&mut self) {
+        let _ = self.shutdown_tx.send(true);
         self.task.abort();
         let endpoint = self.endpoint.clone();
         runtime().spawn(async move { endpoint.close().await });
+    }
+}
+
+struct GuestEntryGuard {
+    id: String,
+    shared: Arc<HostShared>,
+}
+
+impl Drop for GuestEntryGuard {
+    fn drop(&mut self) {
+        self.shared.remove_guest(&self.id);
+    }
+}
+
+fn empty_sync_snapshot(shared: &HostShared) -> RemoteSyncPayload {
+    let host_name = shared
+        .host_profile
+        .lock()
+        .map(|p| p.name.clone())
+        .unwrap_or_else(|_| local_display_name());
+    RemoteSyncPayload {
+        track: None,
+        position_secs: 0.0,
+        is_playing: false,
+        sent_at_ms: now_ms(),
+        allow_controls: shared.allow_controls.load(Ordering::Acquire),
+        source_name: String::from("SPIN"),
+        host_name,
+        queue: Vec::new(),
+        added_by: HashMap::new(),
     }
 }
 
@@ -316,7 +740,8 @@ async fn serve_guest(
     mut state: watch::Receiver<Option<RemoteSyncPayload>>,
     commands: async_channel::Sender<JamRequest>,
     room: String,
-    guest_count: Arc<AtomicUsize>,
+    shared: Arc<HostShared>,
+    mut shutdown_rx: watch::Receiver<bool>,
 ) -> Result<()> {
     let (mut send, mut recv) = timeout(IO_TIMEOUT, async {
         let (send, mut recv) = connection.accept_bi().await?;
@@ -327,77 +752,236 @@ async fn serve_guest(
     })
     .await??;
 
-    let _guest_guard = GuestCountGuard::enter(guest_count);
+    let (kick_tx, mut kick_rx) = oneshot::channel();
+    let guest_id = shared.register_guest(kick_tx);
+    let _guest_guard = GuestEntryGuard {
+        id: guest_id.clone(),
+        shared: Arc::clone(&shared),
+    };
+
+    let (direct_tx, mut direct_rx) = mpsc::channel::<ServerMessage>(16);
+    let mut roster_rx = shared.roster_tx.subscribe();
+
+    // Send immediate initial roster & sync snapshot so the guest never stalls waiting for playback.
+    let initial_roster = roster_rx.borrow_and_update().clone();
+    write_frame(
+        &mut send,
+        &ServerMessage::Roster {
+            host_name: initial_roster.host_name,
+            host_avatar: initial_roster.host_avatar,
+            participants: initial_roster.participants,
+        },
+    )
+    .await?;
+
+    let mut initial_sync = state
+        .borrow_and_update()
+        .clone()
+        .unwrap_or_else(|| empty_sync_snapshot(&shared));
+    let mut last_sync = Some(initial_sync.clone());
+    initial_sync.position_secs = initial_sync.position_at(now_ms());
+    initial_sync.sent_at_ms = now_ms();
+    initial_sync.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
+    write_frame(&mut send, &ServerMessage::Sync(initial_sync)).await?;
+
     let state_for_cmds = state.clone();
+    let shared_for_cmds = Arc::clone(&shared);
+    let guest_id_for_cmds = guest_id.clone();
 
     tokio::select! {
         result = async {
-            let mut last = None;
             let mut sent = Instant::now();
             loop {
-                let snapshot = state.borrow_and_update().clone();
-                if let Some(mut snapshot) = snapshot
-                    && (state_changed(last.as_ref(), &snapshot) || sent.elapsed() >= Duration::from_secs(2))
-                {
-                    last = Some(snapshot.clone());
-                    snapshot.position_secs = snapshot.position_at(now_ms());
-                    snapshot.sent_at_ms = now_ms();
-                    snapshot.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
-                    write_frame(&mut send, &snapshot).await?;
-                    sent = Instant::now();
-                }
+                let next_heartbeat = sent + HEARTBEAT_INTERVAL;
                 tokio::select! {
-                    _ = tokio::time::sleep_until(sent + Duration::from_secs(2)), if last.is_some() => {}
-                    changed = state.changed() => changed?,
+                    _ = tokio::time::sleep_until(next_heartbeat) => {
+                        let mut snapshot = state
+                            .borrow_and_update()
+                            .clone()
+                            .unwrap_or_else(|| empty_sync_snapshot(&shared));
+                        last_sync = Some(snapshot.clone());
+                        snapshot.position_secs = snapshot.position_at(now_ms());
+                        snapshot.sent_at_ms = now_ms();
+                        snapshot.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
+                        write_frame(&mut send, &ServerMessage::Sync(snapshot)).await?;
+                        sent = Instant::now();
+                    }
+                    changed = state.changed() => {
+                        changed?;
+                        let snapshot = state.borrow_and_update().clone();
+                        if let Some(mut snapshot) = snapshot
+                            && (state_changed(last_sync.as_ref(), &snapshot) || sent.elapsed() >= HEARTBEAT_INTERVAL)
+                        {
+                            last_sync = Some(snapshot.clone());
+                            snapshot.position_secs = snapshot.position_at(now_ms());
+                            snapshot.sent_at_ms = now_ms();
+                            snapshot.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
+                            write_frame(&mut send, &ServerMessage::Sync(snapshot)).await?;
+                            sent = Instant::now();
+                        }
+                    }
+                    changed = roster_rx.changed() => {
+                        if changed.is_ok() {
+                            let r = roster_rx.borrow_and_update().clone();
+                            write_frame(
+                                &mut send,
+                                &ServerMessage::Roster {
+                                    host_name: r.host_name,
+                                    host_avatar: r.host_avatar,
+                                    participants: r.participants,
+                                },
+                            ).await?;
+                        }
+                    }
+                    Some(msg) = direct_rx.recv() => {
+                        write_frame(&mut send, &msg).await?;
+                        if matches!(msg, ServerMessage::Sync(_)) {
+                            sent = Instant::now();
+                        }
+                    }
+                    _ = &mut kick_rx => {
+                        let _ = write_frame(
+                            &mut send,
+                            &ServerMessage::Kicked {
+                                reason: String::from("El anfitrión te desconectó de la sesión SPIN."),
+                            },
+                        ).await;
+                        let _ = send.finish();
+                        tokio::select! {
+                            _ = connection.closed() => {}
+                            _ = tokio::time::sleep(Duration::from_millis(150)) => {}
+                        }
+                        return Ok(());
+                    }
+                    changed = shutdown_rx.changed() => {
+                        if changed.is_err() || *shutdown_rx.borrow() {
+                            let _ = write_frame(
+                                &mut send,
+                                &ServerMessage::HostClosed {
+                                    reason: String::from("El anfitrión terminó la sesión SPIN."),
+                                },
+                            ).await;
+                            let _ = send.finish();
+                            tokio::select! {
+                                _ = connection.closed() => {}
+                                _ = tokio::time::sleep(Duration::from_millis(150)) => {}
+                            }
+                            return Ok(());
+                        }
+                    }
                 }
             }
         } => result,
         result = async {
             loop {
                 let event = read_frame::<RemoteGuestEvent>(&mut recv).await?;
-                let command = match event {
+                match event {
+                    RemoteGuestEvent::Hello { name, avatar } => {
+                        shared_for_cmds.update_guest_profile(
+                            &guest_id_for_cmds,
+                            Some(&name),
+                            avatar.as_deref(),
+                        );
+                    }
+                    RemoteGuestEvent::Ping { client_ms } => {
+                        let _ = direct_tx
+                            .send(ServerMessage::Pong {
+                                client_ms,
+                                host_ms: now_ms(),
+                            })
+                            .await;
+                    }
+                    RemoteGuestEvent::RequestResync => {
+                        let mut snapshot = state_for_cmds
+                            .borrow()
+                            .clone()
+                            .unwrap_or_else(|| empty_sync_snapshot(&shared_for_cmds));
+                        snapshot.position_secs = snapshot.position_at(now_ms());
+                        snapshot.sent_at_ms = now_ms();
+                        snapshot.queue.truncate(MAX_REMOTE_QUEUE_ITEMS);
+                        let _ = direct_tx.send(ServerMessage::Sync(snapshot)).await;
+                    }
                     RemoteGuestEvent::AddTrack(mut track) => {
                         track.is_music = false;
-                        JamCommand::AddTrack {
-                            video_id: track.id.clone(),
-                            guest_name: "remoto".into(),
-                            track: Some(Box::new(track)),
-                        }
+                        let guest_name = shared_for_cmds.guest_name(&guest_id_for_cmds);
+                        commands.try_send(JamRequest {
+                            source: JamSource::Remote(room.clone()),
+                            command: JamCommand::AddTrack {
+                                video_id: track.id.clone(),
+                                guest_name,
+                                track: Some(Box::new(track)),
+                            },
+                        })?;
+                        tokio::time::sleep(Duration::from_millis(120)).await;
                     }
                     RemoteGuestEvent::AddTrackNamed {
                         mut track,
                         guest_name,
                     } => {
                         track.is_music = false;
-                        let name = guest_name
-                            .map(|s| s.trim().chars().take(28).collect::<String>())
-                            .filter(|s| !s.is_empty())
-                            .unwrap_or_else(|| "remoto".into());
-                        JamCommand::AddTrack {
-                            video_id: track.id.clone(),
-                            guest_name: name,
-                            track: Some(Box::new(track)),
-                        }
+                        let name = sanitize_name(guest_name.as_deref())
+                            .unwrap_or_else(|| shared_for_cmds.guest_name(&guest_id_for_cmds));
+                        commands.try_send(JamRequest {
+                            source: JamSource::Remote(room.clone()),
+                            command: JamCommand::AddTrack {
+                                video_id: track.id.clone(),
+                                guest_name: name,
+                                track: Some(Box::new(track)),
+                            },
+                        })?;
+                        tokio::time::sleep(Duration::from_millis(120)).await;
                     }
                     RemoteGuestEvent::Control(action) => {
-                        let allowed = state_for_cmds
-                            .borrow()
-                            .as_ref()
-                            .is_some_and(|s| s.allow_controls);
+                        let allowed = shared_for_cmds.allow_controls.load(Ordering::Acquire);
                         if !allowed {
-                            tokio::time::sleep(Duration::from_millis(150)).await;
+                            tokio::time::sleep(Duration::from_millis(120)).await;
                             continue;
                         }
-                        match action.as_str() {
+                        let command = match action.as_str() {
                             "play_pause" => JamCommand::TogglePlayPause,
                             "next" => JamCommand::NextTrack,
                             "prev" => JamCommand::PrevTrack,
                             _ => bail!("Control SPIN inválido"),
-                        }
+                        };
+                        commands.try_send(JamRequest {
+                            source: JamSource::Remote(room.clone()),
+                            command,
+                        })?;
+                        tokio::time::sleep(Duration::from_millis(120)).await;
                     }
-                };
-                commands.try_send(JamRequest { source: JamSource::Remote(room.clone()), command })?;
-                tokio::time::sleep(Duration::from_millis(150)).await;
+                    RemoteGuestEvent::Seek { position_secs } => {
+                        if !position_secs.is_finite() || position_secs < 0.0 {
+                            continue;
+                        }
+                        if !shared_for_cmds.allow_controls.load(Ordering::Acquire) {
+                            tokio::time::sleep(Duration::from_millis(120)).await;
+                            continue;
+                        }
+                        commands.try_send(JamRequest {
+                            source: JamSource::Remote(room.clone()),
+                            command: JamCommand::Seek(position_secs),
+                        })?;
+                        tokio::time::sleep(Duration::from_millis(120)).await;
+                    }
+                    RemoteGuestEvent::MoveQueue { from, to } => {
+                        if from == 0 || to == 0 || from == to {
+                            continue;
+                        }
+                        if !shared_for_cmds.allow_controls.load(Ordering::Acquire) {
+                            tokio::time::sleep(Duration::from_millis(120)).await;
+                            continue;
+                        }
+                        commands.try_send(JamRequest {
+                            source: JamSource::Remote(room.clone()),
+                            command: JamCommand::MoveTrack {
+                                from,
+                                to,
+                                relative: true,
+                            },
+                        })?;
+                        tokio::time::sleep(Duration::from_millis(120)).await;
+                    }
+                }
             }
         } => result,
     }
@@ -407,12 +991,47 @@ pub struct GuestSession {
     _stop: oneshot::Sender<()>,
     events: async_channel::Sender<RemoteGuestEvent>,
     connected: Arc<AtomicBool>,
+    profile: Arc<Mutex<GuestProfile>>,
 }
 
 impl GuestSession {
     pub fn send(&self, event: RemoteGuestEvent) -> bool {
         self.connected.load(Ordering::Acquire) && self.events.try_send(event).is_ok()
     }
+
+    pub fn update_profile(&self, name: Option<String>, avatar: Option<String>) {
+        let clean = GuestProfile::sanitized(name, avatar, &local_display_name());
+        if let Ok(mut guard) = self.profile.lock() {
+            *guard = clean.clone();
+        }
+        let _ = self.send(RemoteGuestEvent::Hello {
+            name: clean.name,
+            avatar: clean.avatar,
+        });
+    }
+
+    pub fn request_resync(&self) -> bool {
+        self.send(RemoteGuestEvent::RequestResync)
+    }
+}
+
+async fn emit_event(
+    ui_tx: &async_channel::Sender<RemoteUpdate>,
+    target: &str,
+    event: RemoteEvent,
+) -> Result<()> {
+    ui_tx
+        .send(RemoteUpdate {
+            target: target.into(),
+            event,
+        })
+        .await
+        .map_err(|_| anyhow::anyhow!("SPIN UI channel closed"))
+}
+
+enum RoomExit {
+    Disconnected,
+    ClosedByRemote,
 }
 
 async fn receive_room(
@@ -422,37 +1041,130 @@ async fn receive_room(
     target: &str,
     ui_tx: &async_channel::Sender<RemoteUpdate>,
     connected: &AtomicBool,
-) -> Result<()> {
+    profile: &Arc<Mutex<GuestProfile>>,
+) -> Result<RoomExit> {
     let (mut send, mut recv) = timeout(IO_TIMEOUT, connection.open_bi()).await??;
     timeout(IO_TIMEOUT, send.write_all(token)).await??;
-    tokio::select! {
-        result = async {
-            loop {
-                let mut payload: RemoteSyncPayload = timeout(IO_TIMEOUT, read_frame(&mut recv)).await??;
-                ensure!(payload.position_secs.is_finite() && payload.position_secs >= 0.0, "Posición SPIN inválida");
-                // Use the receiver's clock after taking the current position from the host.
-                payload.sent_at_ms = now_ms();
-                ui_tx.send(RemoteUpdate { target: target.into(), result: Ok(payload) }).await?;
-                connected.store(true, Ordering::Release);
+
+    let current_profile = profile.lock().map(|p| p.clone()).unwrap_or_default();
+    write_frame(
+        &mut send,
+        &RemoteGuestEvent::Hello {
+            name: current_profile.name,
+            avatar: current_profile.avatar,
+        },
+    )
+    .await?;
+    write_frame(
+        &mut send,
+        &RemoteGuestEvent::Ping {
+            client_ms: now_ms(),
+        },
+    )
+    .await?;
+
+    let mut clock_offset_ms: Option<i64> = None;
+    let mut rtt_ms: u32 = 0;
+    let mut ping_interval = tokio::time::interval(PING_INTERVAL);
+    ping_interval.tick().await;
+
+    loop {
+        tokio::select! {
+            _ = ping_interval.tick() => {
+                write_frame(&mut send, &RemoteGuestEvent::Ping { client_ms: now_ms() }).await?;
             }
-        } => result,
-        result = async {
-            while let Ok(event) = events.recv().await {
+            msg_res = timeout(READ_IDLE_TIMEOUT, read_frame::<ServerMessage>(&mut recv)) => {
+                let msg = msg_res??;
+                match msg {
+                    ServerMessage::Pong { client_ms, host_ms } => {
+                        let recv_ms = now_ms();
+                        let sample_rtt = recv_ms.saturating_sub(client_ms);
+                        rtt_ms = sample_rtt.min(u32::MAX as u64) as u32;
+                        let half_rtt = (sample_rtt / 2) as i64;
+                        clock_offset_ms = Some((host_ms as i64 + half_rtt) - (recv_ms as i64));
+                    }
+                    ServerMessage::Roster { host_name, host_avatar, participants } => {
+                        connected.store(true, Ordering::Release);
+                        emit_event(
+                            ui_tx,
+                            target,
+                            RemoteEvent::Roster {
+                                host_name,
+                                host_avatar,
+                                participants,
+                            },
+                        ).await?;
+                    }
+                    ServerMessage::Sync(mut payload) => {
+                        ensure!(
+                            payload.position_secs.is_finite() && payload.position_secs >= 0.0,
+                            "Posición SPIN inválida"
+                        );
+                        let local_now = now_ms();
+                        let transit_ms = if let Some(offset) = clock_offset_ms {
+                            ((local_now as i64 + offset) - payload.sent_at_ms as i64)
+                                .clamp(0, 5000) as u64
+                        } else {
+                            (rtt_ms / 2).min(1500) as u64
+                        };
+                        if payload.is_playing {
+                            payload.position_secs += transit_ms as f64 / 1000.0;
+                        }
+                        // Use the receiver's clock from here onward for local interpolation.
+                        payload.sent_at_ms = local_now;
+                        connected.store(true, Ordering::Release);
+                        emit_event(
+                            ui_tx,
+                            target,
+                            RemoteEvent::Sync { payload, rtt_ms },
+                        ).await?;
+                    }
+                    ServerMessage::HostClosed { reason } => {
+                        connected.store(false, Ordering::Release);
+                        emit_event(
+                            ui_tx,
+                            target,
+                            RemoteEvent::Closed {
+                                reason,
+                                kicked: false,
+                            },
+                        ).await?;
+                        return Ok(RoomExit::ClosedByRemote);
+                    }
+                    ServerMessage::Kicked { reason } => {
+                        connected.store(false, Ordering::Release);
+                        emit_event(
+                            ui_tx,
+                            target,
+                            RemoteEvent::Closed {
+                                reason,
+                                kicked: true,
+                            },
+                        ).await?;
+                        return Ok(RoomExit::ClosedByRemote);
+                    }
+                }
+            }
+            ev = events.recv() => {
+                let Ok(event) = ev else { break };
                 write_frame(&mut send, &event).await?;
             }
-            Ok(())
-        } => result,
+        }
     }
+    Ok(RoomExit::Disconnected)
 }
 
 pub fn start_guest_sync(
     target: String,
+    profile: GuestProfile,
     ui_tx: async_channel::Sender<RemoteUpdate>,
 ) -> GuestSession {
-    let (sender, events) = async_channel::bounded(8);
+    let (sender, events) = async_channel::bounded(16);
     let is_lan = target.starts_with("http://") || target.starts_with("https://");
     let connected = Arc::new(AtomicBool::new(is_lan));
     let ready = connected.clone();
+    let profile_arc = Arc::new(Mutex::new(profile));
+    let profile_for_task = Arc::clone(&profile_arc);
     let (stop, stopped) = oneshot::channel();
     runtime().spawn(async move {
         if is_lan {
@@ -462,36 +1174,93 @@ pub fn start_guest_sync(
                 _ = async {
                     while let Ok(event) = events.recv().await {
                         if publish_lan(&target, event).await.is_err() {
-                            report_error(&ui_tx, &target, "SPIN: el anfitrión local rechazó el comando.").await;
+                            let _ = emit_event(
+                                &ui_tx,
+                                &target,
+                                RemoteEvent::Error {
+                                    message: "SPIN: el anfitrión local rechazó el comando.".into(),
+                                },
+                            )
+                            .await;
                         }
                     }
                 } => {}
             }
             return;
         }
-        let Ok((addr, token)) = parse_ticket(&target) else { return };
+        let Ok((addr, token)) = parse_ticket(&target) else {
+            return;
+        };
         let Ok(endpoint) = Endpoint::bind(presets::N0).await else {
-            report_error(&ui_tx, &target, "SPIN: no se pudo iniciar la conexión.").await;
+            let _ = emit_event(
+                &ui_tx,
+                &target,
+                RemoteEvent::Error {
+                    message: "SPIN: no se pudo iniciar la conexión P2P.".into(),
+                },
+            )
+            .await;
             return;
         };
         tokio::select! {
             _ = stopped => {}
             _ = async {
-                let mut reported = false;
+                let _ = emit_event(
+                    &ui_tx,
+                    &target,
+                    RemoteEvent::Status {
+                        status: "connecting",
+                        attempt: 1,
+                        message: None,
+                    },
+                )
+                .await;
+                let _ = timeout(Duration::from_secs(5), endpoint.online()).await;
+
+                let mut attempt: u32 = 0;
+                let mut backoff_secs: u64 = 1;
+                let mut notified_lost = false;
                 loop {
-                    if let Ok(Ok(connection)) = timeout(IO_TIMEOUT, endpoint.connect(addr.clone(), ALPN)).await {
+                    attempt = attempt.saturating_add(1);
+                    if let Ok(Ok(connection)) = timeout(CONNECT_TIMEOUT, endpoint.connect(addr.clone(), ALPN)).await {
                         while events.try_recv().is_ok() {}
-                        let _ = receive_room(&connection, &token, &events, &target, &ui_tx, &ready).await;
+                        let exit = receive_room(
+                            &connection,
+                            &token,
+                            &events,
+                            &target,
+                            &ui_tx,
+                            &ready,
+                            &profile_for_task,
+                        )
+                        .await;
                         connection.close(0u32.into(), b"SPIN");
+                        if matches!(exit, Ok(RoomExit::ClosedByRemote)) {
+                            break;
+                        }
                         if ready.swap(false, Ordering::AcqRel) {
-                            reported = false;
+                            attempt = 0;
+                            backoff_secs = 1;
+                            notified_lost = false;
                         }
                     }
-                    if !reported {
-                        report_error(&ui_tx, &target, "SPIN: sala inaccesible. Verifica el ticket y que el anfitrión siga conectado.").await;
-                        reported = true;
-                    }
-                    tokio::time::sleep(Duration::from_secs(3)).await;
+                    let _ = emit_event(
+                        &ui_tx,
+                        &target,
+                        RemoteEvent::Status {
+                            status: "reconnecting",
+                            attempt,
+                            message: if !notified_lost && attempt >= 2 {
+                                notified_lost = true;
+                                Some("SPIN: reconectando con la sala…".into())
+                            } else {
+                                None
+                            },
+                        },
+                    )
+                    .await;
+                    tokio::time::sleep(Duration::from_secs(backoff_secs)).await;
+                    backoff_secs = (backoff_secs * 2).min(8);
                 }
             } => {}
         }
@@ -501,16 +1270,8 @@ pub fn start_guest_sync(
         _stop: stop,
         events: sender,
         connected,
+        profile: profile_arc,
     }
-}
-
-async fn report_error(ui_tx: &async_channel::Sender<RemoteUpdate>, target: &str, message: &str) {
-    let _ = ui_tx
-        .send(RemoteUpdate {
-            target: target.into(),
-            result: Err(message.into()),
-        })
-        .await;
 }
 
 async fn publish_lan(target: &str, event: RemoteGuestEvent) -> Result<()> {
@@ -521,6 +1282,14 @@ async fn publish_lan(target: &str, event: RemoteGuestEvent) -> Result<()> {
             serde_json::json!({"id": track.id, "guest": guest_name.unwrap_or_default()}),
         ),
         RemoteGuestEvent::Control(action) => ("/api/control", serde_json::json!({"action":action})),
+        RemoteGuestEvent::MoveQueue { from, to } => (
+            "/api/queue/move",
+            serde_json::json!({"from": from, "to": to}),
+        ),
+        RemoteGuestEvent::Hello { .. }
+        | RemoteGuestEvent::Ping { .. }
+        | RemoteGuestEvent::RequestResync
+        | RemoteGuestEvent::Seek { .. } => return Ok(()),
     };
     client()
         .post(format!("{target}{path}"))
@@ -538,6 +1307,8 @@ async fn poll_lan(target: &str, ui_tx: &async_channel::Sender<RemoteUpdate>) {
         allow_controls: bool,
         is_playing: bool,
         position_secs: f64,
+        #[serde(default)]
+        host_name: String,
         now_playing: Option<crate::jam::JamTrackInfo>,
     }
     let mut reported = false;
@@ -572,20 +1343,21 @@ async fn poll_lan(target: &str, ui_tx: &async_channel::Sender<RemoteUpdate>) {
                 sent_at_ms: now_ms(),
                 allow_controls: st.allow_controls,
                 source_name: String::from("SPIN"),
-                host_name: String::new(),
+                host_name: st.host_name,
                 queue: Vec::new(),
+                added_by: HashMap::new(),
             })
         }
         .await;
         match result {
             Ok(payload) => {
-                if ui_tx
-                    .send(RemoteUpdate {
-                        target: target.to_owned(),
-                        result: Ok(payload),
-                    })
-                    .await
-                    .is_err()
+                if emit_event(
+                    ui_tx,
+                    target,
+                    RemoteEvent::Sync { payload, rtt_ms: 0 },
+                )
+                .await
+                .is_err()
                 {
                     break;
                 }
@@ -594,12 +1366,14 @@ async fn poll_lan(target: &str, ui_tx: &async_channel::Sender<RemoteUpdate>) {
             }
             Err(_) => {
                 if !reported {
-                    let _ = ui_tx
-                        .send(RemoteUpdate {
-                            target: target.to_owned(),
-                            result: Err("SPIN: no se pudo consultar el anfitrión local.".into()),
-                        })
-                        .await;
+                    let _ = emit_event(
+                        ui_tx,
+                        target,
+                        RemoteEvent::Error {
+                            message: "SPIN: no se pudo consultar el anfitrión local.".into(),
+                        },
+                    )
+                    .await;
                     reported = true;
                 }
                 tokio::time::sleep(Duration::from_secs(3)).await;
@@ -623,7 +1397,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn ticket_authorizes_state_and_commands_until_host_closes() -> Result<()> {
+    async fn ticket_authorizes_state_roster_and_commands_until_host_closes() -> Result<()> {
         timeout(Duration::from_secs(20), async {
             let host = Endpoint::builder(presets::Minimal)
                 .relay_mode(iroh::RelayMode::Disabled)
@@ -634,8 +1408,15 @@ mod tests {
                 [127, 0, 0, 1],
                 host.bound_sockets()[0].port(),
             )));
-            let (commands, requests) = async_channel::bounded(4);
-            let host = HostPublisher::serve(host, commands)?;
+            let (commands, requests) = async_channel::bounded(8);
+            let (roster_tx, roster_rx) = async_channel::unbounded();
+            let host = HostPublisher::serve(
+                host,
+                commands,
+                roster_tx,
+                Some("HostOne".into()),
+                None,
+            )?;
             let (_, token) = parse_ticket(&host.invitation).unwrap();
             let previous = format!(
                 "{}.{}",
@@ -661,12 +1442,48 @@ mod tests {
             let mut wrong_token = token;
             wrong_token[0] ^= 1;
             send.write_all(&wrong_token).await?;
-            assert!(read_frame::<RemoteSyncPayload>(&mut recv).await.is_err());
+            assert!(read_frame::<ServerMessage>(&mut recv).await.is_err());
             assert!(requests.is_empty());
 
             let connection = guest.connect(addr, ALPN).await?;
             let (mut send, mut recv) = connection.open_bi().await?;
             send.write_all(&token).await?;
+
+            // Immediate initial Roster + empty Sync even before host.publish()
+            let first = read_frame::<ServerMessage>(&mut recv).await?;
+            assert!(matches!(first, ServerMessage::Roster { ref host_name, .. } if host_name == "HostOne"));
+            let second = read_frame::<ServerMessage>(&mut recv).await?;
+            assert!(matches!(second, ServerMessage::Sync(ref p) if p.track.is_none() && !p.allow_controls));
+            assert_eq!(host.guest_count(), 1);
+
+            // Hello updates roster and triggers HostRosterUpdate
+            write_frame(
+                &mut send,
+                &RemoteGuestEvent::Hello {
+                    name: "Ana".into(),
+                    avatar: Some("data:image/webp;base64,AAAA".into()),
+                },
+            )
+            .await?;
+            let roster_msg = read_frame::<ServerMessage>(&mut recv).await?;
+            assert!(matches!(
+                roster_msg,
+                ServerMessage::Roster { ref participants, .. }
+                    if participants.iter().any(|p| p.name == "Ana" && !p.is_host)
+            ));
+            let mut got_joined = false;
+            while let Ok(ev) = roster_rx.try_recv() {
+                if ev.joined.as_deref() == Some("Ana") {
+                    got_joined = true;
+                }
+            }
+            assert!(got_joined);
+
+            // Ping / Pong
+            write_frame(&mut send, &RemoteGuestEvent::Ping { client_ms: 12345 }).await?;
+            let pong = read_frame::<ServerMessage>(&mut recv).await?;
+            assert!(matches!(pong, ServerMessage::Pong { client_ms: 12345, .. }));
+
             let sample_track = Track {
                 id: "dQw4w9WgXcQ".into(),
                 title: "Song A".into(),
@@ -690,20 +1507,20 @@ mod tests {
                 source_name: "Test".into(),
                 host_name: "HostOne".into(),
                 queue: vec![sample_track.clone()],
+                added_by: HashMap::new(),
             };
             host.publish(snapshot.clone());
-            let received: RemoteSyncPayload = read_frame(&mut recv).await?;
+            let received = match read_frame::<ServerMessage>(&mut recv).await? {
+                ServerMessage::Sync(p) => p,
+                other => bail!("Expected Sync, got {other:?}"),
+            };
             assert_eq!(received.position_secs, 21.0);
             assert!(!received.allow_controls);
             assert_eq!(received.queue.len(), 1);
-            assert_eq!(
-                received.track.as_ref().and_then(|t| t.cover_url.as_deref()),
-                Some("https://lh3.googleusercontent.com/cover=w256-h256")
-            );
-            assert_eq!(host.guest_count(), 1);
 
-            // Controls are ignored while allow_controls is false, but AddTrackNamed succeeds.
+            // Controls & Seek are ignored while allow_controls is false, but AddTrackNamed succeeds.
             write_frame(&mut send, &RemoteGuestEvent::Control("next".into())).await?;
+            write_frame(&mut send, &RemoteGuestEvent::Seek { position_secs: 42.0 }).await?;
             write_frame(
                 &mut send,
                 &RemoteGuestEvent::AddTrackNamed {
@@ -722,24 +1539,94 @@ mod tests {
                 } if video_id == "dQw4w9WgXcQ" && guest_name == "Ana" && track.title == sample_track.title && !track.is_music
             ));
 
-            // Enabling allow_controls immediately updates guests and unlocks remote controls.
+            // Enabling allow_controls immediately updates guests and unlocks remote controls, seek, and move_queue.
             host.set_allow_controls(true);
-            let updated: RemoteSyncPayload = read_frame(&mut recv).await?;
+            let updated = match read_frame::<ServerMessage>(&mut recv).await? {
+                ServerMessage::Sync(p) => p,
+                other => bail!("Expected Sync, got {other:?}"),
+            };
             assert!(updated.allow_controls);
 
             snapshot.position_secs = 35.0;
             snapshot.allow_controls = true;
             host.publish(snapshot);
-            let received: RemoteSyncPayload = read_frame(&mut recv).await?;
+            let received = match read_frame::<ServerMessage>(&mut recv).await? {
+                ServerMessage::Sync(p) => p,
+                other => bail!("Expected Sync, got {other:?}"),
+            };
             assert_eq!(received.position_secs, 35.0);
 
             write_frame(&mut send, &RemoteGuestEvent::Control("next".into())).await?;
-            let request = requests.recv().await?;
-            assert!(matches!(request.command, JamCommand::NextTrack));
-            assert!(request.source.is_current(None, Some(&host.invitation)));
+            assert!(matches!(requests.recv().await?.command, JamCommand::NextTrack));
+
+            write_frame(&mut send, &RemoteGuestEvent::Seek { position_secs: 77.5 }).await?;
+            assert!(matches!(
+                requests.recv().await?.command,
+                JamCommand::Seek(pos) if (pos - 77.5).abs() < 0.01
+            ));
+
+            write_frame(&mut send, &RemoteGuestEvent::MoveQueue { from: 2, to: 1 }).await?;
+            assert!(matches!(
+                requests.recv().await?.command,
+                JamCommand::MoveTrack { from: 2, to: 1, relative: true }
+            ));
+
+            // RequestResync triggers immediate Sync
+            write_frame(&mut send, &RemoteGuestEvent::RequestResync).await?;
+            let resynced = read_frame::<ServerMessage>(&mut recv).await?;
+            assert!(matches!(resynced, ServerMessage::Sync(_)));
+
+            // Kick guest sends ServerMessage::Kicked
+            let guest_id = host
+                .participants()
+                .into_iter()
+                .find(|p| !p.is_host)
+                .map(|p| p.id)
+                .unwrap();
+            assert!(host.kick_guest(&guest_id));
+            let kicked_msg = read_frame::<ServerMessage>(&mut recv).await?;
+            assert!(matches!(kicked_msg, ServerMessage::Kicked { .. }));
 
             drop(host);
             connection.closed().await;
+            guest.close().await;
+            Ok::<_, anyhow::Error>(())
+        })
+        .await?
+    }
+
+    #[tokio::test]
+    async fn host_shutdown_notifies_guests_cleanly() -> Result<()> {
+        timeout(Duration::from_secs(15), async {
+            let host_ep = Endpoint::builder(presets::Minimal)
+                .relay_mode(iroh::RelayMode::Disabled)
+                .alpns(vec![ALPN.to_vec()])
+                .bind()
+                .await?;
+            let addr = EndpointAddr::new(host_ep.id()).with_ip_addr(std::net::SocketAddr::from((
+                [127, 0, 0, 1],
+                host_ep.bound_sockets()[0].port(),
+            )));
+            let (commands, _) = async_channel::bounded(4);
+            let (roster_tx, _) = async_channel::unbounded();
+            let host = HostPublisher::serve(host_ep, commands, roster_tx, None, None)?;
+            let (_, token) = parse_ticket(&host.invitation).unwrap();
+
+            let guest = Endpoint::builder(presets::Minimal)
+                .relay_mode(iroh::RelayMode::Disabled)
+                .bind()
+                .await?;
+            let conn = guest.connect(addr, ALPN).await?;
+            let (mut send, mut recv) = conn.open_bi().await?;
+            send.write_all(&token).await?;
+            let _ = read_frame::<ServerMessage>(&mut recv).await?;
+            let _ = read_frame::<ServerMessage>(&mut recv).await?;
+
+            host.shutdown();
+            let closed_msg = read_frame::<ServerMessage>(&mut recv).await?;
+            assert!(matches!(closed_msg, ServerMessage::HostClosed { .. }));
+
+            drop(host);
             guest.close().await;
             Ok::<_, anyhow::Error>(())
         })

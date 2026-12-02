@@ -1,4 +1,10 @@
-import type { IntegrationsSettings, LyricsAlign, LyricsFontSize, RecentSearchEntry } from "../types";
+import type {
+  IntegrationsSettings,
+  LyricsAlign,
+  LyricsFontSize,
+  RecentSearchEntry,
+  SpinRecentRoom,
+} from "../types";
 
 const KEYS = {
   recentSearches: "gyrotube.recent_searches_v1",
@@ -7,6 +13,8 @@ const KEYS = {
   hiddenTracks: "gyrotube.hidden_tracks_v1",
   downloadedPlaylists: "gyrotube.downloaded_playlists_v1",
   spinDisplayName: "gyrotube.spin_display_name_v1",
+  spinAvatar: "gyrotube.spin_avatar_v1",
+  spinRecentRooms: "gyrotube.spin_recent_rooms_v1",
   sponsorBlockEnabled: "gyrotube.sponsorblock_enabled_v1",
   animatedCoversEnabled: "gyrotube.animated_covers_enabled_v1",
   partyAnimatedBackdrop: "gyrotube.party_animated_backdrop_v1",
@@ -108,6 +116,55 @@ export function writeSpinDisplayName(name: string): void {
   } catch {
     // ignore
   }
+}
+
+export function readSpinAvatar(): string | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(KEYS.spinAvatar);
+    if (!raw) return null;
+    if (
+      raw.startsWith("data:image/webp;base64,") ||
+      raw.startsWith("data:image/jpeg;base64,") ||
+      raw.startsWith("data:image/png;base64,")
+    ) {
+      return raw;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSpinAvatar(avatar: string | null): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    if (avatar && avatar.trim()) {
+      localStorage.setItem(KEYS.spinAvatar, avatar.trim());
+    } else {
+      localStorage.removeItem(KEYS.spinAvatar);
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function readSpinRecentRooms(): SpinRecentRoom[] {
+  const parsed = readJson<unknown>(KEYS.spinRecentRooms);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter(
+      (x): x is SpinRecentRoom =>
+        Boolean(x) &&
+        typeof x === "object" &&
+        typeof (x as SpinRecentRoom).code === "string" &&
+        typeof (x as SpinRecentRoom).hostName === "string",
+    )
+    .slice(0, 3);
+}
+
+export function writeSpinRecentRooms(rooms: SpinRecentRoom[]): void {
+  writeJson(KEYS.spinRecentRooms, rooms.slice(0, 3));
 }
 
 export function readSponsorBlockEnabled(): boolean {

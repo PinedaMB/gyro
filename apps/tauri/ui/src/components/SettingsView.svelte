@@ -32,6 +32,7 @@
   import SettingsAboutSection from "./settings/SettingsAboutSection.svelte";
   import SettingsEqSection from "./settings/SettingsEqSection.svelte";
   import SettingsIntegrationsSection from "./settings/SettingsIntegrationsSection.svelte";
+  import SettingsSpinProfileSection from "./settings/SettingsSpinProfileSection.svelte";
 
   let cacheBytes = $state(0);
   let downloadsBytes = $state(0);
@@ -521,6 +522,9 @@
 
   <!-- Equalizer & Normalization -->
   <SettingsEqSection />
+
+  <!-- SPIN Profile -->
+  <SettingsSpinProfileSection />
 
   <!-- Opt-in Integrations (Discord, ListenBrainz, Last.fm) -->
   <SettingsIntegrationsSection />

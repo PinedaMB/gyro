@@ -12,6 +12,10 @@
       ? Math.max(0, Math.min(1, player.positionSecs / player.durationSecs))
       : 0,
   );
+  let controlsLocked = $derived(player.spinControlsLocked);
+  let lockedTitle = $derived(
+    t("spin.controls_locked", { host: player.spinRemoteConn.hostName || "Host" }),
+  );
 </script>
 
 {#if !player.sidebarOpen && player.currentTrack}
@@ -23,7 +27,9 @@
     role="region"
     aria-label={t("player.tab_player")}
     oncontextmenu={(e) => contextMenu.openTrackMenu(e, track)}
-    class="relative z-30 shrink-0 w-full overflow-hidden bg-[var(--bg-elevated)] border-t border-[var(--border)] md:fixed md:bottom-4 md:left-1/2 md:-translate-x-1/2 md:w-[min(560px,calc(100vw-32px))] md:rounded-2xl md:border md:border-[var(--border-strong)] md:shadow-[0_16px_40px_rgba(15,23,42,0.28)]"
+    class="relative z-30 shrink-0 w-full overflow-hidden bg-[var(--bg-elevated)] border-t border-[var(--border)] md:fixed {player.isSpinActive
+      ? 'md:bottom-14'
+      : 'md:bottom-4'} md:left-1/2 md:-translate-x-1/2 md:w-[min(560px,calc(100vw-32px))] md:rounded-2xl md:border md:border-[var(--border-strong)] md:shadow-[0_16px_40px_rgba(15,23,42,0.28)]"
     style="background-image: linear-gradient(95deg, rgba(var(--ambient-rgb), var(--ambient-mini-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-mini-b)) 52%, transparent 100%);"
   >
     <!-- Live thin progress bar (top on mobile, bottom on desktop; GPU scaleX) -->
@@ -88,22 +94,23 @@
 
         <button
           type="button"
-          class="icon-btn !w-9 !h-9 hidden sm:inline-flex"
-          title={t("player.previous")}
+          class="icon-btn !w-9 !h-9 hidden sm:inline-flex {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+          disabled={controlsLocked}
+          title={controlsLocked ? lockedTitle : t("player.previous")}
           onclick={() => void player.prev()}
         >
-          <SkipBack size={17} fill="currentColor" />
+          <SkipBack size={17} fill="currentColor" class={player.spinPendingAction === "prev" ? "animate-pulse" : ""} />
         </button>
 
         <button
           type="button"
-          class="play-circle !w-10 !h-10 shadow-[0_4px_14px_rgba(16,185,129,0.42)]"
-          disabled={player.isLoadingAudio}
-          aria-busy={player.isLoadingAudio}
-          title={t("player.play_pause")}
+          class="play-circle !w-10 !h-10 shadow-[0_4px_14px_rgba(16,185,129,0.42)] {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
+          disabled={player.isLoadingAudio || controlsLocked}
+          aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
+          title={controlsLocked ? lockedTitle : t("player.play_pause")}
           onclick={() => void player.togglePlay()}
         >
-          {#if player.isLoadingAudio}
+          {#if player.isLoadingAudio || player.spinPendingAction === "play_pause"}
             <span class="w-4 h-4 rounded-full border-2 border-white/35 border-t-white animate-spin"></span>
           {:else if player.isPlaying}
             <Pause size={17} fill="currentColor" />
@@ -114,11 +121,12 @@
 
         <button
           type="button"
-          class="icon-btn !w-9 !h-9"
-          title={t("player.next")}
+          class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+          disabled={controlsLocked}
+          title={controlsLocked ? lockedTitle : t("player.next")}
           onclick={() => void player.next()}
         >
-          <SkipForward size={17} fill="currentColor" />
+          <SkipForward size={17} fill="currentColor" class={player.spinPendingAction === "next" ? "animate-pulse" : ""} />
         </button>
       </div>
     </div>

@@ -11,7 +11,8 @@ use gyrotube_core::audio_cache::LocalAudio;
 use gyrotube_core::backend::Backend;
 use gyrotube_core::jam::{JamRequest, JamServerHandle, JamSnapshot};
 use gyrotube_core::spin_remote::{
-    GuestSession, HostPublisher, RemoteRole, RemoteSyncPayload, RemoteUpdate,
+    GuestSession, HostPublisher, HostRosterUpdate, RemoteEvent, RemoteRole, RemoteUpdate,
+    SpinParticipant, local_display_name,
 };
 use serde::Serialize;
 
@@ -29,6 +30,9 @@ pub struct SpinState {
     pub host_publisher: Option<HostPublisher>,
     pub guest_session: Option<GuestSession>,
     pub remote_tx: async_channel::Sender<RemoteUpdate>,
+    pub roster_tx: async_channel::Sender<HostRosterUpdate>,
+    pub host_name: String,
+    pub host_avatar: Option<String>,
 }
 
 pub struct AppCoreState {
@@ -48,10 +52,12 @@ impl AppCoreState {
         Self,
         async_channel::Receiver<JamRequest>,
         async_channel::Receiver<RemoteUpdate>,
+        async_channel::Receiver<HostRosterUpdate>,
         async_channel::Receiver<gyrotube_core::native_audio::NativeAudioEvent>,
     ) {
         let (cmd_tx, cmd_rx) = async_channel::unbounded();
         let (remote_tx, remote_rx) = async_channel::unbounded();
+        let (roster_tx, roster_rx) = async_channel::unbounded();
         let (native_audio, native_audio_rx) = gyrotube_core::native_audio::NativeAudioEngine::start();
         let state = Self {
             backend: Backend::new(),
@@ -65,11 +71,14 @@ impl AppCoreState {
                 host_publisher: None,
                 guest_session: None,
                 remote_tx,
+                roster_tx,
+                host_name: local_display_name(),
+                host_avatar: None,
             }),
             background_playback: Arc::new(AtomicBool::new(true)),
             quitting: Arc::new(AtomicBool::new(false)),
         };
-        (state, cmd_rx, remote_rx, native_audio_rx)
+        (state, cmd_rx, remote_rx, roster_rx, native_audio_rx)
     }
 
     #[cfg(not(desktop))]
@@ -77,9 +86,11 @@ impl AppCoreState {
         Self,
         async_channel::Receiver<JamRequest>,
         async_channel::Receiver<RemoteUpdate>,
+        async_channel::Receiver<HostRosterUpdate>,
     ) {
         let (cmd_tx, cmd_rx) = async_channel::unbounded();
         let (remote_tx, remote_rx) = async_channel::unbounded();
+        let (roster_tx, roster_rx) = async_channel::unbounded();
         let state = Self {
             backend: Backend::new(),
             active_audio_lease: Mutex::new(None),
@@ -91,11 +102,14 @@ impl AppCoreState {
                 host_publisher: None,
                 guest_session: None,
                 remote_tx,
+                roster_tx,
+                host_name: local_display_name(),
+                host_avatar: None,
             }),
             background_playback: Arc::new(AtomicBool::new(true)),
             quitting: Arc::new(AtomicBool::new(false)),
         };
-        (state, cmd_rx, remote_rx)
+        (state, cmd_rx, remote_rx, roster_rx)
     }
 }
 
@@ -114,15 +128,27 @@ pub enum SpinCommandEvent {
     NextTrack,
     #[serde(rename = "prev_track")]
     PrevTrack,
+    #[serde(rename = "seek")]
+    Seek { position_secs: f64 },
     #[serde(rename = "move_track")]
-    MoveTrack { from: usize, to: usize },
+    MoveTrack {
+        from: usize,
+        to: usize,
+        relative: bool,
+    },
 }
 
 #[derive(Clone, Serialize)]
 pub struct SpinRemoteSyncEvent {
     pub target: String,
-    pub payload: Option<RemoteSyncPayload>,
-    pub error: Option<String>,
+    pub event: RemoteEvent,
+}
+
+#[derive(Clone, Serialize)]
+pub struct SpinHostRosterEvent {
+    pub participants: Vec<SpinParticipant>,
+    pub joined: Option<String>,
+    pub left: Option<String>,
 }
 
 #[tauri::command]

@@ -152,11 +152,36 @@ export const api = {
   spinStopLocal: (): Promise<SpinStatus> => call("spin_stop_local"),
   spinSetAllowControls: (allow: boolean): Promise<SpinStatus> =>
     call("spin_set_allow_controls", { allow }),
-  spinStartRemoteHost: (): Promise<SpinStatus> => call("spin_start_remote_host"),
+  spinStartRemoteHost: (displayName?: string, avatar?: string | null): Promise<SpinStatus> =>
+    call("spin_start_remote_host", {
+      displayName: displayName?.trim() || null,
+      avatar: avatar || null,
+    }),
   spinStopRemote: (): Promise<SpinStatus> => call("spin_stop_remote"),
-  spinJoinRemote: (code: string): Promise<SpinStatus> => call("spin_join_remote", { code }),
+  spinJoinRemote: (
+    code: string,
+    displayName?: string,
+    avatar?: string | null,
+  ): Promise<SpinStatus> =>
+    call("spin_join_remote", {
+      code,
+      displayName: displayName?.trim() || null,
+      avatar: avatar || null,
+    }),
+  spinUpdateProfile: (displayName?: string, avatar?: string | null): Promise<void> =>
+    call("spin_update_profile", {
+      displayName: displayName?.trim() || null,
+      avatar: avatar || null,
+    }),
   spinRemoteControl: (action: "play_pause" | "next" | "prev"): Promise<void> =>
     call("spin_remote_control", { action }),
+  spinRemoteSeek: (positionSecs: number): Promise<void> =>
+    call("spin_remote_seek", { positionSecs }),
+  spinRemoteMoveQueue: (from: number, to: number): Promise<void> =>
+    call("spin_remote_move_queue", { from, to }),
+  spinRemoteResync: (): Promise<void> => call("spin_remote_resync"),
+  spinKickGuest: (guestId: string): Promise<SpinStatus> =>
+    call("spin_kick_guest", { guestId }),
   spinRemoteAddTrack: (track: Track, guestName?: string): Promise<void> =>
     call("spin_remote_add_track", {
       track,
@@ -169,6 +194,8 @@ export const api = {
     currentIndex: number | null;
     queue: Track[];
     displayName?: string;
+    avatar?: string | null;
+    addedBy?: Record<string, string>;
   }): Promise<void> =>
     call("spin_sync_snapshot", {
       isPlaying: payload.isPlaying,
@@ -177,6 +204,8 @@ export const api = {
       currentIndex: payload.currentIndex,
       queue: payload.queue,
       displayName: payload.displayName?.trim() || null,
+      avatar: payload.avatar ?? "",
+      addedBy: payload.addedBy ?? null,
     }),
   getAppVersion: (): Promise<string> => call("get_app_version"),
   checkForUpdates: (): Promise<{

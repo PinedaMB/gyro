@@ -48,7 +48,12 @@ pub enum JamCommand {
     TogglePlayPause,
     NextTrack,
     PrevTrack,
-    MoveTrack(usize, usize),
+    Seek(f64),
+    MoveTrack {
+        from: usize,
+        to: usize,
+        relative: bool,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -424,7 +429,11 @@ async fn handle_connection(
                 let _ = cmd_tx
                     .send(JamRequest {
                         source: JamSource::Lan(session_id),
-                        command: JamCommand::MoveTrack(req.from, req.to),
+                        command: JamCommand::MoveTrack {
+                            from: req.from,
+                            to: req.to,
+                            relative: false,
+                        },
                     })
                     .await;
                 send_response(&mut stream, "200 OK", "application/json", br#"{"ok":true}"#).await;

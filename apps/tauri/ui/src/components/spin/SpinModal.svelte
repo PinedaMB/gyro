@@ -54,7 +54,7 @@
             <span
               class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]"
             >
-              {t("spin.experimental")}
+              {t("spin.beta")}
             </span>
             {#if isLive}
               <span

@@ -237,6 +237,20 @@ export interface InitialAppData {
   followed_artists?: Artist[];
 }
 
+export interface SpinParticipant {
+  id: string;
+  name: string;
+  avatar?: string | null;
+  is_host?: boolean;
+}
+
+export interface SpinRecentRoom {
+  code: string;
+  hostName: string;
+  hostAvatar?: string | null;
+  lastJoinedAt: number;
+}
+
 export interface SpinStatus {
   local_active: boolean;
   local_url: string;
@@ -248,6 +262,7 @@ export interface SpinStatus {
   remote_ticket: string | null;
   remote_qr_svg: string | null;
   remote_guest_count: number;
+  remote_participants: SpinParticipant[];
 }
 
 export function formatDuration(secs?: number | null): string {

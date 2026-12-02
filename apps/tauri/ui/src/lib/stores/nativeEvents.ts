@@ -1,6 +1,6 @@
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { api, isTauriRuntime } from "../api";
-import type { Track } from "../types";
+import type { SpinParticipant, Track } from "../types";
 
 export interface SpinRemoteSyncPayload {
   track: Track | null;
@@ -11,6 +11,41 @@ export interface SpinRemoteSyncPayload {
   source_name: string;
   host_name: string;
   queue?: Track[];
+  added_by?: Record<string, string>;
+}
+
+export type SpinRemoteEvent =
+  | {
+      kind: "status";
+      status: "connecting" | "reconnecting";
+      attempt: number;
+      message?: string | null;
+    }
+  | {
+      kind: "sync";
+      payload: SpinRemoteSyncPayload;
+      rtt_ms: number;
+    }
+  | {
+      kind: "roster";
+      host_name: string;
+      host_avatar?: string | null;
+      participants: SpinParticipant[];
+    }
+  | {
+      kind: "closed";
+      reason: string;
+      kicked: boolean;
+    }
+  | {
+      kind: "error";
+      message: string;
+    };
+
+export interface SpinHostRosterPayload {
+  participants: SpinParticipant[];
+  joined?: string | null;
+  left?: string | null;
 }
 
 export interface NativeEventHandlers {
@@ -25,9 +60,10 @@ export interface NativeEventHandlers {
   onSetShuffle: (shuffle: boolean) => void;
   onSetRepeat: (repeat: boolean) => void;
   onSetVolume: (volume: number) => void;
-  onMoveQueue: (from: number, to: number) => void;
+  onMoveQueue: (from: number, to: number, relative?: boolean) => void;
   onEnqueueTrack: (track: Track, guestName: string) => void;
-  onRemoteSync: (payload: SpinRemoteSyncPayload | null, error?: string | null) => void;
+  onRemoteSync: (target: string, event: SpinRemoteEvent) => void;
+  onHostRoster: (roster: SpinHostRosterPayload) => void;
 }
 
 let activeUnlisteners: UnlistenFn[] = [];
@@ -52,7 +88,8 @@ export async function bindTauriPlayerEvents(handlers: NativeEventHandlers): Prom
         | { kind: "toggle_play_pause" }
         | { kind: "next_track" }
         | { kind: "prev_track" }
-        | { kind: "move_track"; from: number; to: number }
+        | { kind: "seek"; position_secs: number }
+        | { kind: "move_track"; from: number; to: number; relative?: boolean }
         | { kind: "add_track"; video_id: string; guest_name: string; track?: Track | null }
       >("spin:command", (event) => {
         const cmd = event.payload;
@@ -62,8 +99,10 @@ export async function bindTauriPlayerEvents(handlers: NativeEventHandlers): Prom
           handlers.onNext();
         } else if (cmd.kind === "prev_track") {
           handlers.onPrev();
+        } else if (cmd.kind === "seek") {
+          handlers.onSeekTo(cmd.position_secs);
         } else if (cmd.kind === "move_track") {
-          handlers.onMoveQueue(cmd.from, cmd.to);
+          handlers.onMoveQueue(cmd.from, cmd.to, cmd.relative);
         } else if (cmd.kind === "add_track") {
           if (cmd.track) {
             handlers.onEnqueueTrack(cmd.track, cmd.guest_name);
@@ -82,10 +121,12 @@ export async function bindTauriPlayerEvents(handlers: NativeEventHandlers): Prom
       }),
       listen<{
         target: string;
-        payload?: SpinRemoteSyncPayload | null;
-        error?: string | null;
+        event: SpinRemoteEvent;
       }>("spin:remote-sync", (event) => {
-        handlers.onRemoteSync(event.payload.payload ?? null, event.payload.error);
+        handlers.onRemoteSync(event.payload.target, event.payload.event);
+      }),
+      listen<SpinHostRosterPayload>("spin:host-roster", (event) => {
+        handlers.onHostRoster(event.payload);
       }),
       listen<
         | { kind: "play" }

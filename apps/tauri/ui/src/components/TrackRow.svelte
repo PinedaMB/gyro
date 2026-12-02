@@ -10,7 +10,7 @@
   import CoverImage from "./CoverImage.svelte";
   import PlaylistIcon from "./collection/PlaylistIcon.svelte";
 
-  let { track, onPlay, number, active, leading, onRemove, removeLabel }: {
+  let { track, onPlay, number, active, leading, onRemove, removeLabel, metaBadge }: {
     track: Track;
     onPlay: () => void;
     number?: number;
@@ -18,6 +18,7 @@
     leading?: Snippet;
     onRemove?: () => void;
     removeLabel?: string;
+    metaBadge?: string | null;
   } = $props();
 
   let current = $derived(active ?? player.currentTrack?.id === track.id);
@@ -116,6 +117,11 @@
             <ArrowDownCircle size={13} class="text-[var(--accent-bright)] shrink-0" aria-hidden="true" />
           {/if}
           <span class="truncate">{track.artist}{track.album ? ` · ${track.album}` : ""}</span>
+          {#if metaBadge}
+            <span class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--accent-soft)] text-[var(--accent-bright)]">
+              {metaBadge}
+            </span>
+          {/if}
         </div>
       </div>
 
