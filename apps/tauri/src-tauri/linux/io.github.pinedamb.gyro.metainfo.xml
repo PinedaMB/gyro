@@ -63,6 +63,11 @@
     <keyword>player</keyword>
   </keywords>
   <releases>
+    <release version="1.4.0" date="2026-12-03">
+      <description>
+        <p>60 FPS Lyrics Engine, Better Lyrics &amp; Share Studio release: rebuilt synced karaoke rendering with an imperative 60 FPS GPU-composited LyricLineItem engine and monotonic clock interpolation; added Better Lyrics TTML support with album matching, rich metadata (vocal agents, song parts, inline romanization, and translations), and automatic 3-way left/center/right alignment; upgraded animated covers to prefer direct MP4 streams via Better Lyrics artwork without loading hls.js; launched a redesigned 2-column Share Studio with standard rounded covers, native PNG saving, sharing, and clipboard copy; unified track rows with an active EqBars equalizer; refreshed header/sidebar navigation and modal scrolling; and improved updater error feedback and SPIN profile saving.</p>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-02">
       <description>
         <p>Major SPIN Mode, Settings &amp; performance release: upgraded SPIN Mode to protocol v2 with RTT clock sync, custom SPIN profiles and cropped avatars, a live bottom status bar, shareable SPIN session cards (9:16, 4:5, 1:1 with participant avatars &amp; peeking vinyl), participant search, graceful host shutdown, and full-screen mobile / two-column desktop layouts; redesigned Settings into an adaptive index/master-detail layout; switched standalone song playback to keep a clean single-track queue with similar tracks in Up Next Suggestions while preserving full-list playback for albums and playlists; cut initial frontend JS bundle size by ~58% with lazy player panels, on-demand locales, and staggered startup IPC; and fixed Windows startup playback failures by auto-refreshing stale YouTube visitorData tokens.</p>

@@ -1956,7 +1956,7 @@ dependencies = [
 
 [[package]]
 name = "gyrotube-core"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "anyhow",
  "async-channel",
@@ -1982,7 +1982,7 @@ dependencies = [
 
 [[package]]
 name = "gyrotube-tauri"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "async-channel",
  "gyrotube-core",

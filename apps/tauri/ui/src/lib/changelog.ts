@@ -23,6 +23,55 @@ export interface ReleaseChangelog {
  */
 export const CHANGELOG: ReleaseChangelog[] = [
   {
+    version: "1.4.0",
+    items: [
+      {
+        category: "new",
+        title: {
+          es: "Motor de letras a 60 FPS, Better Lyrics TTML y alineación inteligente",
+          en: "60 FPS lyrics engine, Better Lyrics TTML & smart vocal alignment",
+        },
+        description: {
+          es: "Nuevo renderizado imperativo acelerado por GPU sin re-renders por frame, interpolación de reloj monotónico, soporte TTML de Better Lyrics (agentes vocales, secciones, romanización y traducción) y posicionamiento automático izquierda / centro / derecha.",
+          en: "New imperative GPU-composited karaoke renderer with zero per-frame re-renders, monotonic clock interpolation, Better Lyrics TTML support (vocal agents, song parts, romanization & translations), and automatic left / center / right vocal alignment.",
+        },
+      },
+      {
+        category: "new",
+        title: {
+          es: "Estudio de tarjetas compartibles y exportación PNG nativa",
+          en: "Redesigned Share Studio & native PNG export",
+        },
+        description: {
+          es: "Nueva vista de estudio en 2 columnas para escritorio, portadas con esquinas redondeadas estándar, guardado directo en PNG para escritorio y Android, hoja de compartir nativa y copia al portapapeles.",
+          en: "New 2-column desktop Share Studio, standard rounded album corners, direct PNG save on desktop and Android, native share sheet / Web Share integration, and clipboard copy.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Portadas animadas en MP4 directo y navegación renovada",
+          en: "Direct MP4 animated covers & refreshed navigation",
+        },
+        description: {
+          es: "Las portadas animadas ahora priorizan MP4 directo sin cargar hls.js cuando está disponible; además se unificaron las filas de canciones con ecualizador EqBars, se movió Ajustes al pie del panel lateral y se fijaron cabeceras en modales con scroll.",
+          en: "Animated covers now prioritize direct MP4 streams without loading hls.js when available, alongside unified TrackRow rows with live EqBars, Settings in the sidebar footer, and pinned headers on scrollable modals.",
+        },
+      },
+      {
+        category: "fixed",
+        title: {
+          es: "Actualizador, perfil SPIN y estabilidad en móvil",
+          en: "Updater error handling, SPIN profile saving & mobile polish",
+        },
+        description: {
+          es: "Mensajes claros de error en el actualizador, botón explícito de Guardar para el perfil SPIN y correcciones de enfoque/escala en WebView móvil.",
+          en: "Clearer error reporting in the updater, an explicit Save flow for SPIN profile edits, and mobile WebView focus and scaling fixes.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.3.0",
     items: [
       {
