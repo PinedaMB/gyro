@@ -630,6 +630,61 @@ function initScrollEffects() {
   });
 }
 
+/* ==================== NAOMI BLOOM FAB ==================== */
+function initNaomiFab() {
+  const wrap = document.getElementById("naomi-fab-wrap");
+  const fab = document.getElementById("naomi-fab");
+  const img = fab?.querySelector(".naomi-fab-img");
+  if (!wrap || !fab || !img) return;
+
+  const symbols = ["💗", "🌻", "✨", "🌸", "💖"];
+  let burstCounter = 0;
+  let bounceTimer;
+
+  fab.addEventListener("click", () => {
+    if (prefersReducedMotion()) return;
+
+    img.classList.remove("is-bouncing");
+    window.clearTimeout(bounceTimer);
+    requestAnimationFrame(() => {
+      img.classList.add("is-bouncing");
+      bounceTimer = window.setTimeout(() => {
+        img.classList.remove("is-bouncing");
+      }, 420);
+    });
+
+    const ripple = document.createElement("span");
+    ripple.className = "naomi-ripple";
+    ripple.setAttribute("aria-hidden", "true");
+    fab.appendChild(ripple);
+    window.setTimeout(() => ripple.remove(), 680);
+
+    const created = [];
+    for (let i = 0; i < 6; i += 1) {
+      burstCounter += 1;
+      const angle = (-170 + i * 20 + (Math.random() * 10 - 5)) * (Math.PI / 180);
+      const dist = 62 + Math.random() * 34;
+      const dx = Math.round(Math.cos(angle) * dist);
+      const dy = Math.round(Math.sin(angle) * dist);
+      const rot = Math.round(Math.random() * 34 - 17);
+
+      const span = document.createElement("span");
+      span.className = "naomi-burst";
+      span.setAttribute("aria-hidden", "true");
+      span.textContent = symbols[(burstCounter + i) % symbols.length];
+      span.style.setProperty("--dx", `${dx}px`);
+      span.style.setProperty("--dy", `${dy}px`);
+      span.style.setProperty("--rot", `${rot}deg`);
+      wrap.appendChild(span);
+      created.push(span);
+    }
+
+    window.setTimeout(() => {
+      created.forEach((el) => el.remove());
+    }, 950);
+  });
+}
+
 /* ==================== BOOTSTRAP ==================== */
 document.addEventListener("DOMContentLoaded", () => {
   initIntroSplash();
@@ -662,6 +717,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initCapabilitiesAccordion();
   initDialogs();
   initLyricTicker();
+  initNaomiFab();
   initScrollEffects();
   hydrateLatestRelease();
 });
