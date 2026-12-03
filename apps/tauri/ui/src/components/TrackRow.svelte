@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowDownCircle, Check, Ellipsis, EyeOff, Heart, ListPlus, Pause, Play, Plus, Trash2, X } from "lucide-svelte";
+  import { ArrowDownCircle, Check, EllipsisVertical, EyeOff, Heart, ListPlus, Pause, Play, Plus, Trash2, X } from "lucide-svelte";
   import type { Snippet } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
@@ -9,19 +9,42 @@
   import { formatDuration, formatPlays, type Track } from "../lib/types";
   import CoverImage from "./CoverImage.svelte";
   import PlaylistIcon from "./collection/PlaylistIcon.svelte";
+  import EqBars from "./ui/EqBars.svelte";
 
-  let { track, onPlay, number, active, leading, onRemove, removeLabel, onAddToQueue, metaBadge, compact = false }: {
+  let {
+    track,
+    onPlay,
+    number,
+    active,
+    leading,
+    trailing,
+    onRemove,
+    removeLabel,
+    onAddToQueue,
+    metaBadge,
+    compact = false,
+    variant,
+    showAlbum = true,
+    showPlaylistAction = true,
+  }: {
     track: Track;
     onPlay: () => void;
     number?: number;
     active?: boolean;
     leading?: Snippet;
+    trailing?: Snippet;
     onRemove?: () => void;
     removeLabel?: string;
     onAddToQueue?: () => void;
     metaBadge?: string | null;
     compact?: boolean;
+    variant?: "row" | "compact" | "card";
+    showAlbum?: boolean;
+    showPlaylistAction?: boolean;
   } = $props();
+
+  let mode = $derived<"row" | "compact" | "card">(variant ?? (compact ? "compact" : "row"));
+  let isTight = $derived(mode !== "row");
 
   let current = $derived(active ?? player.currentTrack?.id === track.id);
   let playing = $derived(current && player.isPlaying);
@@ -35,16 +58,22 @@
   let pickerId = $props.id();
 </script>
 
-<div class="relative" class:has-open-popover={pickerOpen}>
+<div class="relative" class:has-open-popover={pickerOpen} class:z-30={pickerOpen}>
   <div
     role="group"
-    class="group relative flex min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 transition-colors {hidden
-      ? 'opacity-45'
-      : ''} {playing
-      ? 'bg-[var(--accent-soft)]'
-      : current
-        ? 'bg-[var(--surface-hover)]'
-        : 'hover:bg-[var(--surface-hover)]'}"
+    class="group relative flex min-w-0 items-center gap-2 rounded-xl {mode === 'card'
+      ? 'border px-2.5 py-2 transition-[background-color,border-color,color] duration-150'
+      : 'px-2 py-1.5 transition-colors'} {hidden ? 'opacity-45' : ''} {mode === 'card'
+      ? playing
+        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]/70'
+        : current
+          ? 'bg-[var(--surface-hover)] border-[var(--border-strong)]'
+          : 'bg-[var(--card-bg)]/65 hover:bg-[var(--surface-hover)] border-[var(--border)] hover:border-[var(--border-strong)]'
+      : playing
+        ? 'bg-[var(--accent-soft)]'
+        : current
+          ? 'bg-[var(--surface-hover)]'
+          : 'hover:bg-[var(--surface-hover)]'}"
     oncontextmenu={(e) => contextMenu.openTrackMenu(e, track, { onPlay, onRemove, removeLabel })}
   >
     {@render leading?.()}
@@ -65,7 +94,11 @@
 
       <div class="relative shrink-0">
         <CoverImage
-          class="track-cover !w-10 !h-10 {compact ? '' : 'md:!w-11 md:!h-11'} !rounded-[8px]"
+          class="track-cover {mode === 'card'
+            ? '!w-11 !h-11'
+            : mode === 'compact'
+              ? '!w-10 !h-10'
+              : '!w-10 !h-10 md:!w-11 md:!h-11'} !rounded-[8px]"
           src={player.trackCoverUrl(track, false)}
           fallbackSrc={player.offlineCoverUrl(track.id)}
           alt=""
@@ -77,12 +110,7 @@
             title={playbackLabel}
           >
             {#if playing}
-              <span class="eq-bars">
-                <span class="eq-bar"></span>
-                <span class="eq-bar"></span>
-                <span class="eq-bar"></span>
-                <span class="eq-bar"></span>
-              </span>
+              <EqBars />
             {:else}
               <Pause size={15} fill="currentColor" />
             {/if}
@@ -99,9 +127,9 @@
 
       <div class="min-w-0 flex-1">
         <div
-          class="{compact
-            ? 'text-[13.5px]'
-            : 'text-[14px] md:text-[15px]'} font-semibold truncate flex items-center gap-1.5 {current
+          class="{mode === 'row'
+            ? 'text-[14px] md:text-[15px]'
+            : 'text-[13.5px]'} font-semibold truncate flex items-center gap-1.5 {current
             ? 'text-[var(--accent-bright)] font-bold'
             : ''} {hidden ? 'line-through' : ''}"
           title={track.title}
@@ -112,9 +140,9 @@
           <span class="truncate">{track.title}</span>
         </div>
         <div
-          class="flex items-center gap-1.5 {compact
-            ? 'text-[12px]'
-            : 'text-[12.5px] md:text-[13px]'} text-[var(--text-muted)]"
+          class="flex items-center gap-1.5 {mode === 'row'
+            ? 'text-[12.5px] md:text-[13px]'
+            : 'text-[12px]'} text-[var(--text-muted)]"
           title={track.artist}
         >
           {#if player.isTrackDownloading(track.id)}
@@ -125,7 +153,7 @@
           {:else if player.isTrackDownloaded(track.id)}
             <ArrowDownCircle size={13} class="text-[var(--accent-bright)] shrink-0" aria-hidden="true" />
           {/if}
-          <span class="truncate">{track.artist}{track.album ? ` · ${track.album}` : ""}</span>
+          <span class="truncate">{track.artist}{showAlbum && track.album ? ` · ${track.album}` : ""}</span>
         </div>
         {#if metaBadge}
           <div class="mt-0.5 flex items-center">
@@ -136,7 +164,7 @@
         {/if}
       </div>
 
-      {#if track.view_count && !compact}
+      {#if track.view_count && mode === "row"}
         <span class="hidden lg:inline text-[11.5px] text-[var(--text-muted)] tabular-nums shrink-0 mr-1 transition-opacity duration-150 {pickerOpen
           ? 'opacity-0'
           : 'md:group-hover:opacity-0 md:group-has-[:focus-visible]:opacity-0'}">
@@ -161,10 +189,10 @@
       <span id={`${pickerId}-playback`} class="sr-only">{playbackLabel}</span>
     {/if}
 
-    <!-- Desktop actions: extra icons fade/slide in smoothly (collapsed in compact mode until hover so title/artist keep full width) -->
+    <!-- Desktop actions: extra icons fade/slide in smoothly (collapsed in tight modes until hover so title/artist keep full width) -->
     <div class="hidden md:flex items-center gap-0.5 shrink-0">
       <div
-        class="{compact
+        class="{isTight
           ? pickerOpen
             ? 'flex'
             : 'hidden group-hover:flex group-focus-within:flex group-has-[:focus-visible]:flex'
@@ -180,20 +208,20 @@
             aria-label={t("queue.add")}
             onclick={() => onAddToQueue()}
           >
-            <Plus size={15} />
+            <ListPlus size={15} />
           </button>
-        {:else}
-          {#if !compact}
-            <button
-              type="button"
-              class="icon-btn !w-7 !h-7 shrink-0"
-              title={t("queue.add")}
-              aria-label={t("queue.add")}
-              onclick={() => player.enqueueTrack(track)}
-            >
-              <ListPlus size={15} />
-            </button>
-          {/if}
+        {:else if mode !== "compact"}
+          <button
+            type="button"
+            class="icon-btn !w-7 !h-7 shrink-0"
+            title={t("queue.add")}
+            aria-label={t("queue.add")}
+            onclick={() => player.enqueueTrack(track)}
+          >
+            <ListPlus size={15} />
+          </button>
+        {/if}
+        {#if showPlaylistAction}
           <button
             type="button"
             class="icon-btn !w-7 !h-7 shrink-0"
@@ -222,7 +250,7 @@
 
       <button
         type="button"
-        class="{compact && !favorite && !pickerOpen
+        class="{isTight && !favorite && !pickerOpen
           ? 'hidden group-hover:inline-flex group-focus-within:inline-flex group-has-[:focus-visible]:inline-flex'
           : 'inline-flex'} icon-btn !w-7 !h-7 shrink-0 transition-opacity duration-150 ease-out {favorite || pickerOpen
           ? 'opacity-100'
@@ -247,21 +275,22 @@
     {#if onAddToQueue}
       <button
         type="button"
-        class="md:hidden icon-btn !w-8 !h-8 shrink-0 text-[var(--text-muted)]"
+        class="md:hidden icon-btn !w-9 !h-9 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
         title={t("queue.add")}
         aria-label={t("queue.add")}
         onclick={() => onAddToQueue()}
       >
-        <Plus size={16} />
+        <ListPlus size={18} />
       </button>
     {/if}
+    {@render trailing?.()}
     <button
       type="button"
-      class="md:hidden icon-btn !w-8 !h-8 shrink-0 text-[var(--text-muted)]"
+      class="md:hidden icon-btn !w-9 !h-9 -mr-1 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
       aria-label={t("a11y.track_actions")}
       onclick={() => contextMenu.openTrackSheet(track, { onPlay, onRemove, removeLabel })}
     >
-      <Ellipsis size={16} />
+      <EllipsisVertical size={20} strokeWidth={2.2} />
     </button>
   </div>
 
@@ -332,54 +361,3 @@
     </div>
   {/if}
 </div>
-
-<style>
-  .eq-bars {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2.5px;
-    height: 16px;
-  }
-
-  .eq-bar {
-    width: 2.5px;
-    height: 15px;
-    border-radius: 999px;
-    background: currentColor;
-    transform-origin: center;
-    animation: eq-bounce 0.72s ease-in-out infinite alternate;
-  }
-
-  .eq-bar:nth-child(1) {
-    animation-duration: 0.74s;
-    animation-delay: -0.15s;
-  }
-
-  .eq-bar:nth-child(2) {
-    animation-duration: 0.56s;
-    animation-delay: -0.42s;
-  }
-
-  .eq-bar:nth-child(3) {
-    animation-duration: 0.82s;
-    animation-delay: -0.28s;
-  }
-
-  .eq-bar:nth-child(4) {
-    animation-duration: 0.64s;
-    animation-delay: -0.52s;
-  }
-
-  @keyframes eq-bounce {
-    0% {
-      transform: scaleY(0.24);
-    }
-    50% {
-      transform: scaleY(0.95);
-    }
-    100% {
-      transform: scaleY(0.38);
-    }
-  }
-</style>

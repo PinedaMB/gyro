@@ -26,6 +26,7 @@
           imageUrl={player.trackCoverUrl(track, false)}
           fallbackImageUrl={player.offlineCoverUrl(track.id)}
           {active}
+          playing={active && player.isPlaying}
           showPlayButton={true}
           wrapTitleOnMobile={false}
           onclick={() => player.playSingleTrack(track, t("home.on_repeat"))}

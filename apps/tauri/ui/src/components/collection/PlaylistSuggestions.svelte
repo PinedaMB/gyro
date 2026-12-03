@@ -1,11 +1,10 @@
 <script lang="ts">
-  import { Pause, Play, Plus, RefreshCw } from "lucide-svelte";
+  import { Plus, RefreshCw } from "lucide-svelte";
   import { api, isTauriRuntime } from "../../lib/api";
   import { t } from "../../lib/i18n.svelte";
-  import { contextMenu } from "../../lib/stores/contextMenu.svelte";
   import { player } from "../../lib/stores/player.svelte";
-  import { formatDuration, type Track, type UserPlaylist } from "../../lib/types";
-  import CoverImage from "../CoverImage.svelte";
+  import type { Track, UserPlaylist } from "../../lib/types";
+  import TrackRow from "../TrackRow.svelte";
 
   interface Props {
     mode: "favorites" | "playlist";
@@ -133,96 +132,34 @@
       </div>
     {:else}
       <div
-        class="flex flex-col gap-0.5 transition-opacity duration-200 {loadingSuggestions
+        class="track-list transition-opacity duration-200 {loadingSuggestions
           ? 'opacity-55 pointer-events-none'
           : ''}"
       >
         {#each visibleSuggestions as sug (sug.id)}
-          {@const isCurrentSug = player.currentTrack?.id === sug.id}
-          {@const isPlayingSug = isCurrentSug && player.isPlaying}
-          {@const playSug = () => player.playSingleTrack(sug, sug.title)}
-          <div
-            role="group"
-            class="group flex items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors {isPlayingSug
-              ? 'bg-[var(--accent-soft)]'
-              : isCurrentSug
-                ? 'bg-[var(--surface-hover)]'
-                : 'hover:bg-[var(--surface-hover)]'}"
-            oncontextmenu={(e) => contextMenu.openTrackMenu(e, sug, { onPlay: playSug })}
+          <TrackRow
+            track={sug}
+            showPlaylistAction={false}
+            onPlay={() => player.playSingleTrack(sug, sug.title)}
           >
-            <button
-              type="button"
-              class="flex items-center gap-2.5 flex-1 min-w-0 text-left"
-              onclick={playSug}
-            >
-              <div class="relative shrink-0">
-                <CoverImage
-                  class="track-cover !w-10 !h-10 md:!w-11 md:!h-11 !rounded-[8px]"
-                  src={player.trackCoverUrl(sug, false)}
-                  fallbackSrc={player.offlineCoverUrl(sug.id)}
-                  alt=""
-                />
-                {#if isCurrentSug}
-                  <span
-                    class="absolute inset-0 rounded-[8px] bg-black/55 flex items-center justify-center text-[var(--accent-bright)]"
-                    aria-hidden="true"
-                  >
-                    {#if isPlayingSug}
-                      <span class="eq-bars">
-                        <span class="eq-bar"></span>
-                        <span class="eq-bar"></span>
-                        <span class="eq-bar"></span>
-                        <span class="eq-bar"></span>
-                      </span>
-                    {:else}
-                      <Pause size={15} fill="currentColor" />
-                    {/if}
-                  </span>
-                {:else}
-                  <span
-                    class="absolute inset-0 rounded-[8px] bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white"
-                    aria-hidden="true"
-                  >
-                    <Play size={15} fill="currentColor" class="translate-x-[1px]" />
-                  </span>
-                {/if}
-              </div>
-              <div class="min-w-0 flex-1">
-                <div
-                  class="text-[14px] font-semibold truncate {isCurrentSug
-                    ? 'text-[var(--accent-bright)]'
-                    : 'text-[var(--text)]'}"
-                >
-                  {sug.title}
-                </div>
-                <div class="text-[12px] text-[var(--text-muted)] truncate">
-                  {sug.artist}{sug.album ? ` · ${sug.album}` : ""}
-                </div>
-              </div>
-            </button>
-
-            {#if sug.duration_secs}
-              <span class="hidden sm:inline text-[12px] text-[var(--text-muted)] tabular-nums shrink-0 pr-1">
-                {formatDuration(sug.duration_secs)}
-              </span>
-            {/if}
-
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--accent)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text-muted)] hover:text-white shrink-0 transition-all active:scale-95"
-              title={mode === "favorites" ? t("player.favorite_add") : t("collection.enhance_add")}
-              onclick={() => {
-                if (mode === "favorites") {
-                  if (!player.isFavorite(sug.id)) player.toggleFavorite(sug);
-                } else if (playlist) {
-                  player.addTrackToPlaylist(playlist.id, sug);
-                }
-              }}
-            >
-              <Plus size={13} />
-              <span>{t("collection.add_short")}</span>
-            </button>
-          </div>
+            {#snippet trailing()}
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--accent)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text-muted)] hover:text-white shrink-0 transition-all active:scale-95"
+                title={mode === "favorites" ? t("player.favorite_add") : t("collection.enhance_add")}
+                onclick={() => {
+                  if (mode === "favorites") {
+                    if (!player.isFavorite(sug.id)) player.toggleFavorite(sug);
+                  } else if (playlist) {
+                    player.addTrackToPlaylist(playlist.id, sug);
+                  }
+                }}
+              >
+                <Plus size={13} />
+                <span>{t("collection.add_short")}</span>
+              </button>
+            {/snippet}
+          </TrackRow>
         {/each}
       </div>
     {/if}

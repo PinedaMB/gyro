@@ -174,7 +174,7 @@
         >
           <TrackRow
             {track}
-            compact={true}
+            variant="compact"
             active={isCurrent}
             metaBadge={addedByName ? t("spin.added_by", { name: addedByName }) : null}
             onPlay={() => player.selectQueueIndex(i)}
@@ -236,7 +236,7 @@
       {#each player.suggestedTracks as track, idx (track.id)}
         <TrackRow
           {track}
-          compact={true}
+          variant="compact"
           metaBadge={idx === 0 && player.autoplayRelated && !player.isSpinGuest && atQueueEnd
             ? t("queue.up_next_auto")
             : null}

@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { Film, Play } from "lucide-svelte";
+  import { Film, Pause, Play } from "lucide-svelte";
   import CoverImage from "../CoverImage.svelte";
+  import EqBars from "./EqBars.svelte";
 
   interface Props {
     variant?: "square" | "circle" | "video";
@@ -12,6 +13,7 @@
     badge?: string | null;
     durationLabel?: string | null;
     active?: boolean;
+    playing?: boolean;
     showPlayButton?: boolean;
     wrapTitleOnMobile?: boolean;
     class?: string;
@@ -29,6 +31,7 @@
     badge = null,
     durationLabel = null,
     active = false,
+    playing = false,
     showPlayButton = false,
     wrapTitleOnMobile = variant === "square",
     class: className = "",
@@ -145,7 +148,13 @@
             ? 'opacity-100 scale-100'
             : 'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0'}"
         >
-          <Play size={15} fill="currentColor" class="translate-x-[1px]" />
+          {#if active && playing}
+            <EqBars size="sm" />
+          {:else if active}
+            <Pause size={15} fill="currentColor" />
+          {:else}
+            <Play size={15} fill="currentColor" class="translate-x-[1px]" />
+          {/if}
         </span>
       {/if}
     </div>

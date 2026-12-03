@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { Play, Plus, Sparkles } from "lucide-svelte";
+  import { Sparkles } from "lucide-svelte";
   import { untrack } from "svelte";
   import { fade } from "svelte/transition";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
-  import { formatDuration } from "../../lib/types";
   import CoverImage from "../CoverImage.svelte";
   import OfflineState from "../OfflineState.svelte";
+  import TrackRow from "../TrackRow.svelte";
 
   $effect(() => {
     const id = player.currentTrack?.id;
@@ -50,43 +50,15 @@
         <h3 class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
           {t("related.tracks")}
         </h3>
-        <div class="flex flex-col">
+        <div class="track-list">
           {#each feed.tracks as track, i (track.id + ":" + i)}
-            <div
-              class="group flex items-center gap-2.5 py-2 px-2 rounded-xl hover:bg-[var(--surface-hover)] cursor-pointer transition-colors"
-              role="button"
-              tabindex="0"
-              onclick={() => player.playSingleTrack(track, t("related.tracks"))}
-              onkeydown={(e) => e.key === "Enter" && player.playSingleTrack(track, t("related.tracks"))}
-            >
-              <div class="relative shrink-0">
-                <CoverImage class="track-cover !w-10 !h-10 !rounded-[8px]" src={track.cover_url} alt="" />
-                <div class="absolute inset-0 rounded-[8px] bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
-                  <Play size={14} fill="currentColor" class="translate-x-[1px]" />
-                </div>
-              </div>
-              <div class="min-w-0 flex-1">
-                <div class="text-[13px] font-semibold truncate">{track.title}</div>
-                <div class="text-[11.5px] text-[var(--text-muted)] truncate">{track.artist}</div>
-              </div>
-              <button
-                type="button"
-                class="icon-btn !w-7 !h-7 max-md:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 shrink-0"
-                title={t("queue.add")}
-                aria-label={t("queue.add")}
-                onclick={(e) => {
-                  e.stopPropagation();
-                  player.enqueueTrack(track);
-                }}
-              >
-                <Plus size={14} />
-              </button>
-              {#if track.duration_secs != null}
-                <span class="text-[11.5px] text-[var(--text-muted)] numeric shrink-0">
-                  {formatDuration(track.duration_secs)}
-                </span>
-              {/if}
-            </div>
+            <TrackRow
+              {track}
+              variant="compact"
+              showAlbum={false}
+              onAddToQueue={() => player.enqueueTrack(track)}
+              onPlay={() => player.playSingleTrack(track, t("related.tracks"))}
+            />
           {/each}
         </div>
       </section>
