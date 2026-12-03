@@ -1,272 +1,333 @@
-const REPO = "PinedaMB/gyrotube";
+const REPO = "PinedaMB/gyro";
 const FALLBACK_VERSION = "v1.2.2";
-const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
 
 const TRANSLATIONS = {
   es: {
-    metaTitle: "Gyro — Cliente rápido y nativo de YouTube Music",
+    metaTitle: "Gyro — Tu reproductor nativo de música, sin distracciones",
     metaDesc:
-      "Escucha música de YouTube Music sin anuncios, con motor de audio en Rust, karaoke palabra por palabra, portadas animadas y Modo SPIN.",
-    navFeatures: "Funciones",
-    navDesktop: "Escritorio",
-    navMobile: "Móvil",
+      "Reproductor nativo de YouTube Music en Rust y Tauri v2. Sin anuncios, sin cuentas, con karaoke palabra por palabra, EQ de 5 bandas, descargas offline y Modo SPIN.",
+    skipLink: "Saltar al contenido",
+    navPrimaryLabel: "Principal",
+    navModes: "Modos",
+    navCapabilities: "Capacidades",
+    navParty: "Modo Fiesta",
     navDownload: "Descargar",
-    eyebrowPrefix: "Última versión",
-    eyebrowSuffix: "Rust · Tauri v2 · Open Source",
-    heroTitleStart: "Tu música,",
-    heroTitleAccent: "nativa y sin límites.",
+    navGetGyro: "Obtener Gyro",
+    heroLine1: "Eleva tu",
+    heroLine2Light: "forma de",
+    heroLine2Bold: "Escuchar",
+    heroExplore: "EXPLORAR",
     heroSub:
-      "Cliente moderno de YouTube Music construido con Rust y Tauri v2. Sin anuncios, sin cuentas, con karaoke palabra por palabra, portadas animadas y Modo SPIN colaborativo.",
-    ctaPrimaryGeneric: "Descargar Gyro",
+      "Reproductor nativo de YouTube Music en Rust y Tauri v2. Sin anuncios, sin cuentas, con audio Opus 48 kHz, letras karaoke sincronizadas y Modo SPIN.",
+    heroStatSub: "Linux, Windows, macOS y Android",
+    dockHomeTitle: "Inicio — Modo Oscuro",
+    dockHomeLightTitle: "Inicio — Modo Claro",
+    dockHomeSub: "Opus 48 kHz · EQ 5 Bandas · Crossfade",
+    dockSwitchLight: "Ver Claro",
+    dockSwitchDark: "Ver Oscuro",
+    ctaPrimaryGeneric: "Descargar Gratis",
     ctaPrimaryLinux: "Descargar para Linux",
     ctaPrimaryWindows: "Descargar para Windows",
+    ctaPrimaryMac: "Descargar para macOS",
     ctaPrimaryAndroid: "Descargar para Android",
-    ctaGithub: "Ver en GitHub",
-    specAudio: "Opus 48 kHz en Rust",
-    specPrivacy: "0 anuncios · Sin cuentas",
-    chipAudioTitle: "Motor nativo Rust",
-    chipAudioSub: "EQ 5 bandas · Crossfade",
-    chipSpinTitle: "Modo SPIN",
-    chipSpinSub: "Jukebox Wi-Fi + QR",
-    desktopKicker: "Interfaz de escritorio",
-    desktopTitle: "Diseñada para disfrutarse en pantalla grande",
-    desktopSub:
-      "Navegación instantánea, modo claro y oscuro, letras sincronizadas a pantalla completa y jukebox Wi-Fi integrado.",
+    ctaFreeMeta: "Open Source MIT",
+    modesTitleBold: "Modos",
+    modesTitleLight: "del Reproductor",
+    modesSeeAll: "VER GALERÍA",
+    mode1Title: "Inicio Inteligente",
+    mode1Sub: "Mixes, historial y modo claro/oscuro",
+    mode2Title: "Modo Fiesta",
+    mode2Sub: "Karaoke palabra por palabra",
+    mode3Title: "Modo SPIN",
+    mode3Sub: "Jukebox Wi-Fi con QR y salas P2P",
+    mode4Title: "Playlists & Offline",
+    mode4Sub: "Descargas completas e importador Spotify",
+    capTitleBold: "Capacidades",
+    capTitleLight: "del Motor",
+    capIntro:
+      "Diseñado desde cero en Rust para reproducir música al instante, sin bloqueos, sin anuncios y con control total sobre tu sonido.",
+    cap1Title: "Audio Nativo en Rust",
+    cap1Meta: "Opus 48 kHz · EQ 5 Bandas",
+    cap1Desc:
+      "Decodificación directa Opus 48 kHz, precarga de pistas, crossfade configurable (0–10 s), normalización de volumen, ecualizador de 5 bandas y SponsorBlock automático para saltar partes no musicales.",
+    cap2Title: "Letras Karaoke Sincronizadas",
+    cap2Meta: "Palabra por palabra · Traducción",
+    cap2Desc:
+      "Sigue cada sílaba en tiempo real, traduce al español o inglés, activa romanización para coreano, japonés, cirílico o griego y exporta tus versos favoritos como tarjetas PNG listas para compartir.",
+    cap3Title: "Modo SPIN Colaborativo",
+    cap3Meta: "Jukebox Wi-Fi QR · Salas P2P",
+    cap3Desc:
+      "Abre una sala local y muestra un código QR para que tus amigos agreguen canciones desde el navegador de su celular sin instalar apps, o escucha en sincronía remota con código de invitación.",
+    cap4Title: "Biblioteca Offline y Privada",
+    cap4Meta: "0 Cuentas · Spotify Import",
+    cap4Desc:
+      "Descarga favoritos y playlists completas (audio, portadas y letras) para escuchar sin internet. Importa playlists desde Spotify o CSV, guarda respaldos JSON y conecta opcionalmente Discord, Last.fm o ListenBrainz.",
+    cap5Title: "7 Temas y Multiplataforma",
+    cap5Meta: "Oscuro · Claro · Atajos",
+    cap5Desc:
+      "Alterna entre modo oscuro, claro y sistema con 7 paletas (Gyro, AMOLED, Catppuccin, Nord, Naomi Bloom, Tokyo Night, Gruvbox), controles multimedia del sistema y atajos de teclado instantáneos.",
+    capPreviewSettings: "Ver ajustes de audio →",
+    capPreviewParty: "Ver Modo Fiesta →",
+    capPreviewSpin: "Ver Modo SPIN →",
+    capPreviewPlaylist: "Ver biblioteca →",
+    capPreviewSearch: "Ver búsqueda y temas →",
+    partyTitleBold: "Disfruta el",
+    partyTitleLight: "Modo Fiesta en Vivo",
+    partyOpenFull: "PANTALLA COMPLETA",
+    partyLyric1: "Iluminación dinámica desde la portada",
+    partyLyric2: "Sincronización palabra por palabra en vivo",
+    partyLyric3: "Traducción, romanización y tarjetas PNG",
+    partyCardTitle: "Karaoke a Pantalla Completa",
+    partyCardSub:
+      "Convierte cualquier pantalla en un escenario con letras palabra por palabra, fondo reactivo a la carátula y tarjetas compartibles.",
+    keySearch: "Buscar",
+    keyPlay: "Play / Pausa",
+    keySeek: "±5 seg",
+    keyNext: "Siguiente",
+    keyMute: "Silenciar",
+    dlTitleLight: "Escucha Gyro en",
+    dlTitleBold: "todos tus dispositivos",
+    dlSub:
+      "Instaladores oficiales compilados automáticamente en GitHub Releases. Gratis, sin anuncios y de código abierto.",
+    recommended: "Recomendado",
+    linuxDesc: "AppImage universal, paquetes .rpm y .deb para Fedora, Ubuntu, Arch y SteamOS.",
+    windowsDesc: "Instalador nativo y ligero para Windows 10 y Windows 11 (x64).",
+    macDesc: "Paquete .dmg para Apple Silicon e Intel. Incluye nota rápida para Gatekeeper.",
+    macTipBtn: "Nota Gatekeeper",
+    androidDesc: "APK nativo ARM64 para Android 8.0+ con reproducción en segundo plano y Modo Fiesta.",
+    allReleases: "Ver todas las versiones y checksums en GitHub",
+    footerTagline: "Tu música, sin distracciones, en cada dispositivo. Código abierto bajo licencia MIT.",
+    footerColPlayer: "Reproductor",
+    footerColPlatforms: "Plataformas",
+    footerColProject: "Proyecto",
+    footerRepo: "Repositorio",
+    footerReleases: "Releases",
+    footerIssues: "Reportar problema",
+    footerNote: "Hecho por PinedaMB · No afiliado con YouTube ni Google.",
     tabHome: "Inicio",
+    tabHomeLight: "Modo Claro",
     tabParty: "Modo Fiesta",
     tabSpin: "Modo SPIN",
     tabSearch: "Búsqueda",
     tabPlaylist: "Playlists",
     tabSettings: "Ajustes",
-    capHome: "Inicio inteligente con mixes personalizados, historial y reproductor flotante.",
-    capParty: "Modo Fiesta con karaoke palabra por palabra, portada grande y siguiente canción.",
-    capSpin: "Modo SPIN: comparte un código QR en tu Wi-Fi y deja que tus amigos agreguen canciones.",
-    capSearch: "Búsqueda instantánea de canciones, álbumes, artistas y playlists.",
-    capPlaylist: "Tus playlists locales, favoritos e importador de Spotify en un solo lugar.",
-    capSettings: "Personaliza paletas, motor de audio, ecualizador, SponsorBlock e integraciones.",
-    featuresKicker: "Por qué Gyro",
-    featuresTitle: "Todo lo que le falta a un reproductor web",
-    featuresSub:
-      "Rendimiento nativo en Rust combinado con una interfaz pulida que responde al instante.",
-    featAudioTitle: "Motor de audio puro en Rust",
-    featAudioDesc:
-      "Decodificación nativa Opus 48 kHz, buffer sin bloqueos, normalización ReplayGain, crossfade entre pistas y ecualizador de 5 bandas.",
-    featKaraokeTitle: "Karaoke palabra por palabra",
-    featKaraokeDesc:
-      "Letras sincronizadas en tiempo real con traducción automática, romanización offline, selector de fuentes y tarjetas compartibles.",
-    featSpinTitle: "Modo SPIN (Jukebox Wi-Fi)",
-    featSpinDesc:
-      "Convierte tu equipo en una rockola local. Tus invitados escanean el QR desde el navegador sin instalar nada y arman la cola contigo.",
-    featArtTitle: "Portadas animadas",
-    featArtDesc:
-      "Portadas cuadradas y verticales en HD con bucle fluido y desvanecimiento adaptativo en el reproductor y Modo Fiesta.",
-    featPrivacyTitle: "100% local y privado",
-    featPrivacyDesc:
-      "Sin iniciar sesión, sin anuncios, sin telemetría ni rastreo. Tu biblioteca, favoritos y playlists se quedan en tu dispositivo con respaldo JSON.",
-    featIntegrationsTitle: "Integraciones opcionales",
-    featIntegrationsDesc:
-      "Conecta Discord Rich Presence, scrobbling con Last.fm y ListenBrainz, SponsorBlock automático e importación de playlists de Spotify.",
-    mobileKicker: "Android",
-    mobileTitle: "Llévalo en tu bolsillo",
-    mobileSub:
-      "Reproducción en segundo plano, gestos táctiles, portadas de artista completas y Modo Fiesta pensado para una sola mano.",
-    step1Tag: "Reproductor",
-    step2Tag: "Artistas",
-    step3Tag: "Karaoke",
-    phone1Title: "Reproductor con portada animada",
-    phone1Detail:
-      "Controles táctiles fluidos, cola rápida deslizable y carátula vertical en HD con desvanecimiento adaptativo y reproducción en segundo plano.",
-    phone2Title: "Vista de artista inmersiva",
-    phone2Detail:
-      "Portada completa sin recorte excesivo, canciones populares, mixes instantáneos y discografía organizada en modo claro y oscuro.",
-    phone3Title: "Modo Fiesta móvil",
-    phone3Detail:
-      "Letras sincronizadas palabra por palabra a pantalla completa, fondo animado opcional y una barra superior minimalista pensada para una mano.",
-    placeholderHint: "Próximamente · coloca",
-    paletteKicker: "Personalización",
-    paletteTitle: "Prueba las paletas en vivo",
-    paletteSub:
-      "Gyro incluye 7 paletas cuidadas para modo oscuro y modo claro. Haz clic para ver cómo cambia esta misma página.",
-    paletteJade: "Jade",
-    paletteAmoled: "AMOLED",
-    paletteCatppuccin: "Catppuccin",
-    paletteNord: "Nord",
-    paletteNaomi: "Naomi Bloom",
-    paletteLight: "Modo claro",
-    downloadKicker: "Descarga gratuita",
-    downloadTitle: "Empieza a escuchar en segundos",
-    downloadSub:
-      "Instaladores oficiales compilados automáticamente en GitHub Releases para cada plataforma.",
-    recommended: "Recomendado",
-    linuxDesc: "Compatible con Fedora, Ubuntu, Arch, SteamOS y la mayoría de distros.",
-    windowsDesc: "Instalador rápido para Windows 10 y Windows 11 (x64).",
-    androidDesc: "APK nativo para Android 8.0+ (ARM64) con servicio en segundo plano.",
-    allReleases: "Ver todas las versiones y checksums en GitHub",
-    footerNote: "Código abierto bajo licencia MIT · No afiliado con YouTube ni Google.",
-    footerRepo: "Repositorio",
-    footerReleases: "Releases",
-    footerIssues: "Reportar problema",
+    shotHomeTitle: "Inicio — Modo Oscuro",
+    shotHomeDesc: "Mixes personalizados, historial local y controles nativos en modo Obsidian Jade.",
+    shotHomeLightTitle: "Inicio — Modo Claro",
+    shotHomeLightDesc: "Paleta Pearl Jade de alto contraste diseñada para entornos iluminados.",
+    shotPartyTitle: "Modo Fiesta — Karaoke en Vivo",
+    shotPartyDesc: "Letras sincronizadas palabra por palabra con iluminación dinámica de la carátula.",
+    shotSpinTitle: "Modo SPIN — Jukebox Colaborativo",
+    shotSpinDesc: "Comparte un QR en tu Wi-Fi o un código de sala P2P para armar la cola entre amigos.",
+    shotSearchTitle: "Búsqueda Instantánea",
+    shotSearchDesc: "Encuentra canciones, álbumes, artistas y playlists al instante con Ctrl+K.",
+    shotPlaylistTitle: "Playlists y Modo Offline",
+    shotPlaylistDesc: "Descarga audio, portadas y letras para escuchar sin conexión o importa desde Spotify.",
+    shotSettingsTitle: "Ajustes y Motor de Audio",
+    shotSettingsDesc: "Ecualizador de 5 bandas, crossfade, 7 paletas de color, caché y respaldos JSON.",
+    macModalTitle: "Instalación en macOS",
+    macModalDesc:
+      "Las compilaciones .dmg de macOS están firmadas ad-hoc. Si Gatekeeper indica que GyroTube está dañado, arrastra GyroTube.app a Aplicaciones y ejecuta este comando en Terminal:",
+    copyBtn: "Copiar",
+    copiedBtn: "¡Copiado!",
+    wavePauseLabel: "Pausar animación de audio",
+    wavePlayLabel: "Reanudar animación de audio",
   },
   en: {
-    metaTitle: "Gyro — Fast, native YouTube Music client",
+    metaTitle: "Gyro — Your native, distraction-free music player",
     metaDesc:
-      "Ad-free YouTube Music client built with Rust and Tauri v2, featuring word-by-word karaoke lyrics, animated covers, and collaborative SPIN Mode.",
-    navFeatures: "Features",
-    navDesktop: "Desktop",
-    navMobile: "Mobile",
+      "Native YouTube Music client built with Rust and Tauri v2. Ad-free, no accounts, word-by-word karaoke lyrics, 5-band EQ, offline downloads, and SPIN Mode.",
+    skipLink: "Skip to content",
+    navPrimaryLabel: "Primary",
+    navModes: "Modes",
+    navCapabilities: "Capabilities",
+    navParty: "Party Mode",
     navDownload: "Download",
-    eyebrowPrefix: "Latest release",
-    eyebrowSuffix: "Rust · Tauri v2 · Open Source",
-    heroTitleStart: "Your music,",
-    heroTitleAccent: "native and limitless.",
+    navGetGyro: "Get Gyro",
+    heroLine1: "Elevate your",
+    heroLine2Light: "way of",
+    heroLine2Bold: "Listening",
+    heroExplore: "EXPLORE",
     heroSub:
-      "A modern YouTube Music client built with Rust and Tauri v2. No ads, no accounts — just pure-Rust audio, word-by-word karaoke, animated covers, and collaborative SPIN Mode.",
-    ctaPrimaryGeneric: "Download Gyro",
+      "Native YouTube Music player built with Rust and Tauri v2. No ads, no accounts — just 48 kHz Opus audio, synced karaoke lyrics, and collaborative SPIN Mode.",
+    heroStatSub: "Linux, Windows, macOS & Android",
+    dockHomeTitle: "Home — Dark Mode",
+    dockHomeLightTitle: "Home — Light Mode",
+    dockHomeSub: "48 kHz Opus · 5-Band EQ · Crossfade",
+    dockSwitchLight: "Light Mode",
+    dockSwitchDark: "Dark Mode",
+    ctaPrimaryGeneric: "Download Free",
     ctaPrimaryLinux: "Download for Linux",
     ctaPrimaryWindows: "Download for Windows",
+    ctaPrimaryMac: "Download for macOS",
     ctaPrimaryAndroid: "Download for Android",
-    ctaGithub: "View on GitHub",
-    specAudio: "48 kHz Opus in Rust",
-    specPrivacy: "0 ads · No accounts",
-    chipAudioTitle: "Pure-Rust Engine",
-    chipAudioSub: "5-Band EQ · Crossfade",
-    chipSpinTitle: "SPIN Mode",
-    chipSpinSub: "Wi-Fi Jukebox + QR",
-    desktopKicker: "Desktop Experience",
-    desktopTitle: "Crafted for the big screen",
-    desktopSub:
-      "Instant navigation, light and dark themes, cinema-grade synced lyrics, and a built-in Wi-Fi Jukebox.",
+    ctaFreeMeta: "MIT Open Source",
+    modesTitleBold: "Player",
+    modesTitleLight: "Modes",
+    modesSeeAll: "VIEW GALLERY",
+    mode1Title: "Smart Home",
+    mode1Sub: "Mixes, history & light/dark themes",
+    mode2Title: "Party Mode",
+    mode2Sub: "Word-by-word synced karaoke",
+    mode3Title: "SPIN Mode",
+    mode3Sub: "Wi-Fi QR jukebox & P2P rooms",
+    mode4Title: "Playlists & Offline",
+    mode4Sub: "Full downloads & Spotify import",
+    capTitleBold: "Engine",
+    capTitleLight: "Capabilities",
+    capIntro:
+      "Built from scratch in Rust for instant, glitch-free playback with zero ads and complete control over your sound.",
+    cap1Title: "Pure-Rust Audio Engine",
+    cap1Meta: "48 kHz Opus · 5-Band EQ",
+    cap1Desc:
+      "Native 48 kHz Opus decoding, gapless preloading, configurable crossfade (0–10 s), volume normalization, 5-band equalizer, and optional SponsorBlock to skip non-music segments.",
+    cap2Title: "Synced Karaoke Lyrics",
+    cap2Meta: "Word-by-word · Translation",
+    cap2Desc:
+      "Follow every syllable in real time, translate between English and Spanish, view romanized pronunciation for Korean, Japanese, Cyrillic, or Greek, and export shareable PNG lyric cards.",
+    cap3Title: "Collaborative SPIN Mode",
+    cap3Meta: "Wi-Fi QR Jukebox · P2P Rooms",
+    cap3Desc:
+      "Open a local room and show a QR code so guests can queue tracks from their phone browser with no app needed, or listen in sync remotely with an invite code.",
+    cap4Title: "Private Offline Library",
+    cap4Meta: "No Accounts · Spotify Import",
+    cap4Desc:
+      "Download favorites and full playlists (audio, artwork, and lyrics) for offline listening. Import Spotify or CSV playlists, keep JSON backups, and optionally connect Discord, Last.fm, or ListenBrainz.",
+    cap5Title: "7 Themes & Cross-Platform",
+    cap5Meta: "Dark · Light · Shortcuts",
+    cap5Desc:
+      "Switch between Dark, Light, and System modes across 7 curated palettes (Gyro, AMOLED, Catppuccin, Nord, Naomi Bloom, Tokyo Night, Gruvbox), with system media controls and keyboard shortcuts.",
+    capPreviewSettings: "View audio settings →",
+    capPreviewParty: "View Party Mode →",
+    capPreviewSpin: "View SPIN Mode →",
+    capPreviewPlaylist: "View library →",
+    capPreviewSearch: "View search & themes →",
+    partyTitleBold: "Enjoy",
+    partyTitleLight: "Party Mode Live",
+    partyOpenFull: "FULLSCREEN VIEW",
+    partyLyric1: "Dynamic ambient lighting from cover art",
+    partyLyric2: "Live word-by-word karaoke sync",
+    partyLyric3: "Translation, romanization & PNG cards",
+    partyCardTitle: "Fullscreen Karaoke Stage",
+    partyCardSub:
+      "Turn any display into a live karaoke stage with word-by-word synced lyrics, cover-reactive lighting, and shareable lyric cards.",
+    keySearch: "Search",
+    keyPlay: "Play / Pause",
+    keySeek: "±5 sec",
+    keyNext: "Next track",
+    keyMute: "Mute",
+    dlTitleLight: "Listen with Gyro on",
+    dlTitleBold: "every device",
+    dlSub: "Official installers automatically built on GitHub Releases. Free, ad-free, and open source.",
+    recommended: "Recommended",
+    linuxDesc: "Universal AppImage, .rpm and .deb packages for Fedora, Ubuntu, Arch, and SteamOS.",
+    windowsDesc: "Fast native installer for Windows 10 and Windows 11 (x64).",
+    macDesc: "Native .dmg package for Apple Silicon and Intel. Includes quick Gatekeeper note.",
+    macTipBtn: "Gatekeeper Note",
+    androidDesc: "Native ARM64 APK for Android 8.0+ with background playback and Party Mode.",
+    allReleases: "Browse all releases & checksums on GitHub",
+    footerTagline: "Your music, without distractions, on every device. Open source under MIT.",
+    footerColPlayer: "Player",
+    footerColPlatforms: "Platforms",
+    footerColProject: "Project",
+    footerRepo: "Repository",
+    footerReleases: "Releases",
+    footerIssues: "Report an issue",
+    footerNote: "Created by PinedaMB · Not affiliated with YouTube or Google.",
     tabHome: "Home",
+    tabHomeLight: "Light Mode",
     tabParty: "Party Mode",
     tabSpin: "SPIN Mode",
     tabSearch: "Search",
     tabPlaylist: "Playlists",
     tabSettings: "Settings",
-    capHome: "Smart Home feed with custom mixes, listening history, and a sleek mini-player.",
-    capParty: "Party Mode with word-by-word karaoke lyrics, big artwork, and Up Next queue.",
-    capSpin: "SPIN Mode: share a QR code on your Wi-Fi so friends can queue tracks together.",
-    capSearch: "Instant search across tracks, albums, artists, and playlists.",
-    capPlaylist: "Local playlists, favorites, and Spotify playlist importer in one place.",
-    capSettings: "Tune palettes, audio engine, 5-band EQ, SponsorBlock, and integrations.",
-    featuresKicker: "Why Gyro",
-    featuresTitle: "Everything a web player is missing",
-    featuresSub: "Native Rust performance paired with a responsive, distraction-free interface.",
-    featAudioTitle: "Pure-Rust Audio Engine",
-    featAudioDesc:
-      "Native 48 kHz Opus decoding, lock-free ring buffer, ReplayGain normalization, smooth crossfade, and a 5-band equalizer.",
-    featKaraokeTitle: "Word-by-Word Karaoke",
-    featKaraokeDesc:
-      "Real-time synced lyrics with live translation, offline romanization, source switching, and shareable lyric cards.",
-    featSpinTitle: "SPIN Mode (Wi-Fi Jukebox)",
-    featSpinDesc:
-      "Turn your device into a local jukebox. Guests scan a QR code in their browser — no app install needed — and build the queue with you.",
-    featArtTitle: "Animated Artwork",
-    featArtDesc:
-      "Square and tall HD animated album covers with seamless looping and adaptive fade in the player and Party Mode.",
-    featPrivacyTitle: "100% Local & Private",
-    featPrivacyDesc:
-      "No login, no ads, no tracking. Your library, favorites, and playlists stay on your device with one-click JSON backup.",
-    featIntegrationsTitle: "Opt-In Integrations",
-    featIntegrationsDesc:
-      "Connect Discord Rich Presence, Last.fm & ListenBrainz scrobbling, automatic SponsorBlock, and Spotify playlist import.",
-    mobileKicker: "Android",
-    mobileTitle: "Take it anywhere",
-    mobileSub:
-      "Background playback, touch gestures, full-bleed artist banners, and one-handed mobile Party Mode.",
-    step1Tag: "Player",
-    step2Tag: "Artists",
-    step3Tag: "Karaoke",
-    phone1Title: "Animated Cover Player",
-    phone1Detail:
-      "Fluid touch controls, swipeable queue, and HD vertical animated artwork with adaptive fade and background playback.",
-    phone2Title: "Immersive Artist View",
-    phone2Detail:
-      "Uncropped artist banner, top tracks, instant artist mixes, and full discography styled for both light and dark modes.",
-    phone3Title: "Mobile Party Mode",
-    phone3Detail:
-      "Full-screen word-by-word synced lyrics, optional animated backdrop, and a clean single-row header built for one hand.",
-    placeholderHint: "Coming soon · drop",
-    paletteKicker: "Personalization",
-    paletteTitle: "Try the palettes live",
-    paletteSub:
-      "Gyro ships with 7 curated palettes for dark and light modes. Click any swatch to preview it right here.",
-    paletteJade: "Jade",
-    paletteAmoled: "AMOLED",
-    paletteCatppuccin: "Catppuccin",
-    paletteNord: "Nord",
-    paletteNaomi: "Naomi Bloom",
-    paletteLight: "Light Mode",
-    downloadKicker: "Free Download",
-    downloadTitle: "Start listening in seconds",
-    downloadSub: "Official installers automatically built on GitHub Releases for every platform.",
-    recommended: "Recommended",
-    linuxDesc: "Works on Fedora, Ubuntu, Arch, SteamOS, and most Linux distros.",
-    windowsDesc: "Fast installer for Windows 10 and Windows 11 (x64).",
-    androidDesc: "Native APK for Android 8.0+ (ARM64) with background playback service.",
-    allReleases: "Browse all releases & checksums on GitHub",
-    footerNote: "Open source under the MIT License · Not affiliated with YouTube or Google.",
-    footerRepo: "Repository",
-    footerReleases: "Releases",
-    footerIssues: "Report an issue",
+    shotHomeTitle: "Home — Dark Mode",
+    shotHomeDesc: "Custom mixes, local listening history, and native controls in Obsidian Jade.",
+    shotHomeLightTitle: "Home — Light Mode",
+    shotHomeLightDesc: "High-contrast Pearl Jade palette crafted for bright environments.",
+    shotPartyTitle: "Party Mode — Live Karaoke",
+    shotPartyDesc: "Word-by-word synced lyrics with dynamic cover-art ambient lighting.",
+    shotSpinTitle: "SPIN Mode — Collaborative Jukebox",
+    shotSpinDesc: "Share a Wi-Fi QR code or remote P2P room code to build the queue together.",
+    shotSearchTitle: "Instant Search",
+    shotSearchDesc: "Find tracks, albums, artists, and playlists instantly with Ctrl+K.",
+    shotPlaylistTitle: "Playlists & Offline Mode",
+    shotPlaylistDesc: "Save audio, artwork, and lyrics offline or import playlists from Spotify.",
+    shotSettingsTitle: "Settings & Audio Engine",
+    shotSettingsDesc: "5-band EQ, crossfade, 7 color palettes, smart cache, and JSON backups.",
+    macModalTitle: "macOS Installation Note",
+    macModalDesc:
+      "Pre-built macOS .dmg releases are ad-hoc signed. If Gatekeeper reports GyroTube is damaged, drag GyroTube.app to Applications and run this command in Terminal:",
+    copyBtn: "Copy",
+    copiedBtn: "Copied!",
+    wavePauseLabel: "Pause audio animation",
+    wavePlayLabel: "Resume audio animation",
   },
 };
 
-const GALLERY_SHOTS = {
-  home: {
-    dark: "assets/screenshots/home-dark.png",
-    light: "assets/screenshots/home-light.png",
-    captionKey: "capHome",
-  },
-  party: {
-    dark: "assets/screenshots/party-mode.png",
-    light: "assets/screenshots/party-mode.png",
-    captionKey: "capParty",
-  },
-  spin: {
-    dark: "assets/screenshots/SPIN-mode.png",
-    light: "assets/screenshots/SPIN-mode.png",
-    captionKey: "capSpin",
-  },
-  search: {
-    dark: "assets/screenshots/search-dark.png",
-    light: "assets/screenshots/search-light.png",
-    captionKey: "capSearch",
-  },
-  playlist: {
-    dark: "assets/screenshots/playlist.png",
-    light: "assets/screenshots/playlist.png",
-    captionKey: "capPlaylist",
-  },
-  settings: {
-    dark: "assets/screenshots/settings.png",
-    light: "assets/screenshots/settings.png",
-    captionKey: "capSettings",
-  },
+const LIGHTBOX_SHOTS = {
+  home: { src: "assets/screenshots/home-dark.png", titleKey: "shotHomeTitle", descKey: "shotHomeDesc" },
+  homeLight: { src: "assets/screenshots/home-light.png", titleKey: "shotHomeLightTitle", descKey: "shotHomeLightDesc" },
+  party: { src: "assets/screenshots/party-mode.png", titleKey: "shotPartyTitle", descKey: "shotPartyDesc" },
+  spin: { src: "assets/screenshots/SPIN-mode.png", titleKey: "shotSpinTitle", descKey: "shotSpinDesc" },
+  search: { src: "assets/screenshots/search-dark.png", titleKey: "shotSearchTitle", descKey: "shotSearchDesc" },
+  playlist: { src: "assets/screenshots/playlist.png", titleKey: "shotPlaylistTitle", descKey: "shotPlaylistDesc" },
+  settings: { src: "assets/screenshots/settings.png", titleKey: "shotSettingsTitle", descKey: "shotSettingsDesc" },
 };
+
+function prefersReducedMotion() {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 function detectLanguage() {
   const saved = localStorage.getItem("gyro.site.lang");
   if (saved === "es" || saved === "en") return saved;
-  const nav = (navigator.language || "en").toLowerCase();
-  return nav.startsWith("es") ? "es" : "en";
+  return (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en";
 }
 
 function detectOS() {
   const ua = navigator.userAgent.toLowerCase();
   if (ua.includes("android")) return "android";
   if (ua.includes("win")) return "windows";
+  if (ua.includes("mac os") || ua.includes("macintosh")) return "macos";
   if (ua.includes("linux")) return "linux";
   return "other";
 }
 
 let currentLang = detectLanguage();
-let currentTab = "home";
-let currentPalette = "jade";
-let currentTheme = "dark";
+let currentShot = "home";
+let heroLightPreview = false;
+let motionPlaying = !prefersReducedMotion();
+let lyricIndex = 0;
 const visitorOS = detectOS();
 
 function t(key) {
   return TRANSLATIONS[currentLang][key] ?? TRANSLATIONS.en[key] ?? key;
+}
+
+function updateHeroPreview() {
+  const img = document.getElementById("hero-player-img");
+  const title = document.getElementById("dock-mode-title");
+  const btn = document.getElementById("hero-theme-toggle");
+  if (img) {
+    img.src = heroLightPreview ? "assets/screenshots/home-light.png" : "assets/screenshots/home-dark.png";
+    img.alt = t(heroLightPreview ? "dockHomeLightTitle" : "dockHomeTitle");
+  }
+  if (title) {
+    title.textContent = t(heroLightPreview ? "dockHomeLightTitle" : "dockHomeTitle");
+  }
+  if (btn) {
+    btn.setAttribute("aria-pressed", String(heroLightPreview));
+    btn.textContent = t(heroLightPreview ? "dockSwitchDark" : "dockSwitchLight");
+  }
+}
+
+function updateWaveButtonLabel() {
+  const wavePill = document.getElementById("wave-pill");
+  const waveBtn = document.getElementById("wave-toggle");
+  if (wavePill) wavePill.setAttribute("data-playing", String(motionPlaying));
+  if (waveBtn) waveBtn.setAttribute("aria-label", t(motionPlaying ? "wavePauseLabel" : "wavePlayLabel"));
+  document.body.setAttribute("data-motion-paused", String(!motionPlaying));
 }
 
 function applyLanguage(lang) {
@@ -277,6 +338,9 @@ function applyLanguage(lang) {
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute("content", t("metaDesc"));
 
+  const primaryNav = document.getElementById("primary-nav");
+  if (primaryNav) primaryNav.setAttribute("aria-label", t("navPrimaryLabel"));
+
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     if (key) el.textContent = t(key);
@@ -286,96 +350,167 @@ function applyLanguage(lang) {
     btn.setAttribute("aria-pressed", String(btn.getAttribute("data-lang-btn") === lang));
   });
 
-  const primaryLabel = document.getElementById("hero-cta-label");
-  if (primaryLabel) {
-    if (visitorOS === "linux") primaryLabel.textContent = t("ctaPrimaryLinux");
-    else if (visitorOS === "windows") primaryLabel.textContent = t("ctaPrimaryWindows");
-    else if (visitorOS === "android") primaryLabel.textContent = t("ctaPrimaryAndroid");
-    else primaryLabel.textContent = t("ctaPrimaryGeneric");
+  const ctaLabel = document.getElementById("hero-cta-label");
+  if (ctaLabel) {
+    if (visitorOS === "linux") ctaLabel.textContent = t("ctaPrimaryLinux");
+    else if (visitorOS === "windows") ctaLabel.textContent = t("ctaPrimaryWindows");
+    else if (visitorOS === "macos") ctaLabel.textContent = t("ctaPrimaryMac");
+    else if (visitorOS === "android") ctaLabel.textContent = t("ctaPrimaryAndroid");
+    else ctaLabel.textContent = t("ctaPrimaryGeneric");
   }
 
-  updateGalleryImage();
+  updateHeroPreview();
+  updateWaveButtonLabel();
+  setLightboxShot(currentShot);
 }
 
-function updateGalleryImage(animate = false) {
-  const shot = GALLERY_SHOTS[currentTab] ?? GALLERY_SHOTS.home;
-  const img = document.getElementById("gallery-img");
-  const caption = document.getElementById("gallery-caption");
-  const heroImg = document.getElementById("hero-img");
+/* ==================== INTRO SPLASH ==================== */
+function initIntroSplash() {
+  const splash = document.getElementById("intro-splash");
+  if (!splash || prefersReducedMotion()) return;
 
-  const modeKey = currentTheme === "light" ? "light" : "dark";
+  splash.classList.add("is-active");
+  window.setTimeout(() => {
+    splash.classList.add("is-leaving");
+    window.setTimeout(() => {
+      splash.classList.remove("is-active", "is-leaving");
+    }, 600);
+  }, 900);
+}
+
+/* ==================== LIGHTBOX & NATIVE DIALOGS ==================== */
+function setLightboxShot(shotKey) {
+  const shot = LIGHTBOX_SHOTS[shotKey] ?? LIGHTBOX_SHOTS.home;
+  currentShot = shotKey in LIGHTBOX_SHOTS ? shotKey : "home";
+
+  const img = document.getElementById("lightbox-img");
+  const title = document.getElementById("lightbox-title");
+  const desc = document.getElementById("lightbox-desc");
+
   if (img) {
-    img.src = shot[modeKey];
-    img.alt = t(shot.captionKey);
-    if (animate && window.gsap && !prefersReducedMotion()) {
-      window.gsap.fromTo(
-        img,
-        { opacity: 0.35, scale: 0.985, y: 8 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.38, ease: "power2.out", overwrite: true },
-      );
-    }
+    img.src = shot.src;
+    img.alt = t(shot.titleKey);
   }
-  if (caption) {
-    caption.textContent = t(shot.captionKey);
-  }
-  if (heroImg) {
-    heroImg.src =
-      currentTheme === "light"
-        ? "assets/screenshots/home-light.png"
-        : "assets/screenshots/home-dark.png";
-  }
+  if (title) title.textContent = t(shot.titleKey);
+  if (desc) desc.textContent = t(shot.descKey);
+
+  document.querySelectorAll("[data-lb-shot]").forEach((btn) => {
+    btn.setAttribute("aria-selected", String(btn.getAttribute("data-lb-shot") === currentShot));
+  });
 }
 
-function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
+function initDialogs() {
+  const lightbox = document.getElementById("lightbox-dialog");
+  const macDialog = document.getElementById("macos-dialog");
 
-function applyPalette(palette) {
-  if (palette === "light") {
-    currentTheme = "light";
-    currentPalette = "light";
-    document.documentElement.setAttribute("data-theme", "light");
-    document.documentElement.removeAttribute("data-palette");
-  } else {
-    currentTheme = "dark";
-    currentPalette = palette;
-    document.documentElement.removeAttribute("data-theme");
-    if (palette === "jade") {
-      document.documentElement.removeAttribute("data-palette");
-    } else {
-      document.documentElement.setAttribute("data-palette", palette);
-    }
-  }
-
-  document.querySelectorAll("[data-palette-btn]").forEach((btn) => {
-    btn.setAttribute("aria-pressed", String(btn.getAttribute("data-palette-btn") === currentPalette));
+  document.querySelectorAll("[data-lightbox-open]").forEach((trigger) => {
+    trigger.addEventListener("click", () => {
+      const key = trigger.getAttribute("data-lightbox-open") || "home";
+      setLightboxShot(key);
+      if (lightbox && typeof lightbox.showModal === "function") {
+        lightbox.showModal();
+      }
+    });
   });
 
-  const themeBtn = document.getElementById("theme-toggle");
-  if (themeBtn) {
-    themeBtn.setAttribute("aria-pressed", String(currentTheme === "light"));
+  const lbTabs = Array.from(document.querySelectorAll("[data-lb-shot]"));
+  lbTabs.forEach((tab, idx) => {
+    tab.addEventListener("click", () => {
+      const key = tab.getAttribute("data-lb-shot");
+      if (key) setLightboxShot(key);
+    });
+    tab.addEventListener("keydown", (e) => {
+      let nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % lbTabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + lbTabs.length) % lbTabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = lbTabs.length - 1;
+      if (nextIdx >= 0) {
+        e.preventDefault();
+        const nextTab = lbTabs[nextIdx];
+        const key = nextTab.getAttribute("data-lb-shot");
+        if (key) setLightboxShot(key);
+        nextTab.focus();
+      }
+    });
+  });
+
+  const openMacBtn = document.getElementById("open-macos-note");
+  if (openMacBtn && macDialog) {
+    openMacBtn.addEventListener("click", () => {
+      if (typeof macDialog.showModal === "function") macDialog.showModal();
+    });
   }
 
-  updateGalleryImage();
-}
+  const copyBtn = document.getElementById("copy-macos-cmd");
+  const cmdEl = document.getElementById("macos-cmd");
+  if (copyBtn && cmdEl) {
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(cmdEl.textContent || "");
+        copyBtn.textContent = t("copiedBtn");
+        window.setTimeout(() => {
+          copyBtn.textContent = t("copyBtn");
+        }, 1800);
+      } catch {
+        // Clipboard permission unavailable
+      }
+    });
+  }
 
-function initMobilePlaceholders() {
-  document.querySelectorAll("img[data-mobile-src]").forEach((img) => {
-    const src = img.getAttribute("data-mobile-src");
-    if (!src) return;
-    const probe = new Image();
-    probe.onload = () => {
-      img.src = src;
-      img.classList.add("loaded");
+  // Mandatory fallback for browsers without native <dialog closedby="any">
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const isOutside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
-    probe.src = src;
+    document.querySelectorAll('dialog[closedby="any"]').forEach((dialog) => {
+      let pressedOutside = false;
+      dialog.addEventListener("pointerdown", (e) => {
+        pressedOutside = isOutside(e, dialog);
+      });
+      dialog.addEventListener("pointerup", (e) => {
+        if (pressedOutside && isOutside(e, dialog)) dialog.close();
+      });
+    });
+  }
+}
+
+/* ==================== CAPABILITIES ACCORDION ==================== */
+function initCapabilitiesAccordion() {
+  const rows = document.querySelectorAll("[data-cap-row]");
+  rows.forEach((row) => {
+    const trigger = row.querySelector(".capability-trigger");
+    if (!trigger) return;
+    trigger.addEventListener("click", () => {
+      const willOpen = !row.classList.contains("is-open");
+      rows.forEach((other) => {
+        other.classList.remove("is-open");
+        const otherBtn = other.querySelector(".capability-trigger");
+        if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
+      });
+      if (willOpen) {
+        row.classList.add("is-open");
+        trigger.setAttribute("aria-expanded", "true");
+      }
+    });
   });
 }
 
+/* ==================== LIVE LYRIC TICKER ==================== */
+function initLyricTicker() {
+  const keys = ["partyLyric1", "partyLyric2", "partyLyric3"];
+  const el = document.getElementById("lyric-ticker-text");
+  if (!el) return;
+
+  window.setInterval(() => {
+    if (!motionPlaying || prefersReducedMotion()) return;
+    lyricIndex = (lyricIndex + 1) % keys.length;
+    el.textContent = t(keys[lyricIndex]);
+  }, 3800);
+}
+
+/* ==================== GITHUB RELEASES HYDRATION ==================== */
 function highlightRecommendedOS() {
   if (visitorOS === "other") return;
   const card = document.querySelector(`[data-os-card="${visitorOS}"]`);
@@ -402,8 +537,7 @@ async function hydrateLatestRelease() {
     });
 
     const findAsset = (predicate) =>
-      assets.find((a) => typeof a.name === "string" && predicate(a.name.toLowerCase()))
-        ?.browser_download_url;
+      assets.find((a) => typeof a.name === "string" && predicate(a.name.toLowerCase()))?.browser_download_url;
 
     const urls = {
       appimage: findAsset((n) => n.endsWith(".appimage") && !n.endsWith(".sig")),
@@ -411,6 +545,7 @@ async function hydrateLatestRelease() {
       rpm: findAsset((n) => n.endsWith(".rpm")),
       exe: findAsset((n) => n.endsWith(".exe") && !n.endsWith(".sig")),
       msi: findAsset((n) => n.endsWith(".msi") && !n.endsWith(".sig")),
+      dmg: findAsset((n) => n.endsWith(".dmg")),
       apk: findAsset((n) => n.endsWith(".apk")),
     };
 
@@ -424,166 +559,40 @@ async function hydrateLatestRelease() {
     const heroCta = document.getElementById("hero-cta");
     if (heroCta) {
       if (visitorOS === "linux" && urls.appimage) heroCta.setAttribute("href", urls.appimage);
-      else if (visitorOS === "windows" && (urls.exe || urls.msi))
-        heroCta.setAttribute("href", urls.exe || urls.msi);
+      else if (visitorOS === "windows" && (urls.exe || urls.msi)) heroCta.setAttribute("href", urls.exe || urls.msi);
+      else if (visitorOS === "macos" && urls.dmg) heroCta.setAttribute("href", urls.dmg);
       else if (visitorOS === "android" && urls.apk) heroCta.setAttribute("href", urls.apk);
     }
   } catch {
-    // Keep fallback links pointing to GitHub Releases
+    // Fallback links remain pointing to GitHub Releases
   }
 }
 
-function initScrollReveals() {
-  const els = document.querySelectorAll(".reveal");
-  if (!("IntersectionObserver" in window)) {
-    els.forEach((el) => el.classList.add("visible"));
-    return;
-  }
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          io.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.12 },
-  );
-  els.forEach((el) => io.observe(el));
-}
-
-let activeMobileStep = 0;
-
-const PHONE_AURA_COLORS = [
-  "radial-gradient(circle at 50% 45%, rgba(var(--accent-rgb), 0.30), transparent 66%)",
-  "radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.26), transparent 66%)",
-  "radial-gradient(circle at 50% 45%, rgba(244, 114, 182, 0.26), transparent 66%)",
-];
-
-function setMobileIndicators(idx) {
-  const steps = document.querySelectorAll("[data-mobile-step]");
-  const dots = document.querySelectorAll("[data-phone-dot]");
-  const clamped = Math.max(0, Math.min(steps.length - 1, idx));
-  activeMobileStep = clamped;
-
-  steps.forEach((step, i) => {
-    const isCurrent = i === clamped;
-    step.classList.toggle("active", isCurrent);
-    step.setAttribute("aria-selected", String(isCurrent));
-  });
-
-  dots.forEach((dot, i) => {
-    dot.classList.toggle("active", i === clamped);
-  });
-
-  const aura = document.getElementById("phone-aura");
-  if (aura) {
-    aura.style.background = PHONE_AURA_COLORS[clamped] ?? PHONE_AURA_COLORS[0];
-  }
-}
-
-function setActiveMobileStep(idx, animate = true) {
-  const slides = document.querySelectorAll("[data-phone-slide]");
-  if (!slides.length) return;
-
-  const clamped = Math.max(0, Math.min(slides.length - 1, idx));
-  const changed = clamped !== activeMobileStep;
-  setMobileIndicators(clamped);
-
-  // On desktop when GSAP scroll-scrub owns the slides, scrolling drives the slide position.
-  if (document.documentElement.classList.contains("gsap-mobile-scrub")) {
-    return;
-  }
-
-  const gsap = window.gsap;
-  slides.forEach((slide, i) => {
-    const isCurrent = i === clamped;
-    if (animate && changed && gsap && !prefersReducedMotion()) {
-      if (isCurrent) {
-        slide.classList.add("active");
-        gsap.fromTo(
-          slide,
-          { autoAlpha: 0, y: 18, scale: 0.96 },
-          { autoAlpha: 1, y: 0, scale: 1, duration: 0.42, ease: "power3.out", overwrite: true },
-        );
-      } else {
-        gsap.to(slide, {
-          autoAlpha: 0,
-          y: -14,
-          scale: 0.98,
-          duration: 0.28,
-          ease: "power2.inOut",
-          overwrite: true,
-          onComplete: () => slide.classList.remove("active"),
+/* ==================== SCROLL REVEALS & GSAP ==================== */
+function initScrollEffects() {
+  const reveals = document.querySelectorAll(".reveal");
+  if (!prefersReducedMotion() && "IntersectionObserver" in window) {
+    document.documentElement.classList.add("js-reveal-ready");
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            io.unobserve(entry.target);
+          }
         });
-      }
-    } else {
-      slide.classList.toggle("active", isCurrent);
-      slide.style.opacity = isCurrent ? "1" : "0";
-      slide.style.visibility = isCurrent ? "visible" : "hidden";
-      slide.style.transform = "none";
-    }
-  });
-}
+      },
+      { threshold: 0.12 },
+    );
+    reveals.forEach((el) => io.observe(el));
+  }
 
-function initMobileStoryInteractions() {
-  document.querySelectorAll("[data-mobile-step]").forEach((step) => {
-    const idx = Number(step.getAttribute("data-mobile-step"));
-    const activate = () => {
-      if (document.documentElement.classList.contains("gsap-mobile-scrub")) {
-        step.scrollIntoView({ behavior: "smooth", block: "center" });
-      } else {
-        setActiveMobileStep(idx, true);
-      }
-    };
-    step.addEventListener("click", activate);
-    step.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        activate();
-      }
-    });
-  });
-
-  document.querySelectorAll("[data-phone-dot]").forEach((dot) => {
-    const idx = Number(dot.getAttribute("data-phone-dot"));
-    dot.addEventListener("click", () => {
-      const targetStep = document.querySelector(`[data-mobile-step="${idx}"]`);
-      if (targetStep && document.documentElement.classList.contains("gsap-mobile-scrub")) {
-        targetStep.scrollIntoView({ behavior: "smooth", block: "center" });
-      } else {
-        setActiveMobileStep(idx, true);
-      }
-    });
-  });
-
-  setActiveMobileStep(0, false);
-}
-
-function initCardSpotlights() {
-  if (!window.matchMedia("(pointer: fine)").matches) return;
-  document.querySelectorAll(".bento-card").forEach((card) => {
-    card.addEventListener("pointermove", (e) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - rect.left}px`);
-      card.style.setProperty("--my", `${e.clientY - rect.top}px`);
-    });
-  });
-}
-
-function initGsapAnimations() {
   const gsap = window.gsap;
   const ScrollTrigger = window.ScrollTrigger;
-  if (!gsap || !ScrollTrigger || prefersReducedMotion()) {
-    initScrollReveals();
-    return;
-  }
+  if (!gsap || !ScrollTrigger || prefersReducedMotion()) return;
 
-  document.documentElement.classList.add("gsap-ready");
   gsap.registerPlugin(ScrollTrigger);
 
-  // 0. Top page scroll progress bar
   gsap.to("#scroll-progress", {
     scaleX: 1,
     ease: "none",
@@ -591,12 +600,11 @@ function initGsapAnimations() {
       trigger: document.documentElement,
       start: "top top",
       end: "bottom bottom",
-      scrub: 0.2,
+      scrub: 0.15,
     },
   });
 
-  // Active nav link highlight per section
-  ["desktop", "features", "mobile", "download"].forEach((id) => {
+  ["modes", "capabilities", "party", "download"].forEach((id) => {
     const section = document.getElementById(id);
     const link = document.querySelector(`.nav-links a[href="#${id}"]`);
     if (!section || !link) return;
@@ -608,352 +616,49 @@ function initGsapAnimations() {
     });
   });
 
-  // 1. Hero entrance choreography
-  const heroTl = gsap.timeline({ defaults: { ease: "power3.out" } });
-  heroTl
-    .from(".hero-anim", {
-      y: 26,
-      opacity: 0,
-      duration: 0.72,
-      stagger: 0.08,
-      clearProps: "transform,opacity",
-    })
-    .from(
-      ".hero-window",
-      {
-        y: 44,
-        opacity: 0,
-        scale: 0.94,
-        rotateX: 9,
-        duration: 0.95,
-        ease: "power3.out",
-      },
-      "-=0.42",
-    )
-    .from(
-      ".hero-float-chip",
-      {
-        y: 22,
-        opacity: 0,
-        scale: 0.92,
-        duration: 0.65,
-        stagger: 0.12,
-        ease: "power3.out",
-      },
-      "-=0.5",
-    );
-
-  // Floating hero chips subtle parallax & live EQ
-  gsap.to(".chip-left", {
-    y: -36,
-    ease: "none",
-    scrollTrigger: {
-      trigger: ".hero-stage",
-      start: "top bottom",
-      end: "bottom top",
-      scrub: 0.7,
-    },
-  });
-
-  gsap.to(".chip-right", {
-    y: -52,
-    ease: "none",
-    scrollTrigger: {
-      trigger: ".hero-stage",
-      start: "top bottom",
-      end: "bottom top",
-      scrub: 0.9,
-    },
-  });
-
-  gsap.utils.toArray(".chip-eq span").forEach((bar, i) => {
-    gsap.to(bar, {
-      scaleY: 0.95 - (i % 2) * 0.2,
-      duration: 0.38 + i * 0.08,
-      repeat: -1,
-      yoyo: true,
-      ease: "sine.inOut",
-      delay: i * 0.1,
-    });
-  });
-
-  // 2. Hero 3D perspective scroll-scrub & glow parallax
-  gsap.fromTo(
-    ".hero-window",
-    { rotateX: 6, scale: 0.97 },
-    {
-      rotateX: 0,
-      scale: 1,
-      ease: "none",
-      scrollTrigger: {
-        trigger: ".hero-stage",
-        start: "top 85%",
-        end: "center 45%",
-        scrub: 0.6,
-      },
-    },
-  );
-
-  gsap.to(".hero-glow", {
-    y: -52,
-    scale: 1.08,
-    ease: "none",
-    scrollTrigger: {
-      trigger: ".hero-stage",
-      start: "top bottom",
-      end: "bottom top",
-      scrub: 0.8,
-    },
-  });
-
-  // 3. Section headings reveal
-  gsap.utils.toArray(".section-head").forEach((head) => {
-    gsap.from(head, {
-      y: 28,
-      opacity: 0,
-      duration: 0.7,
-      ease: "power3.out",
-      clearProps: "transform,opacity",
-      scrollTrigger: {
-        trigger: head,
-        start: "top 86%",
-        once: true,
-      },
-    });
-  });
-
-  // 4. Desktop gallery frame reveal
-  gsap.from("#desktop .window-frame", {
-    y: 34,
+  gsap.from(".hero-anim", {
+    y: 26,
     opacity: 0,
-    scale: 0.97,
-    duration: 0.8,
-    ease: "power3.out",
-    clearProps: "transform,opacity",
-    scrollTrigger: {
-      trigger: "#desktop .window-frame",
-      start: "top 84%",
-      once: true,
-    },
-  });
-
-  // 5. Bento cards staggered cascade
-  gsap.from(".bento-card", {
-    y: 34,
-    opacity: 0,
-    scale: 0.97,
-    duration: 0.68,
-    stagger: 0.08,
-    ease: "power3.out",
-    clearProps: "transform,opacity",
-    scrollTrigger: {
-      trigger: ".bento-grid",
-      start: "top 82%",
-      once: true,
-    },
-  });
-
-  // 6. Live 5-band EQ visualizer bars
-  gsap.utils.toArray(".eq-bars span").forEach((bar, i) => {
-    gsap.to(bar, {
-      scaleY: 0.95 - (i % 2) * 0.15,
-      duration: 0.42 + i * 0.09,
-      repeat: -1,
-      yoyo: true,
-      ease: "sine.inOut",
-      delay: i * 0.11,
-    });
-  });
-
-  // 7. Mobile sticky phone scrollytelling: exact viewport-center focus + 1:1 scrubbed slides
-  const mm = gsap.matchMedia();
-  mm.add("(min-width: 768px)", () => {
-    const slides = gsap.utils.toArray("[data-phone-slide]");
-    const steps = gsap.utils.toArray("[data-mobile-step]");
-    if (slides.length < 2 || steps.length < 2) return;
-
-    document.documentElement.classList.add("gsap-mobile-scrub");
-
-    // Stack slides cleanly: slide 0 visible, slides 1..N parked below viewport
-    slides.forEach((slide, i) => {
-      slide.classList.add("active");
-      gsap.set(slide, {
-        autoAlpha: 1,
-        yPercent: i === 0 ? 0 : 100,
-        scale: 1,
-        zIndex: i + 1,
-      });
-    });
-
-    // Each step focuses smoothly as it enters the center of the viewport
-    steps.forEach((step, idx) => {
-      const isLast = idx === steps.length - 1;
-      const focusTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: step,
-          start: "top 86%",
-          end: "bottom 14%",
-          scrub: 0.25,
-        },
-      });
-
-      focusTl
-        .fromTo(
-          step,
-          { opacity: 0.16, scale: 0.96, x: 0 },
-          { opacity: 1, scale: 1, x: 8, duration: 0.36, ease: "power2.out" },
-        )
-        .to(step, { opacity: 1, scale: 1, x: 8, duration: 0.28, ease: "none" });
-
-      if (!isLast) {
-        focusTl.to(step, { opacity: 0.16, scale: 0.96, x: 0, duration: 0.36, ease: "power2.in" });
-      }
-
-      ScrollTrigger.create({
-        trigger: step,
-        start: "top 55%",
-        end: "bottom 45%",
-        onEnter: () => setMobileIndicators(idx),
-        onEnterBack: () => setMobileIndicators(idx),
-      });
-    });
-
-    // Lock slide progress mathematically from first step center to last step center
-    const scrubTl = gsap.timeline({
-      defaults: { ease: "none" },
-      scrollTrigger: {
-        trigger: steps[0],
-        start: "center center",
-        endTrigger: steps[steps.length - 1],
-        end: "center center",
-        scrub: 0.3,
-      },
-    });
-
-    for (let i = 0; i < slides.length - 1; i++) {
-      scrubTl
-        .to(
-          slides[i],
-          {
-            scale: 0.92,
-            opacity: 0.18,
-            duration: 1,
-          },
-          i,
-        )
-        .fromTo(
-          slides[i + 1],
-          { yPercent: 100 },
-          { yPercent: 0, duration: 1 },
-          i,
-        );
-    }
-
-    return () => {
-      document.documentElement.classList.remove("gsap-mobile-scrub");
-      slides.forEach((slide) => gsap.set(slide, { clearProps: "all" }));
-      steps.forEach((step) => gsap.set(step, { clearProps: "all" }));
-      setActiveMobileStep(activeMobileStep, false);
-    };
-  });
-
-  gsap.from(".mobile-phone-sticky", {
-    y: 36,
-    opacity: 0,
-    duration: 0.85,
-    ease: "power3.out",
-    clearProps: "transform,opacity",
-    scrollTrigger: {
-      trigger: ".mobile-story",
-      start: "top 82%",
-      once: true,
-    },
-  });
-
-  // 8. Download cards stagger
-  gsap.from(".download-card", {
-    y: 30,
-    opacity: 0,
-    duration: 0.65,
+    duration: 0.78,
     stagger: 0.1,
+    delay: 0.75,
     ease: "power3.out",
     clearProps: "transform,opacity",
-    scrollTrigger: {
-      trigger: ".download-grid",
-      start: "top 85%",
-      once: true,
-    },
   });
-
-  // 9. Subtle magnetic hover on primary CTA (desktop fine pointers only)
-  if (window.matchMedia("(pointer: fine)").matches) {
-    document.querySelectorAll(".magnetic-btn").forEach((btn) => {
-      const xTo = gsap.quickTo(btn, "x", { duration: 0.35, ease: "power3.out" });
-      const yTo = gsap.quickTo(btn, "y", { duration: 0.35, ease: "power3.out" });
-      btn.addEventListener("pointermove", (e) => {
-        const rect = btn.getBoundingClientRect();
-        const relX = (e.clientX - rect.left - rect.width / 2) * 0.22;
-        const relY = (e.clientY - rect.top - rect.height / 2) * 0.28;
-        xTo(relX);
-        yTo(relY);
-      });
-      btn.addEventListener("pointerleave", () => {
-        gsap.to(btn, { x: 0, y: 0, duration: 0.55, ease: "elastic.out(1, 0.45)" });
-      });
-    });
-  }
 }
 
-function boot() {
+/* ==================== BOOTSTRAP ==================== */
+document.addEventListener("DOMContentLoaded", () => {
+  initIntroSplash();
+
   document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const next = btn.getAttribute("data-lang-btn");
-      if (next === "es" || next === "en") applyLanguage(next);
+      const lang = btn.getAttribute("data-lang-btn");
+      if (lang === "es" || lang === "en") applyLanguage(lang);
     });
   });
 
-  document.querySelectorAll("[data-tab-btn]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = btn.getAttribute("data-tab-btn");
-      if (!next || !GALLERY_SHOTS[next]) return;
-      currentTab = next;
-      document.querySelectorAll("[data-tab-btn]").forEach((b) => {
-        b.setAttribute("aria-selected", String(b === btn));
-      });
-      updateGalleryImage(true);
+  const waveBtn = document.getElementById("wave-toggle");
+  if (waveBtn) {
+    waveBtn.addEventListener("click", () => {
+      motionPlaying = !motionPlaying;
+      updateWaveButtonLabel();
     });
-  });
+  }
 
-  document.querySelectorAll("[data-palette-btn]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const p = btn.getAttribute("data-palette-btn");
-      if (!p) return;
-      applyPalette(p);
-      if (window.gsap && !prefersReducedMotion()) {
-        window.gsap.fromTo(
-          ".palette-card",
-          { scale: 0.99 },
-          { scale: 1, duration: 0.35, ease: "power2.out", overwrite: true },
-        );
-      }
-    });
-  });
-
-  const themeToggle = document.getElementById("theme-toggle");
-  if (themeToggle) {
-    themeToggle.addEventListener("click", () => {
-      applyPalette(currentTheme === "light" ? "jade" : "light");
+  const heroThemeBtn = document.getElementById("hero-theme-toggle");
+  if (heroThemeBtn) {
+    heroThemeBtn.addEventListener("click", () => {
+      heroLightPreview = !heroLightPreview;
+      updateHeroPreview();
     });
   }
 
   applyLanguage(currentLang);
-  applyPalette("jade");
   highlightRecommendedOS();
-  initMobilePlaceholders();
-  initMobileStoryInteractions();
-  initCardSpotlights();
-  initGsapAnimations();
-  void hydrateLatestRelease();
-}
-
-boot();
+  initCapabilitiesAccordion();
+  initDialogs();
+  initLyricTicker();
+  initScrollEffects();
+  hydrateLatestRelease();
+});
