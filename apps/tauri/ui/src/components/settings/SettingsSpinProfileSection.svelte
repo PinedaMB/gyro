@@ -3,7 +3,8 @@
 </script>
 
 <script lang="ts">
-  import { Camera, Radio, Trash2, User } from "lucide-svelte";
+  import { Camera, Check, Radio, Save, Trash2, User } from "lucide-svelte";
+  import { onDestroy } from "svelte";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import SpinAvatar from "../spin/SpinAvatar.svelte";
@@ -16,9 +17,37 @@
   let nameInputEl = $state<HTMLInputElement | null>(null);
   let pendingCropFile = $state<File | null>(null);
   let cropOpen = $state(false);
-  let hasProfileIdentity = $derived(
-    Boolean(player.spinAvatar) || player.spinDisplayName.trim().length > 0,
+  let draftName = $state(player.spinDisplayName);
+  let draftAvatar = $state<string | null>(player.spinAvatar);
+  let lastStoreName = player.spinDisplayName;
+  let lastStoreAvatar = player.spinAvatar;
+  let justSaved = $state(false);
+  let savedTimer: number | undefined;
+
+  let isDirty = $derived(
+    draftName.trim().slice(0, 28) !== player.spinDisplayName.trim() ||
+      draftAvatar !== player.spinAvatar,
   );
+  let hasProfileIdentity = $derived(
+    Boolean(draftAvatar) || draftName.trim().length > 0,
+  );
+
+  $effect(() => {
+    const storeName = player.spinDisplayName;
+    const storeAvatar = player.spinAvatar;
+    if (storeName !== lastStoreName) {
+      lastStoreName = storeName;
+      draftName = storeName;
+    }
+    if (storeAvatar !== lastStoreAvatar) {
+      lastStoreAvatar = storeAvatar;
+      draftAvatar = storeAvatar;
+    }
+  });
+
+  onDestroy(() => {
+    window.clearTimeout(savedTimer);
+  });
 
   $effect(() => {
     const seq = player.spinProfileFocusSeq;
@@ -39,6 +68,22 @@
     pendingCropFile = file;
     cropOpen = true;
   }
+
+  function saveProfile() {
+    if (!isDirty) return;
+    player.setSpinProfile(draftName, draftAvatar);
+    lastStoreName = player.spinDisplayName;
+    lastStoreAvatar = player.spinAvatar;
+    draftName = player.spinDisplayName;
+    draftAvatar = player.spinAvatar;
+    nameInputEl?.blur();
+    player.showToast(t("settings.spin_profile_saved"));
+    justSaved = true;
+    window.clearTimeout(savedTimer);
+    savedTimer = window.setTimeout(() => {
+      justSaved = false;
+    }, 2000);
+  }
 </script>
 
 <SectionCard bind:rootEl={sectionEl} title={t("settings.spin_profile")} overflowHidden={false}>
@@ -50,8 +95,8 @@
     <div class="flex items-center gap-3.5 min-w-0">
       {#if hasProfileIdentity}
         <SpinAvatar
-          src={player.spinAvatar}
-          name={player.spinDisplayName || "?"}
+          src={draftAvatar}
+          name={draftName || "?"}
           size="lg"
         />
       {:else}
@@ -79,11 +124,11 @@
         <Camera size={13} />
         {t("settings.spin_avatar_change")}
       </button>
-      {#if player.spinAvatar}
+      {#if draftAvatar}
         <button
           type="button"
           class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400"
-          onclick={() => player.setSpinAvatar(null)}
+          onclick={() => (draftAvatar = null)}
         >
           <Trash2 size={13} />
           {t("settings.spin_avatar_remove")}
@@ -113,13 +158,42 @@
         id="settings-spin-display-name"
         type="text"
         maxlength={28}
-        value={player.spinDisplayName}
+        enterkeyhint="done"
+        value={draftName}
         placeholder={t("spin.display_name_placeholder")}
         class="w-full sm:w-56 px-3 py-2 rounded-xl bg-[var(--bg)]/65 border border-[var(--border)] focus:border-[var(--accent-border)] text-[13px] font-semibold text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/60 transition-colors"
-        oninput={(e) => player.setSpinDisplayName((e.currentTarget as HTMLInputElement).value)}
+        oninput={(e) => (draftName = (e.currentTarget as HTMLInputElement).value.slice(0, 28))}
+        onkeydown={(e) => {
+          if (e.key === "Enter" && isDirty) {
+            e.preventDefault();
+            saveProfile();
+          }
+        }}
       />
     {/snippet}
   </SettingRow>
+
+  <div class="px-3.5 sm:px-4 py-3 flex items-center justify-between gap-3">
+    <span class="text-[12px] text-[var(--text-muted)]" role="status" aria-live="polite">
+      {#if isDirty}
+        {t("settings.spin_profile_unsaved")}
+      {:else if justSaved}
+        <span class="inline-flex items-center gap-1 text-[var(--accent-bright)] font-semibold">
+          <Check size={13} aria-hidden="true" />
+          {t("settings.spin_profile_saved")}
+        </span>
+      {/if}
+    </span>
+    <button
+      type="button"
+      class="pill-btn primary shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
+      disabled={!isDirty}
+      onclick={saveProfile}
+    >
+      <Save size={13} aria-hidden="true" />
+      <span>{t("settings.spin_profile_save")}</span>
+    </button>
+  </div>
 </SectionCard>
 
 <SpinAvatarCropModal
@@ -129,5 +203,5 @@
     cropOpen = false;
     pendingCropFile = null;
   }}
-  onApply={(dataUrl) => player.setSpinAvatar(dataUrl)}
+  onApply={(dataUrl) => (draftAvatar = dataUrl)}
 />

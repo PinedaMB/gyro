@@ -475,22 +475,23 @@ export async function renderLyricsCard(
   ctx.fillRect(0, 0, width, height * 0.36);
 
   // Header: cover + vertically centered title & artist
-  const pad = 88;
-  const coverSize = 140;
+  const pad = 72;
+  const coverSize = 164;
+  const coverRadius = 14;
   const headerY = pad;
 
   ctx.save();
   ctx.shadowColor = pal.isLight ? "rgba(15, 23, 42, 0.18)" : "rgba(0, 0, 0, 0.45)";
   ctx.shadowBlur = 36;
   ctx.shadowOffsetY = 14;
-  drawRoundedRect(ctx, pad, headerY, coverSize, coverSize, 26);
+  drawRoundedRect(ctx, pad, headerY, coverSize, coverSize, coverRadius);
   ctx.fillStyle = pal.badgeBg;
   ctx.fill();
   ctx.restore();
 
   if (coverImg) {
     ctx.save();
-    drawRoundedRect(ctx, pad, headerY, coverSize, coverSize, 26);
+    drawRoundedRect(ctx, pad, headerY, coverSize, coverSize, coverRadius);
     ctx.clip();
     const s = Math.min(coverImg.naturalWidth, coverImg.naturalHeight);
     const sx = (coverImg.naturalWidth - s) / 2;
@@ -500,7 +501,7 @@ export async function renderLyricsCard(
 
     // Subtle crisp border ring around cover art
     ctx.save();
-    drawRoundedRect(ctx, pad + 1, headerY + 1, coverSize - 2, coverSize - 2, 25);
+    drawRoundedRect(ctx, pad + 1, headerY + 1, coverSize - 2, coverSize - 2, coverRadius - 1);
     ctx.strokeStyle = pal.isLight ? "rgba(24, 24, 27, 0.10)" : "rgba(255, 255, 255, 0.20)";
     ctx.lineWidth = 2;
     ctx.stroke();
@@ -514,23 +515,23 @@ export async function renderLyricsCard(
     ctx.textAlign = "left";
   }
 
-  const metaX = pad + coverSize + 34;
+  const metaX = pad + coverSize + 36;
   const metaMaxW = width - metaX - pad;
   const headerCenterY = headerY + coverSize / 2;
 
   ctx.textBaseline = "middle";
   ctx.fillStyle = pal.text;
-  ctx.font = `800 42px ${fontFamily}`;
-  ctx.fillText(truncateText(ctx, opts.title || "Gyro", metaMaxW), metaX, headerCenterY - 22);
+  ctx.font = `800 48px ${fontFamily}`;
+  ctx.fillText(truncateText(ctx, opts.title || "Gyro", metaMaxW), metaX, headerCenterY - 25);
 
   ctx.fillStyle = pal.muted;
-  ctx.font = `600 32px ${fontFamily}`;
-  ctx.fillText(truncateText(ctx, opts.artist || "", metaMaxW), metaX, headerCenterY + 26);
+  ctx.font = `600 36px ${fontFamily}`;
+  ctx.fillText(truncateText(ctx, opts.artist || "", metaMaxW), metaX, headerCenterY + 29);
 
   // Lyrics block in the center — bold hero typography (+ optional per-line translations)
-  const contentTop = headerY + coverSize + 74;
-  const footerLineY = height - 144;
-  const contentBottom = footerLineY - 46;
+  const contentTop = headerY + coverSize + 64;
+  const footerLineY = height - 138;
+  const contentBottom = footerLineY - 40;
   const availH = contentBottom - contentTop;
   const maxTextW = width - pad * 2;
   const align: LyricsCardAlign = opts.align ?? "left";
@@ -554,15 +555,15 @@ export async function renderLyricsCard(
   const hasTranslations = blocks.some((b) => b.translation != null);
   const maxFontSize = hasTranslations
     ? blocks.length <= 2
-      ? 62
+      ? 68
       : blocks.length === 3
-        ? 54
-        : 46
+        ? 60
+        : 52
     : blocks.length <= 2
-      ? 78
+      ? 88
       : blocks.length === 3
-        ? 68
-        : 58;
+        ? 78
+        : 68;
 
   interface WrappedBlock {
     origLines: string[];
@@ -690,8 +691,8 @@ export async function renderLyricsCard(
   ctx.restore();
 
   // Footer: real Gyro app logo + wordmark
-  const footerY = height - 74;
-  const logoSize = 44;
+  const footerY = height - 70;
+  const logoSize = 52;
   if (logoImg) {
     ctx.drawImage(logoImg, pad, footerY - logoSize / 2, logoSize, logoSize);
   } else {
@@ -709,8 +710,8 @@ export async function renderLyricsCard(
   ctx.textBaseline = "middle";
   ctx.fillStyle = pal.text;
   ctx.globalAlpha = 0.88;
-  ctx.font = `800 31px ${fontFamily}`;
-  ctx.fillText("Gyro", pad + (logoImg ? logoSize + 15 : 46), footerY + 1);
+  ctx.font = `800 36px ${fontFamily}`;
+  ctx.fillText("Gyro", pad + (logoImg ? logoSize + 16 : 48), footerY + 1);
   ctx.globalAlpha = 1;
 }
 

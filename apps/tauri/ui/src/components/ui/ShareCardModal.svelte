@@ -137,120 +137,128 @@
   }
 </script>
 
-<ModalSheet {open} {title} label={title} closeLabel={t("spin.close")} maxWidth={440} {onClose}>
-  <div class="p-5 space-y-4">
+<ModalSheet {open} {title} label={title} closeLabel={t("spin.close")} maxWidth={820} {onClose}>
+  <div class="p-4 sm:p-5 md:p-6 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_272px] gap-4 md:gap-6 md:items-stretch">
     <!-- Live high-DPI canvas preview -->
-    <div class="flex justify-center py-1">
+    <div class="flex items-center justify-center rounded-2xl bg-[var(--bg)]/50 border border-[var(--border)]/70 p-3 sm:p-4 md:p-5 min-h-[260px]">
       <canvas
         bind:this={canvasEl}
         class="rounded-2xl [box-shadow:var(--shadow-hero)] {canvasClass}"
       ></canvas>
     </div>
 
-    <!-- Theme, aspect & optional extra controls -->
-    <div class="space-y-2.5">
-      <div class="flex items-center justify-between gap-3 flex-wrap">
-        <div class="flex items-center gap-2" role="radiogroup" aria-label={t("lyrics.card_theme")}>
-          {#each LYRICS_CARD_THEMES as item}
+    <!-- Controls & Action buttons -->
+    <div class="flex flex-col justify-between gap-4 min-w-0">
+      <!-- Theme, aspect & optional extra controls -->
+      <div class="space-y-3.5">
+        <div class="flex items-center justify-between gap-3 flex-wrap md:flex-col md:items-stretch md:gap-3.5">
+          <div class="flex items-center gap-2 flex-wrap" role="radiogroup" aria-label={t("lyrics.card_theme")}>
+            {#each LYRICS_CARD_THEMES as item}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={theme === item.id}
+                aria-label={item.id}
+                class="relative w-7 h-7 md:w-8 md:h-8 rounded-full border-2 overflow-hidden transition-transform active:scale-90 {theme === item.id
+                  ? 'border-[var(--accent-bright)] scale-110 shadow-md'
+                  : 'border-[var(--border-strong)] opacity-80 hover:opacity-100'}"
+                style="background: {item.id === 'cover' ? coverSwatchGradient(ambientRgb) : item.swatch};"
+                onclick={() => (theme = item.id)}
+              >
+                {#if item.id === "blur" && coverThumbUrl}
+                  <img
+                    src={coverThumbUrl}
+                    alt=""
+                    class="w-full h-full object-cover scale-125 blur-[2px]"
+                  />
+                {/if}
+              </button>
+            {/each}
+          </div>
+
+          <div class="inline-flex md:grid md:grid-flow-col md:auto-cols-fr items-center rounded-full p-0.5 bg-[var(--surface)] border border-[var(--border)] text-[12px] font-bold">
+            {#each aspects as item (item.id)}
+              <button
+                type="button"
+                aria-pressed={aspect === item.id}
+                class="px-2.5 py-1 md:py-1.5 rounded-full transition-colors text-center {aspect === item.id
+                  ? 'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+                onclick={() => (aspect = item.id)}
+              >
+                {item.label}
+              </button>
+            {/each}
+          </div>
+        </div>
+
+        {#if extraControls}
+          {@render extraControls()}
+        {/if}
+      </div>
+
+      <div class="space-y-2.5">
+        {#if feedback}
+          <div
+            transition:fade={{ duration: 140 }}
+            role="status"
+            aria-live="polite"
+            class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-semibold border {feedback.kind === 'err'
+              ? 'bg-[var(--danger)]/12 border-[var(--danger)]/30 text-[var(--danger-text)]'
+              : 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'}"
+          >
+            {#if feedback.kind === "ok"}
+              <Check size={13} />
+            {/if}
+            <span>{feedback.text}</span>
+          </div>
+        {/if}
+
+        <!-- Action buttons -->
+        <div class="flex items-center gap-2 md:flex-col md:items-stretch">
+          <button
+            type="button"
+            class="pill-btn primary flex-1 md:flex-none md:w-full justify-center !py-2.5"
+            disabled={busy}
+            onclick={() => void handleShare()}
+          >
+            <Share2 size={14} />
+            {t("spin.share")}
+          </button>
+          <div class="flex items-center gap-2">
             <button
               type="button"
-              role="radio"
-              aria-checked={theme === item.id}
-              aria-label={item.id}
-              class="relative w-7 h-7 rounded-full border-2 overflow-hidden transition-transform active:scale-90 {theme === item.id
-                ? 'border-[var(--accent-bright)] scale-110 shadow-md'
-                : 'border-[var(--border-strong)] opacity-80 hover:opacity-100'}"
-              style="background: {item.id === 'cover' ? coverSwatchGradient(ambientRgb) : item.swatch};"
-              onclick={() => (theme = item.id)}
+              class="pill-btn justify-center !px-3.5 !py-2.5 md:flex-1"
+              disabled={busy}
+              title={t("lyrics.card_save")}
+              aria-label={t("lyrics.card_save")}
+              onclick={() => void handleDownload()}
             >
-              {#if item.id === "blur" && coverThumbUrl}
-                <img
-                  src={coverThumbUrl}
-                  alt=""
-                  class="w-full h-full object-cover scale-125 blur-[2px]"
-                />
+              {#if saved}
+                <Check size={14} class="text-[var(--accent-bright)]" />
+              {:else}
+                <Download size={14} />
               {/if}
+              PNG
             </button>
-          {/each}
-        </div>
-
-        <div class="inline-flex items-center rounded-full p-0.5 bg-[var(--surface)] border border-[var(--border)] text-[11.5px] font-bold">
-          {#each aspects as item (item.id)}
             <button
               type="button"
-              aria-pressed={aspect === item.id}
-              class="px-2.5 py-1 rounded-full transition-colors {aspect === item.id
-                ? 'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-              onclick={() => (aspect = item.id)}
+              class="pill-btn justify-center !w-10 !h-10 !p-0 md:!w-auto md:!h-auto md:!px-3.5 md:!py-2.5 md:flex-1 shrink-0"
+              disabled={busy}
+              title={t("spin.copy")}
+              aria-label={t("spin.copy")}
+              onclick={() => void handleCopy()}
             >
-              {item.label}
+              {#if copied}
+                <Check size={14} class="text-[var(--accent-bright)]" />
+              {:else}
+                <Copy size={14} />
+              {/if}
+              <span class="hidden md:inline">{t("spin.copy")}</span>
             </button>
-          {/each}
+          </div>
         </div>
       </div>
-
-      {#if extraControls}
-        {@render extraControls()}
-      {/if}
-    </div>
-
-    {#if feedback}
-      <div
-        transition:fade={{ duration: 140 }}
-        role="status"
-        aria-live="polite"
-        class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-semibold border {feedback.kind === 'err'
-          ? 'bg-[var(--danger)]/12 border-[var(--danger)]/30 text-[var(--danger-text)]'
-          : 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'}"
-      >
-        {#if feedback.kind === "ok"}
-          <Check size={13} />
-        {/if}
-        <span>{feedback.text}</span>
-      </div>
-    {/if}
-
-    <!-- Action buttons -->
-    <div class="flex items-center gap-2">
-      <button
-        type="button"
-        class="pill-btn primary flex-1 justify-center !py-2.5"
-        disabled={busy}
-        onclick={() => void handleShare()}
-      >
-        <Share2 size={14} />
-        {t("spin.share")}
-      </button>
-      <button
-        type="button"
-        class="pill-btn justify-center !px-3.5 !py-2.5"
-        disabled={busy}
-        title={t("lyrics.card_save")}
-        aria-label={t("lyrics.card_save")}
-        onclick={() => void handleDownload()}
-      >
-        {#if saved}
-          <Check size={14} class="text-[var(--accent-bright)]" />
-        {:else}
-          <Download size={14} />
-        {/if}
-        PNG
-      </button>
-      <button
-        type="button"
-        class="pill-btn justify-center !w-10 !h-10 !p-0 shrink-0"
-        disabled={busy}
-        title={t("spin.copy")}
-        aria-label={t("spin.copy")}
-        onclick={() => void handleCopy()}
-      >
-        {#if copied}
-          <Check size={14} class="text-[var(--accent-bright)]" />
-        {:else}
-          <Copy size={14} />
-        {/if}
-      </button>
     </div>
   </div>
 </ModalSheet>

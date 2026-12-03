@@ -63,12 +63,13 @@
   open={updater.whatsNewOpen}
   label={t("whats_new.title")}
   maxWidth={520}
+  scrollBody={false}
   onClose={() => updater.closeWhatsNew()}
 >
-  <div class="flex flex-col sm:max-h-[calc(100vh-56px)]">
+  <div class="flex flex-col flex-1 min-h-0">
     <!-- Header -->
     <header
-      class="shrink-0 flex items-center justify-between gap-3 px-4 pt-1.5 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border)]"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border)]"
     >
       <div class="flex items-center gap-3 min-w-0">
         <span
@@ -104,7 +105,7 @@
     </header>
 
     <!-- Body -->
-    <div class="sm:flex-1 sm:min-h-0 sm:overflow-y-auto sm:scroll-y px-4 sm:px-6 py-4 space-y-4">
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain px-4 sm:px-6 py-4 space-y-4">
       {#if currentRelease}
         <ul class="space-y-3.5">
           {#each currentRelease.items as item, idx (idx)}
@@ -198,7 +199,7 @@
 
     <!-- Footer -->
     <footer
-      class="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 pt-3.5 pb-1 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-elevated)]"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 pt-3.5 pb-[calc(0.95rem+var(--safe-bottom))] sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-elevated)]"
     >
       <button
         type="button"

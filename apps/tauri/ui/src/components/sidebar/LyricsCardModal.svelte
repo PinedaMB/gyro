@@ -66,7 +66,9 @@
   bind:aspect
   bind:theme
   bind:canvasEl
-  canvasClass="w-full max-w-[332px] h-auto {aspect === 'portrait' ? 'aspect-[4/5]' : 'aspect-square'}"
+  canvasClass={aspect === "portrait"
+    ? "max-h-[min(54dvh,440px)] md:max-h-[min(70dvh,560px)] w-auto max-w-full aspect-[4/5]"
+    : "max-h-[min(52dvh,400px)] md:max-h-[min(66dvh,480px)] w-auto max-w-full aspect-square"}
   {coverThumbUrl}
   ambientRgb={player.ambientRgb}
   getFilename={() => lyricsCardFilename(player.currentTrack?.title ?? "lyrics")}

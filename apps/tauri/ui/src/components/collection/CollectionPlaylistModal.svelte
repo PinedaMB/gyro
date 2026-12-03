@@ -183,10 +183,11 @@
   {open}
   label={editing ? t("collection.modal_edit") : t("collection.modal_new")}
   maxWidth={500}
+  scrollBody={false}
   {onClose}
 >
-  <form class="p-5 sm:p-6 flex flex-col gap-4 sm:gap-5" onsubmit={handleSubmit}>
-    <div class="flex items-center justify-between gap-2">
+  <form class="flex flex-col flex-1 min-h-0" onsubmit={handleSubmit}>
+    <div class="shrink-0 flex items-center justify-between gap-2 px-5 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border)]">
       <h3 class="text-[18px] font-extrabold tracking-tight">
         {editing ? t("collection.modal_edit") : t("collection.modal_new")}
       </h3>
@@ -194,6 +195,8 @@
         <X size={17} />
       </button>
     </div>
+
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain px-5 py-4 sm:px-6 sm:py-5 flex flex-col gap-4 sm:gap-5">
 
     {#if !editing && !player.isOffline}
       <div class="flex justify-start">
@@ -375,7 +378,9 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-end gap-2 pt-1">
+    </div>
+
+    <div class="shrink-0 flex items-center justify-end gap-2 px-5 pt-3 pb-[calc(0.95rem+var(--safe-bottom))] sm:px-6 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-elevated)]">
       <button type="button" class="pill-btn" disabled={importing} onclick={onClose}>
         {t("collection.modal_cancel")}
       </button>

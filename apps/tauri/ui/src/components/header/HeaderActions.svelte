@@ -17,7 +17,7 @@
   });
 </script>
 
-<div class="justify-self-end flex items-center gap-1 sm:gap-1.5 shrink-0">
+<div class="justify-self-end flex items-center gap-2 shrink-0">
   <button
     type="button"
     disabled={player.isOffline}
@@ -28,40 +28,50 @@
   >
     <Search size={19} />
   </button>
-  <button
-    type="button"
-    disabled={player.isOffline && !spinLive}
-    class="icon-btn max-md:!w-9 max-md:!h-9 relative"
-    class:active={player.spinOpen || spinLive}
-    title={spinTitle}
-    aria-label={spinTitle}
-    aria-pressed={player.spinOpen}
-    onclick={() => player.toggleSpin()}
-  >
-    <SpinIcon size={19} spinning={spinLive} />
-    {#if spinLive}
-      <span
-        class="w-2 h-2 rounded-full bg-[var(--gold-bright)] ring-2 ring-[var(--bg-elevated)] absolute top-1 right-1 animate-pulse"
-      ></span>
-    {/if}
-  </button>
 
-  <button
-    type="button"
-    disabled={player.videoMode}
-    class="icon-btn hidden sm:inline-flex"
-    class:active={player.partyMode}
-    title={t("header.party_mode")}
-    aria-label={t("header.party_mode")}
-    aria-pressed={player.partyMode}
-    onclick={() => player.togglePartyMode()}
-  >
-    <PartyPopper size={18} />
-  </button>
+  <!-- Mode pills group -->
+  <div class="flex items-center gap-1.5 sm:gap-2">
+    <button
+      type="button"
+      disabled={player.isOffline && !spinLive}
+      class="relative inline-flex items-center justify-center gap-1.5 h-9 md:h-8 px-2.5 md:px-3 rounded-full text-[12.5px] font-semibold border transition-[transform,background-color,border-color,color] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed {player.spinOpen ||
+      spinLive
+        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
+        : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)]'}"
+      title={spinTitle}
+      aria-label={spinTitle}
+      aria-pressed={player.spinOpen}
+      onclick={() => player.toggleSpin()}
+    >
+      <SpinIcon size={15} spinning={spinLive} />
+      <span class="hidden min-[380px]:inline">SPIN</span>
+      {#if spinLive}
+        <span
+          class="w-2 h-2 rounded-full bg-[var(--gold-bright)] ring-2 ring-[var(--bg-elevated)] absolute -top-0.5 -right-0.5 animate-pulse"
+        ></span>
+      {/if}
+    </button>
 
+    <button
+      type="button"
+      disabled={player.videoMode}
+      class="hidden md:inline-flex items-center justify-center gap-1.5 h-8 px-2.5 lg:px-3 rounded-full text-[12.5px] font-semibold border transition-[transform,background-color,border-color,color] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed {player.partyMode
+        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
+        : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)]'}"
+      title={t("header.party_mode")}
+      aria-label={t("header.party_mode")}
+      aria-pressed={player.partyMode}
+      onclick={() => player.togglePartyMode()}
+    >
+      <PartyPopper size={14} class={player.partyMode ? "" : "text-[var(--accent-bright)]"} />
+      <span class="hidden lg:inline">{t("header.party_short")}</span>
+    </button>
+  </div>
+
+  <!-- Settings shortcut stays in mobile header; desktop moved to NavSidebar footer -->
   <button
     type="button"
-    class="icon-btn max-md:!w-9 max-md:!h-9"
+    class="icon-btn !w-9 !h-9 md:hidden"
     class:active={player.activeView.kind === "settings"}
     title={t("header.settings")}
     aria-label={t("header.settings")}
@@ -71,10 +81,13 @@
     <Settings size={18} />
   </button>
 
+  <span class="hidden md:block w-px h-4 bg-[var(--border-strong)]/60 mx-0.5" aria-hidden="true"></span>
+
   <button
     type="button"
-    class="icon-btn hidden md:inline-flex"
-    class:active={player.sidebarOpen}
+    class="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-[transform,background-color,border-color,color] active:scale-95 {player.sidebarOpen
+      ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]/60 text-[var(--accent-bright)]'
+      : 'bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
     title={t("header.toggle_sidebar")}
     aria-label={t("header.toggle_sidebar")}
     aria-expanded={player.sidebarOpen}
@@ -82,7 +95,7 @@
       player.togglePlayerSheet();
     }}
   >
-    <PanelRight size={18} />
+    <PanelRight size={17} />
   </button>
 
   <WindowControls />

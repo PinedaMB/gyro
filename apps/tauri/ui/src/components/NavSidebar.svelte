@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Compass, Heart, Home, Library, Plus } from "lucide-svelte";
+  import { Compass, Heart, Home, Library, Plus, Settings } from "lucide-svelte";
   import { t } from "../lib/i18n.svelte";
   import { player } from "../lib/stores/player.svelte";
   import PlaylistIcon from "./collection/PlaylistIcon.svelte";
@@ -172,6 +172,27 @@
         {/if}
       </button>
     {/each}
+  </div>
+
+  <!-- Settings anchored at bottom of desktop sidebar -->
+  <div class="shrink-0 p-3 pt-2 border-t border-[var(--border)]">
+    <button
+      type="button"
+      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
+        ? 'justify-center px-0'
+        : ''} {isSettings
+        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
+        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      title={t("header.settings")}
+      aria-label={collapsed ? t("header.settings") : undefined}
+      aria-current={isSettings ? "page" : undefined}
+      onclick={() => player.openSettings()}
+    >
+      <Settings size={19} class="shrink-0" />
+      {#if !collapsed}
+        <span class="truncate">{t("header.settings")}</span>
+      {/if}
+    </button>
   </div>
 </aside>
 

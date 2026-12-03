@@ -13,6 +13,7 @@
     closeLabel?: string;
     maxWidth?: number;
     mobileVariant?: "sheet" | "fullscreen" | "centered";
+    scrollBody?: boolean;
     dialogClass?: string;
     onClose: () => void;
     headerActions?: Snippet;
@@ -26,6 +27,7 @@
     closeLabel = t("common.close"),
     maxWidth = 520,
     mobileVariant = "sheet",
+    scrollBody = true,
     dialogClass = "",
     onClose,
     headerActions,
@@ -161,7 +163,13 @@
           style="padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);"
         >
           {@render headerBar()}
-          {@render children()}
+          {#if scrollBody}
+            <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain">
+              {@render children()}
+            </div>
+          {:else}
+            {@render children()}
+          {/if}
         </div>
       {:else if mobileVariant === "centered"}
         <div
@@ -184,11 +192,17 @@
             aria-labelledby={title ? headingId : undefined}
             aria-label={title ? undefined : label}
             tabindex="-1"
-            class="relative z-10 w-full max-h-[calc(100vh-40px)] overflow-y-auto scroll-y overscroll-contain rounded-[18px] bg-[var(--bg-elevated)] text-[var(--text)] border border-[var(--border-strong)] [box-shadow:var(--shadow-modal)] outline-none {dialogClass}"
+            class="relative z-10 w-full max-h-[calc(100dvh-40px)] flex flex-col overflow-hidden rounded-[18px] bg-[var(--bg-elevated)] text-[var(--text)] border border-[var(--border-strong)] [box-shadow:var(--shadow-modal)] outline-none {dialogClass}"
             style={`max-width: min(${maxWidth}px, calc(100vw - 32px));`}
           >
             {@render headerBar()}
-            {@render children()}
+            {#if scrollBody}
+              <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain">
+                {@render children()}
+              </div>
+            {:else}
+              {@render children()}
+            {/if}
           </div>
         </div>
       {:else}
@@ -208,14 +222,22 @@
           aria-labelledby={title ? headingId : undefined}
           aria-label={title ? undefined : label}
           tabindex="-1"
-          class="fixed inset-x-0 bottom-0 z-[91] max-h-[88vh] overflow-y-auto scroll-y overscroll-contain rounded-t-[26px] bg-[var(--bg-elevated)] text-[var(--text)] border-t border-[var(--border-strong)] [box-shadow:var(--shadow-sheet)] outline-none {dialogClass}"
-          style="padding-bottom: calc(1.15rem + var(--safe-bottom));"
+          class="fixed inset-x-0 bottom-0 z-[91] max-h-[88dvh] flex flex-col overflow-hidden rounded-t-[26px] bg-[var(--bg-elevated)] text-[var(--text)] border-t border-[var(--border-strong)] [box-shadow:var(--shadow-sheet)] outline-none {dialogClass}"
         >
-          <div class="flex justify-center pt-2.5 pb-1" aria-hidden="true">
+          <div class="shrink-0 flex justify-center pt-2.5 pb-1" aria-hidden="true">
             <div class="w-9 h-1 rounded-full bg-[var(--handle-pill)]"></div>
           </div>
           {@render headerBar()}
-          {@render children()}
+          {#if scrollBody}
+            <div
+              class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain"
+              style="padding-bottom: calc(1.15rem + var(--safe-bottom));"
+            >
+              {@render children()}
+            </div>
+          {:else}
+            {@render children()}
+          {/if}
         </div>
       {/if}
     {/if}
@@ -226,7 +248,7 @@
     aria-labelledby={title ? headingId : undefined}
     aria-label={title ? undefined : label}
     {...({ closedby: "any" } as Record<string, string>)}
-    class="modal-sheet modal-sheet-desktop max-h-[calc(100vh-48px)] rounded-[18px] border border-[var(--border-strong)] [box-shadow:var(--shadow-modal)] overflow-y-auto scroll-y bg-[var(--bg-elevated)] text-[var(--text)] p-0 {dialogClass}"
+    class="modal-sheet modal-sheet-desktop max-h-[calc(100dvh-48px)] rounded-[18px] border border-[var(--border-strong)] [box-shadow:var(--shadow-modal)] overflow-hidden bg-[var(--bg-elevated)] text-[var(--text)] p-0 {dialogClass}"
     style={`width: min(${maxWidth}px, calc(100vw - 32px));`}
     onpointerdown={handlePointerDown}
     onpointerup={handlePointerUp}
@@ -234,7 +256,13 @@
   >
     {#if open}
       {@render headerBar()}
-      {@render children()}
+      {#if scrollBody}
+        <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain">
+          {@render children()}
+        </div>
+      {:else}
+        {@render children()}
+      {/if}
     {/if}
   </dialog>
 {/if}
@@ -252,5 +280,7 @@
 
   dialog.modal-sheet-desktop[open] {
     margin: auto;
+    display: flex;
+    flex-direction: column;
   }
 </style>

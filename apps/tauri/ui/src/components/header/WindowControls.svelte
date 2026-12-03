@@ -49,7 +49,7 @@
 </script>
 
 {#if showControls}
-  <div class="flex items-center gap-1.5 ml-1.5 pl-2.5 border-l border-[var(--border-strong)]/80 shrink-0">
+  <div class="flex items-center gap-1.5 ml-2.5 pl-3.5 border-l border-[var(--border-strong)]/80 shrink-0">
     <button
       type="button"
       class="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--surface)]/70 border border-[var(--border)]/70 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] transition-all active:scale-90"

@@ -186,10 +186,10 @@
   bind:theme
   bind:canvasEl
   canvasClass={aspect === "story"
-    ? "max-h-[410px] w-auto aspect-[9/16]"
+    ? "max-h-[min(56dvh,460px)] md:max-h-[min(70dvh,560px)] w-auto max-w-full aspect-[9/16]"
     : aspect === "portrait"
-      ? "w-full max-w-[320px] h-auto aspect-[4/5]"
-      : "w-full max-w-[320px] h-auto aspect-square"}
+      ? "max-h-[min(54dvh,440px)] md:max-h-[min(70dvh,560px)] w-auto max-w-full aspect-[4/5]"
+      : "max-h-[min(52dvh,400px)] md:max-h-[min(66dvh,480px)] w-auto max-w-full aspect-square"}
   {coverThumbUrl}
   ambientRgb={player.ambientRgb}
   getFilename={() => spinCardFilename(player.currentTrack?.title ?? "spin")}

@@ -7,13 +7,15 @@
 <div class="justify-self-start flex items-center gap-2 min-w-0">
   <button
     type="button"
-    class="icon-btn shrink-0 hidden md:inline-flex {!player.navCollapsed
-      ? 'text-[var(--text)]'
-      : 'text-[var(--text-muted)]'}"
-    title={t("header.toggle_sidebar")}
+    class="shrink-0 hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-[transform,background-color,border-color,color] active:scale-95 {!player.navCollapsed
+      ? 'bg-transparent border-transparent text-[var(--text)] hover:bg-[var(--surface-hover)]'
+      : 'bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+    title={t("header.toggle_nav")}
+    aria-label={t("header.toggle_nav")}
+    aria-expanded={!player.navCollapsed}
     onclick={() => player.toggleNavCollapsed()}
   >
-    <PanelLeft size={18} />
+    <PanelLeft size={17} />
   </button>
 
   <button

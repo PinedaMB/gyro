@@ -694,6 +694,20 @@ class PlayerStore {
     }
   }
 
+  public setSpinProfile(name: string, avatar: string | null): void {
+    const clean = name.trim().slice(0, 28);
+    this.spinDisplayName = clean;
+    this.spinAvatar = avatar;
+    writeSpinDisplayName(clean);
+    writeSpinAvatar(avatar);
+    if (isTauriRuntime()) {
+      void api.spinUpdateProfile(clean, avatar).catch(() => {});
+    }
+    if (this.isSpinHost) {
+      void this.syncSpinSnapshot();
+    }
+  }
+
   public async joinSpinRemote(code: string): Promise<void> {
     const clean = code.trim();
     if (!clean || !isTauriRuntime()) return;

@@ -202,13 +202,13 @@ export async function renderSpinCard(
   // Layout metrics per aspect
   const isStory = opts.aspect === "story";
   const isSquare = opts.aspect === "square";
-  const pad = isStory ? 84 : isSquare ? 76 : 80;
-  const badgeY = isStory ? 116 : isSquare ? 48 : 64;
-  const badgeH = isSquare ? 44 : 50;
-  const coverSize = isStory ? 470 : isSquare ? 276 : 374;
+  const pad = isStory ? 72 : isSquare ? 64 : 68;
+  const badgeY = isStory ? 104 : isSquare ? 40 : 56;
+  const badgeH = isStory ? 58 : isSquare ? 48 : 56;
+  const coverSize = isStory ? 536 : isSquare ? 310 : 436;
   const vinylPeek = Math.round(coverSize * 0.22);
-  const coverY = badgeY + badgeH + (isStory ? 84 : isSquare ? 26 : 40);
-  const footerLineY = height - (isSquare ? 118 : 136);
+  const coverY = badgeY + badgeH + (isStory ? 76 : isSquare ? 24 : 38);
+  const footerLineY = height - (isSquare ? 112 : isStory ? 140 : 130);
 
   // 2. Subtle SPIN orbital rings centered behind the cover + vinyl stage
   const orbitCx = width / 2;
@@ -229,14 +229,14 @@ export async function renderSpinCard(
 
   // 3. Top centered SPIN · LIVE badge
   ctx.save();
-  ctx.font = `800 ${isSquare ? 19 : 21}px ${fontFamily}`;
+  ctx.font = `800 ${isSquare ? 21 : isStory ? 26 : 24}px ${fontFamily}`;
   if ("letterSpacing" in ctx) {
     (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0.10em";
   }
   const badgeText = opts.liveBadge.toUpperCase();
   const badgeTextW = ctx.measureText(badgeText).width;
-  const dotR = isSquare ? 6 : 7;
-  const badgePadX = isSquare ? 24 : 28;
+  const dotR = isSquare ? 7 : 8;
+  const badgePadX = isSquare ? 26 : 32;
   const badgeW = badgePadX * 2 + dotR * 2 + 14 + badgeTextW;
   const badgeX = (width - badgeW) / 2;
 
@@ -335,7 +335,7 @@ export async function renderSpinCard(
   ctx.restore();
 
   // Cover art elevated card
-  const coverRadius = isSquare ? 24 : 30;
+  const coverRadius = isSquare ? 18 : 22;
   ctx.save();
   ctx.shadowColor = pal.isLight ? "rgba(15, 23, 42, 0.24)" : "rgba(0, 0, 0, 0.56)";
   ctx.shadowBlur = 46;
@@ -373,9 +373,9 @@ export async function renderSpinCard(
 
   // 5. Track title, artist, and 5-bar equalizer
   const maxMetaW = width - pad * 2;
-  const titleFontSize = isStory ? 50 : isSquare ? 38 : 44;
-  const titleLineH = Math.round(titleFontSize * 1.2);
-  let cursorY = coverY + coverSize + (isStory ? 68 : isSquare ? 38 : 48);
+  const titleFontSize = isStory ? 60 : isSquare ? 44 : 54;
+  const titleLineH = Math.round(titleFontSize * 1.18);
+  let cursorY = coverY + coverSize + (isStory ? 64 : isSquare ? 30 : 44);
 
   ctx.save();
   ctx.font = `800 ${titleFontSize}px ${fontFamily}`;
@@ -402,8 +402,8 @@ export async function renderSpinCard(
   }
   ctx.restore();
 
-  const artistFontSize = isStory ? 31 : isSquare ? 24 : 28;
-  cursorY += isSquare ? 10 : 12;
+  const artistFontSize = isStory ? 38 : isSquare ? 28 : 34;
+  cursorY += isSquare ? 8 : isStory ? 14 : 10;
   ctx.save();
   ctx.fillStyle = pal.muted;
   ctx.font = `600 ${artistFontSize}px ${fontFamily}`;
@@ -414,12 +414,12 @@ export async function renderSpinCard(
   ctx.restore();
 
   // Decorative equalizer bars
-  const eqHeights = isSquare ? [10, 20, 14, 24, 12] : [13, 25, 17, 29, 15];
-  const eqBarW = isSquare ? 6 : 7;
-  const eqGap = isSquare ? 7 : 8;
+  const eqHeights = isSquare ? [11, 22, 15, 24, 13] : isStory ? [15, 28, 19, 32, 17] : [14, 26, 18, 30, 16];
+  const eqBarW = isSquare ? 6.5 : 8;
+  const eqGap = isSquare ? 7 : 9;
   const eqMaxH = Math.max(...eqHeights);
   const eqTotalW = eqHeights.length * eqBarW + (eqHeights.length - 1) * eqGap;
-  cursorY += isStory ? 34 : isSquare ? 18 : 24;
+  cursorY += isStory ? 30 : isSquare ? 14 : 20;
   const eqStartX = (width - eqTotalW) / 2;
 
   ctx.save();
@@ -434,15 +434,15 @@ export async function renderSpinCard(
   cursorY += eqMaxH;
 
   // 6. Glassmorphic "Listening with" participant card
-  const regionTop = cursorY + (isStory ? 44 : isSquare ? 22 : 30);
-  const regionBottom = footerLineY - (isStory ? 44 : isSquare ? 20 : 28);
+  const regionTop = cursorY + (isStory ? 40 : isSquare ? 18 : 24);
+  const regionBottom = footerLineY - (isStory ? 40 : isSquare ? 18 : 24);
   const cardW = width - pad * 2;
-  const cardPadX = isSquare ? 40 : 48;
-  const cardPadY = isStory ? 40 : isSquare ? 24 : 32;
-  const eyebrowSize = isSquare ? 18 : 20;
-  const avatarDiam = isSquare ? 74 : isStory ? 96 : 86;
-  const avatarOverlap = isSquare ? 14 : 16;
-  const nameFontSize = isSquare ? 27 : isStory ? 33 : 30;
+  const cardPadX = isSquare ? 38 : 48;
+  const cardPadY = isStory ? 44 : isSquare ? 22 : 30;
+  const eyebrowSize = isSquare ? 20 : isStory ? 25 : 23;
+  const avatarDiam = isSquare ? 84 : isStory ? 116 : 100;
+  const avatarOverlap = isSquare ? 16 : 20;
+  const nameFontSize = isSquare ? 30 : isStory ? 40 : 35;
   const nameLineH = Math.round(nameFontSize * 1.28);
 
   ctx.save();
@@ -456,8 +456,8 @@ export async function renderSpinCard(
 
   const totalAvatarBubbles = visibleParticipants.length + (extraCount > 0 ? 1 : 0);
   const hasAvatars = totalAvatarBubbles > 0;
-  const gapAfterEyebrow = isSquare ? 16 : 22;
-  const gapAfterAvatars = isSquare ? 16 : 22;
+  const gapAfterEyebrow = isSquare ? 14 : isStory ? 26 : 20;
+  const gapAfterAvatars = isSquare ? 14 : isStory ? 26 : 20;
   const cardContentH =
     eyebrowSize +
     (hasAvatars ? gapAfterEyebrow + avatarDiam : 0) +
@@ -605,7 +605,7 @@ export async function renderSpinCard(
   ctx.restore();
 
   const footerY = height - Math.round((height - footerLineY) / 2);
-  const logoSize = 42;
+  const logoSize = 50;
   if (logoImg) {
     ctx.drawImage(logoImg, pad, footerY - logoSize / 2, logoSize, logoSize);
   } else {
@@ -624,12 +624,12 @@ export async function renderSpinCard(
   ctx.textBaseline = "middle";
   ctx.fillStyle = pal.text;
   ctx.globalAlpha = 0.88;
-  ctx.font = `800 30px ${fontFamily}`;
-  ctx.fillText("Gyro", pad + (logoImg ? logoSize + 15 : 46), footerY + 1);
+  ctx.font = `800 36px ${fontFamily}`;
+  ctx.fillText("Gyro", pad + (logoImg ? logoSize + 16 : 48), footerY + 1);
 
   ctx.globalAlpha = 0.65;
   ctx.fillStyle = pal.muted;
-  ctx.font = `700 20px ${fontFamily}`;
+  ctx.font = `700 24px ${fontFamily}`;
   if ("letterSpacing" in ctx) {
     (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0.12em";
   }

@@ -49,9 +49,10 @@
   label={t("spin.title")}
   maxWidth={740}
   mobileVariant="fullscreen"
+  scrollBody={false}
   onClose={() => player.closeSpin()}
 >
-  <div class="flex flex-col flex-1 min-h-0 sm:max-h-[calc(100vh-56px)]">
+  <div class="flex flex-col flex-1 min-h-0">
     <!-- Header -->
     <header
       class="shrink-0 flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4 border-b border-[var(--border)]"
