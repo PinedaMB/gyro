@@ -1,6 +1,5 @@
 import type {
   IntegrationsSettings,
-  LyricsAlign,
   LyricsFontSize,
   RecentSearchEntry,
   SpinRecentRoom,
@@ -24,7 +23,6 @@ const KEYS = {
   showTranslation: "gyrotube.show_translation_v1",
   translationLang: "gyrotube.translation_lang_v1",
   lyricsFontSize: "gyrotube.lyrics_font_size_v1",
-  lyricsAlign: "gyrotube.lyrics_align_v1",
   integrations: "gyrotube.integrations_v1",
 } as const;
 
@@ -338,26 +336,6 @@ export function writeLyricsFontSize(size: LyricsFontSize): void {
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(KEYS.lyricsFontSize, size);
-  } catch {
-    // ignore
-  }
-}
-
-export function readLyricsAlign(): LyricsAlign {
-  if (typeof localStorage === "undefined") return "left";
-  try {
-    const raw = localStorage.getItem(KEYS.lyricsAlign);
-    if (raw === "left" || raw === "center" || raw === "right") return raw;
-  } catch {
-    // ignore
-  }
-  return "left";
-}
-
-export function writeLyricsAlign(align: LyricsAlign): void {
-  if (typeof localStorage === "undefined") return;
-  try {
-    localStorage.setItem(KEYS.lyricsAlign, align);
   } catch {
     // ignore
   }

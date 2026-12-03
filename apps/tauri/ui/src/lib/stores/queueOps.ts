@@ -97,10 +97,20 @@ export function removeQueueAt(
 export function findActiveLyricIndex(lyrics: LyricsData, posSecs: number): number | null {
   if (lyrics.type !== "Synced") return null;
   const lines = lyrics.lines;
-  for (let i = lines.length - 1; i >= 0; i--) {
-    if (lines[i].time_secs <= posSecs + 0.15) {
-      return i;
+  const n = lines.length;
+  if (n === 0) return null;
+  const target = posSecs + 0.15;
+  if (lines[0].time_secs > target) return null;
+
+  let lo = 0;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >>> 1;
+    if (lines[mid].time_secs <= target) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
     }
   }
-  return null;
+  return lo;
 }

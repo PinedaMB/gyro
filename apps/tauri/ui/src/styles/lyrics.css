@@ -45,17 +45,28 @@
 
 .karaoke-word-group {
   display: inline;
+  contain: layout style;
 }
 
 .karaoke-word-nowrap {
   display: inline-block;
   white-space: nowrap;
+  contain: layout style;
 }
 
 .karaoke-letter {
   display: inline-block;
   color: var(--text);
+  opacity: 0.34;
   transform-origin: center bottom;
+}
+
+.active-line {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--accent-bright) 22%, transparent);
+}
+
+.active-line .karaoke-letter {
+  will-change: transform, opacity;
 }
 
 .lyrics-intro-dot {
@@ -79,10 +90,38 @@
   }
 }
 
+.lyrics-align-left {
+  text-align: left;
+  transform-origin: left;
+  --lyric-pad-left: 10px;
+  --lyric-pad-right: 10px;
+}
+
+.lyrics-align-center {
+  text-align: center;
+  transform-origin: center;
+  --lyric-pad-left: max(10px, 6%);
+  --lyric-pad-right: max(10px, 6%);
+}
+
+.lyrics-align-right {
+  text-align: right;
+  transform-origin: right;
+  --lyric-pad-left: max(10px, 14%);
+  --lyric-pad-right: 10px;
+}
+
+.lyrics-interlude-dots {
+  display: flex;
+  align-items: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .karaoke-letter {
+    transform: none !important;
     translate: none !important;
     scale: none !important;
+    will-change: auto !important;
   }
 
   .lyrics-intro-dot {

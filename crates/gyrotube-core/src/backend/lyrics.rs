@@ -218,7 +218,7 @@ impl Backend {
             .to_string();
         let clean_title = strip_lyrics_query_noise(&track.title);
 
-        let bl_fut = self.fetch_better_lyrics_ttml(track, &artist_q, &clean_title);
+        let bl_fut = self.fetch_better_lyrics_ttml_any(track, &artist_q, &clean_title);
         let lp_fut = self.fetch_lyricsplus_from_url(
             super::lyrics_word::LYRICSPLUS_URL,
             track,

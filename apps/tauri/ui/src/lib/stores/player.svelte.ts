@@ -1,7 +1,11 @@
 import { getAndroidBridge, getAndroidWindow } from "../androidBridge";
 import { api, isTauriRuntime } from "../api";
 import { DualDeckAudioEngine, extractDominantRgb } from "../audioEngine";
-import { NativeRustAudioEngine, type AudioEngineBackend } from "../nativeAudioEngine";
+import {
+  NativeRustAudioEngine,
+  type AudioDeckFacade,
+  type AudioEngineBackend,
+} from "../nativeAudioEngine";
 import { setI18nLanguage, t } from "../i18n.svelte";
 import {
   EQ_PRESETS,
@@ -24,7 +28,6 @@ import {
   readDownloadedPlaylistKeys,
   readHiddenTrackIds,
   readIntegrationsSettings,
-  readLyricsAlign,
   readLyricsFontSize,
   readLyricsOffsets,
   readPartyAnimatedBackdrop,
@@ -42,7 +45,6 @@ import {
   writeDownloadedPlaylistKeys,
   writeHiddenTrackIds,
   writeIntegrationsSettings,
-  writeLyricsAlign,
   writeLyricsFontSize,
   writeLyricsOffsets,
   writePartyAnimatedBackdrop,
@@ -90,7 +92,6 @@ import type {
   Genre,
   HomeFeed,
   IntegrationsSettings,
-  LyricsAlign,
   LyricsData,
   LyricsFontSize,
   LyricsSourceOption,
@@ -195,12 +196,14 @@ class PlayerStore {
   lyrics = $state.raw<LyricsData>({ type: "None" });
   lyricsLoading = $state(false);
   activeLyricIndex = $state<number | null>(null);
+  private clockAnchorDeck: AudioDeckFacade | null = null;
+  private clockAnchorMediaSecs = 0;
+  private clockAnchorPerfMs = 0;
   lyricsOffsets = $state<Record<string, number>>(readLyricsOffsets());
   showRomanization = $state<boolean>(readShowRomanization());
   showTranslation = $state<boolean>(readShowTranslation());
   translationLangPref = $state<"es" | "en" | null>(readTranslationLang());
   lyricsFontSize = $state<LyricsFontSize>(readLyricsFontSize());
-  lyricsAlign = $state<LyricsAlign>(readLyricsAlign());
   translatedLines = $state.raw<string[] | null>(null);
   translationLoading = $state(false);
   lyricsSources = $state.raw<LyricsSourceOption[]>([]);
@@ -1069,11 +1072,6 @@ class PlayerStore {
   public setLyricsFontSize(size: LyricsFontSize): void {
     this.lyricsFontSize = size;
     writeLyricsFontSize(size);
-  }
-
-  public setLyricsAlign(align: LyricsAlign): void {
-    this.lyricsAlign = align;
-    writeLyricsAlign(align);
   }
 
   public setShowTranslation(show: boolean): void {
@@ -2343,7 +2341,22 @@ class PlayerStore {
   public getExactPositionSecs(): number {
     const deck = this.engine.activeDeck;
     if (deck && deck.src && Number.isFinite(deck.currentTime)) {
-      return deck.currentTime;
+      const raw = deck.currentTime;
+      const now = performance.now();
+      if (!this.isPlaying || deck.paused || deck.seeking) {
+        this.clockAnchorDeck = deck;
+        this.clockAnchorMediaSecs = raw;
+        this.clockAnchorPerfMs = now;
+        return raw;
+      }
+      if (deck !== this.clockAnchorDeck || Math.abs(raw - this.clockAnchorMediaSecs) > 0.001) {
+        this.clockAnchorDeck = deck;
+        this.clockAnchorMediaSecs = raw;
+        this.clockAnchorPerfMs = now;
+        return raw;
+      }
+      const elapsed = Math.min(0.15, Math.max(0, (now - this.clockAnchorPerfMs) / 1000));
+      return raw + elapsed;
     }
     return this.positionSecs;
   }
@@ -3339,6 +3352,10 @@ class PlayerStore {
     if (found !== this.activeLyricIndex) {
       this.activeLyricIndex = found;
     }
+  }
+
+  public syncActiveLyric(posSecs?: number): void {
+    this.updateActiveLyric(posSecs ?? this.getExactPositionSecs());
   }
 
   public async refreshSpinStatus(): Promise<void> {

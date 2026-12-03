@@ -148,13 +148,14 @@ export interface LetterFrame {
  * Computes the per-letter animation state for character `charIdx` of `charCount`
  * within `word` at `tSecs` (matching `ytm-rs` `letter_waves` + `letter_float` + `glow_radius`).
  */
-export function computeLetterFrame(
+export function computeLetterFrameInto(
   word: LyricWord,
   charIdx: number,
   charCount: number,
   tSecs: number,
   reducedMotion: boolean,
-): LetterFrame {
+  out: LetterFrame,
+): void {
   const dur = Math.max(0.06, word.end_secs - word.start_secs);
   const e = tSecs - word.start_secs;
   const sd = dur * SWIPE_DURATION;
@@ -177,10 +178,14 @@ export function computeLetterFrame(
   // Glow decays smoothly over max(1.2x, 1.2s) once the letter is lit
   const glowDur = Math.max(dur * GLOW_RATIO, GLOW_MIN_SECS);
   const glowDecay = e >= 0 && e < glowDur ? 1 - easeOut(e / glowDur) : 0;
-  const glow = lit * glowDecay;
+  out.lit = lit;
+  out.glow = lit * glowDecay;
 
   if (reducedMotion) {
-    return { lit, liftEm: 0, scale: 1, glow: glow * 0.5 };
+    out.liftEm = 0;
+    out.scale = 1;
+    out.glow *= 0.5;
+    return;
   }
 
   // Per-letter wave delay & duration (matching `planLetterWave` in ytm-rs)
@@ -196,7 +201,9 @@ export function computeLetterFrame(
 
   const wp = (e - waveDelay) / Math.max(0.05, waveDur);
   if (wp <= 0) {
-    return { lit, liftEm: 0, scale: 1, glow };
+    out.liftEm = 0;
+    out.scale = 1;
+    return;
   }
 
   const p = Math.min(1, wp);
@@ -207,20 +214,25 @@ export function computeLetterFrame(
 
   if (p < LETTER_WAVE_CREST) {
     const k = easeInOut(p / LETTER_WAVE_CREST);
-    return {
-      lit,
-      liftEm: crestEm * k,
-      scale: 1 + (peakScale - 1) * k,
-      glow,
-    };
+    out.liftEm = crestEm * k;
+    out.scale = 1 + (peakScale - 1) * k;
+    return;
   }
   const k = easeOut((p - LETTER_WAVE_CREST) / (1 - LETTER_WAVE_CREST));
-  return {
-    lit,
-    liftEm: crestEm + (settleEm - crestEm) * k,
-    scale: peakScale + (1 - peakScale) * k,
-    glow,
-  };
+  out.liftEm = crestEm + (settleEm - crestEm) * k;
+  out.scale = peakScale + (1 - peakScale) * k;
+}
+
+export function computeLetterFrame(
+  word: LyricWord,
+  charIdx: number,
+  charCount: number,
+  tSecs: number,
+  reducedMotion: boolean,
+): LetterFrame {
+  const out: LetterFrame = { lit: 0, liftEm: 0, scale: 1, glow: 0 };
+  computeLetterFrameInto(word, charIdx, charCount, tSecs, reducedMotion, out);
+  return out;
 }
 
 /**

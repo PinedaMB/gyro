@@ -193,6 +193,26 @@
     minReadyPx = 0;
     allowLowResFallback = false;
 
+    const isHlsPlaylist = /\.m3u8(?:$|\?)/i.test(url);
+    if (!isHlsPlaylist) {
+      fullDurationReady = true;
+      minReadyPx = 0;
+      el.src = url;
+      el.load();
+      if (shouldPlay) {
+        void el.play().catch(() => {});
+      }
+      return () => {
+        try {
+          el.pause();
+          el.removeAttribute("src");
+          el.load();
+        } catch {
+          // ignore teardown errors
+        }
+      };
+    }
+
     const startNative = () => {
       if (cancelled || triedNativeFallback) {
         failed = true;

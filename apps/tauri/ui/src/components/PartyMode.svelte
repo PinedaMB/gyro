@@ -19,16 +19,10 @@
   import "../styles/lyrics.css";
   import { t } from "../lib/i18n.svelte";
   import {
-    RICHSYNC_LEAD_SECS,
-    computeFeatheredSweepGradient,
-    computeLetterFrame,
-    getWordPhase,
-    groupKaraokeWords,
-    hasJoiningScript,
-    letterInlineStyle,
-  } from "../lib/karaokeAnim";
-  import {
     computeLyricOpacity,
+    getLyricLineAlign,
+    getPrimaryLyricAgent,
+    isInstrumentalInterlude,
     isWaitingForFirstLyric,
     parsePlainStanzas,
     smoothScrollToLyric,
@@ -40,12 +34,13 @@
   import CoverImage from "./CoverImage.svelte";
   import LyricsOptionsMenu from "./sidebar/LyricsOptionsMenu.svelte";
   import SyncedVideoPlayer from "./SyncedVideoPlayer.svelte";
+  import LyricLineItem from "./ui/LyricLineItem.svelte";
 
   let scrollEl = $state<HTMLDivElement | null>(null);
   let lineRefs = $state<Record<number, HTMLButtonElement>>({});
   let autoScrollPaused = $state(false);
   let lastTrackId = $state<string | null>(null);
-  let liveKaraokePos = $state(0);
+  let interludeBeforeIdx = $state<number | null>(null);
   let cancelScrollAnim: (() => void) | null = null;
   let readingMarkerIdx = $state<number | null>(null);
   let backdropActivated = $state(player.partyAnimatedBackdrop);
@@ -114,9 +109,8 @@
       : `${player.currentLyricsOffset > 0 ? "+" : ""}${player.currentLyricsOffset.toFixed(1)}s`,
   );
 
-  let hasWordLyrics = $derived(
-    player.lyrics.type === "Synced" &&
-      player.lyrics.lines.some((l) => (l.words?.length ?? 0) > 0),
+  let primaryAgent = $derived(
+    player.lyrics.type === "Synced" ? getPrimaryLyricAgent(player.lyrics.lines) : null,
   );
 
   let hasRomanization = $derived(
@@ -147,12 +141,32 @@
   });
 
   $effect(() => {
-    liveKaraokePos = player.positionSecs + player.currentLyricsOffset + RICHSYNC_LEAD_SECS;
-    if (!hasWordLyrics || !player.isPlaying || !player.partyMode || docHidden) return;
+    void player.positionSecs;
+    const lyrics = player.lyrics;
+    if (lyrics.type !== "Synced") {
+      interludeBeforeIdx = null;
+      return;
+    }
+    const updateSync = () => {
+      const pos = player.getExactPositionSecs();
+      player.syncActiveLyric(pos);
+      const nextIdx = (player.activeLyricIndex ?? -1) + 1;
+      const nextInterlude = isInstrumentalInterlude(
+        lyrics.lines,
+        nextIdx,
+        pos + player.currentLyricsOffset,
+      )
+        ? nextIdx
+        : null;
+      if (nextInterlude !== interludeBeforeIdx) {
+        interludeBeforeIdx = nextInterlude;
+      }
+    };
+    updateSync();
+    if (!player.isPlaying || !player.partyMode || docHidden) return;
     let rafId = 0;
     const tick = () => {
-      liveKaraokePos =
-        player.getExactPositionSecs() + player.currentLyricsOffset + RICHSYNC_LEAD_SECS;
+      updateSync();
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
@@ -515,7 +529,6 @@
           <div
             bind:this={scrollEl}
             data-lyrics-size={player.lyricsFontSize}
-            data-lyrics-align={player.lyricsAlign}
             role="region"
             aria-label={t("lyrics.title")}
             class="lyrics-fade-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-10 pb-24 lg:pt-16 lg:pb-36 flex flex-col gap-5 lg:gap-6"
@@ -523,7 +536,18 @@
             ontouchmove={markUserScroll}
           >
             {#if waitingForFirstLyric}
-              <div class="flex items-center gap-2 pb-2" style="--intro-dot-size: 9px;" aria-hidden="true">
+              {@const introAlign = player.lyrics.lines[0]
+                ? getLyricLineAlign(player.lyrics.lines[0], primaryAgent)
+                : "left"}
+              <div
+                class="flex items-center gap-2 pb-2 {introAlign === 'center'
+                  ? 'justify-center'
+                  : introAlign === 'right'
+                    ? 'justify-end'
+                    : 'justify-start'}"
+                style="--intro-dot-size: 9px;"
+                aria-hidden="true"
+              >
                 <span class="lyrics-intro-dot"></span>
                 <span class="lyrics-intro-dot" style="animation-delay: 180ms;"></span>
                 <span class="lyrics-intro-dot" style="animation-delay: 360ms;"></span>
@@ -534,72 +558,50 @@
               {@const active = player.activeLyricIndex === i}
               {@const prevLine = i > 0 ? player.lyrics.lines[i - 1] : null}
               {@const stanzaBreak = prevLine != null && line.time_secs - prevLine.time_secs >= 5.5}
+              {@const align = getLyricLineAlign(line, primaryAgent)}
+              {@const showInterlude = interludeBeforeIdx === i}
+              {#if showInterlude}
+                <div
+                  class="lyrics-interlude-dots gap-2 py-2 {align === 'center'
+                    ? 'justify-center'
+                    : align === 'right'
+                      ? 'justify-end'
+                      : 'justify-start'}"
+                  style="--intro-dot-size: 9px;"
+                  aria-hidden="true"
+                >
+                  <span class="lyrics-intro-dot"></span>
+                  <span class="lyrics-intro-dot" style="animation-delay: 180ms;"></span>
+                  <span class="lyrics-intro-dot" style="animation-delay: 360ms;"></span>
+                </div>
+              {/if}
               <button
                 type="button"
                 bind:this={lineRefs[i]}
-                class="party-line text-left origin-left rounded-2xl {line.is_bg
+                class="party-line lyrics-align-{align} rounded-2xl {line.is_bg
                   ? 'party-bg-line'
-                  : ''} {active ? 'active-line' : ''} {stanzaBreak && !line.is_bg ? 'mt-4 lg:mt-5' : ''}"
+                  : ''} {active
+                  ? 'active-line'
+                  : ''} {stanzaBreak && !line.is_bg ? 'mt-4 lg:mt-5' : ''}"
                 style="opacity: {lineOpacity(i)};"
                 onclick={() => {
                   autoScrollPaused = false;
                   player.seek(Math.max(0, line.time_secs - player.currentLyricsOffset));
                 }}
               >
-                {#if active && line.words && line.words.length > 0}
-                  {#each groupKaraokeWords(line.words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="karaoke-word-sung">{seg.text}</span>{:else if phase === "pending"}<span class="karaoke-word-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
-                              class="karaoke-word-active"
-                              style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
-                            >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
-                              class="karaoke-letter"
-                              style={letterInlineStyle(
-                                computeLetterFrame(
-                                  seg.word,
-                                  seg.charStart + offset,
-                                  seg.wordCharCount,
-                                  liveKaraokePos,
-                                  reducedMotion,
-                                ),
-                                true,
-                              )}
-                            >{ch}</span>{/each}{/if}{/each}</span>{/if}{/each}
-                {:else}
-                  {line.text}
-                {/if}
-                {#if line.bg_text}
-                  <span class="party-bg-subline block mt-1">
-                    {#if active && line.bg_words && line.bg_words.length > 0}
-                      {#each groupKaraokeWords(line.bg_words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="karaoke-word-sung">{seg.text}</span>{:else if phase === "pending"}<span class="karaoke-word-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
-                                  class="karaoke-word-active"
-                                  style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
-                                >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
-                                  class="karaoke-letter"
-                                  style={letterInlineStyle(
-                                    computeLetterFrame(
-                                      seg.word,
-                                      seg.charStart + offset,
-                                      seg.wordCharCount,
-                                      liveKaraokePos,
-                                      reducedMotion,
-                                    ),
-                                    true,
-                                  )}
-                                >{ch}</span>{/each}{/if}{/each}</span>{/if}{/each}
-                    {:else}
-                      {line.bg_text}
-                    {/if}
-                  </span>
-                {/if}
-                {#if player.showRomanization && line.romanized}
-                  <span class="block text-[14px] lg:text-[17px] font-medium leading-snug text-[var(--text-muted)] mt-1">
-                    {line.romanized}
-                  </span>
-                {/if}
-                {#if player.showTranslation && player.translatedLines?.[i]}
-                  <span class="block text-[15px] lg:text-[18px] font-medium leading-snug text-[var(--accent-bright)]/85 mt-1">
-                    {player.translatedLines[i]}
-                  </span>
-                {/if}
+                <LyricLineItem
+                  {line}
+                  {active}
+                  playing={player.isPlaying && player.partyMode}
+                  offsetSecs={player.currentLyricsOffset}
+                  {reducedMotion}
+                  {docHidden}
+                  getExactPos={() => player.getExactPositionSecs()}
+                  variant="party"
+                  showRomanization={player.showRomanization}
+                  showTranslation={player.showTranslation}
+                  translatedText={player.translatedLines?.[i] ?? null}
+                />
               </button>
             {/each}
           </div>
@@ -619,7 +621,6 @@
       {:else if player.lyrics.type === "Plain"}
         <div
           data-lyrics-size={player.lyricsFontSize}
-          data-lyrics-align={player.lyricsAlign}
           role="region"
           aria-label={t("lyrics.title")}
           class="lyrics-fade-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-7 pb-28 lg:pt-12 lg:pb-36 space-y-7 lg:space-y-9"
@@ -786,6 +787,7 @@
     position: relative;
     width: 100%;
     max-width: 100%;
+    contain: layout style;
     font-family: var(--lyrics-font);
     font-size: clamp(20px, 5.2vw, 34px);
     font-weight: 700;
@@ -793,7 +795,7 @@
     letter-spacing: -0.02em;
     overflow-wrap: break-word;
     color: var(--text);
-    padding: 6px 10px;
+    padding: 6px var(--lyric-pad-right, 10px) 6px var(--lyric-pad-left, 10px);
     transition:
       opacity 420ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -809,18 +811,6 @@
     font-size: clamp(24px, 6vw, 42px);
   }
 
-  [data-lyrics-align="center"] .party-line,
-  [data-lyrics-align="center"] .party-static-line {
-    text-align: center;
-    transform-origin: center;
-  }
-
-  [data-lyrics-align="right"] .party-line,
-  [data-lyrics-align="right"] .party-static-line {
-    text-align: right;
-    transform-origin: right;
-  }
-
   @media (hover: hover) and (pointer: fine) {
     .party-line:hover {
       opacity: 0.94 !important;
@@ -834,7 +824,7 @@
   }
 
   .party-line.party-bg-line,
-  .party-bg-subline {
+  :global(.party-bg-subline) {
     font-size: clamp(16px, 4.1vw, 26px);
     font-weight: 600;
     line-height: 1.35;
@@ -844,14 +834,6 @@
     padding-top: 2px;
     padding-bottom: 4px;
     margin-top: -12px;
-  }
-
-  [data-lyrics-align="center"] .party-static-align-wrap {
-    justify-content: center;
-  }
-
-  [data-lyrics-align="right"] .party-static-align-wrap {
-    justify-content: flex-end;
   }
 
   .party-static-line {

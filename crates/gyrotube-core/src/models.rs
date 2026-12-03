@@ -602,6 +602,12 @@ pub struct SyncedLyricLine {
     pub bg_text: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bg_words: Vec<LyricWord>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub song_part: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub translation: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -742,6 +748,9 @@ pub fn parse_lrc(lrc: &str) -> Vec<SyncedLyricLine> {
                     is_bg: false,
                     bg_text: None,
                     bg_words: Vec::new(),
+                    agent: None,
+                    song_part: None,
+                    translation: None,
                 });
             } else {
                 out.push(SyncedLyricLine {
@@ -753,6 +762,9 @@ pub fn parse_lrc(lrc: &str) -> Vec<SyncedLyricLine> {
                     is_bg: false,
                     bg_text: None,
                     bg_words: Vec::new(),
+                    agent: None,
+                    song_part: None,
+                    translation: None,
                 });
             }
         }

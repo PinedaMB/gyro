@@ -1,4 +1,4 @@
-import type { LyricsData } from "./types";
+import type { LyricsData, SyncedLyricLine } from "./types";
 
 export const SECTION_HEADER_RE = /^\[[^\]]{1,40}\]$/;
 
@@ -60,6 +60,75 @@ export function isWaitingForFirstLyric(
   if (lyrics.type !== "Synced" || lyrics.lines.length === 0) return false;
   const first = lyrics.lines[0];
   return activeIndex == null && first.time_secs >= 3 && positionSecs < first.time_secs;
+}
+
+export type LyricLineAlign = "left" | "center" | "right";
+
+const GROUP_AGENT_IDS = new Set(["group", "v1000", "all", "both", "chorus"]);
+const OPPOSITE_SINGLE_AGENT_IDS = new Set(["v2", "opposite", "right"]);
+
+export function isGroupAgent(agent?: string | null): boolean {
+  const normalized = agent?.trim().toLowerCase();
+  return Boolean(normalized && GROUP_AGENT_IDS.has(normalized));
+}
+
+export function getPrimaryLyricAgent(lines: SyncedLyricLine[]): string | null {
+  let firstAgent: string | null = null;
+  let hasMultiplePersons = false;
+  let hasUntaggedLine = false;
+
+  for (const line of lines) {
+    const agent = line.agent?.trim();
+    if (!agent) {
+      hasUntaggedLine = true;
+      continue;
+    }
+    if (isGroupAgent(agent)) continue;
+    if (!firstAgent) {
+      firstAgent = agent;
+    } else if (agent !== firstAgent) {
+      hasMultiplePersons = true;
+    }
+  }
+
+  if (hasMultiplePersons) {
+    return firstAgent;
+  }
+  if (firstAgent && hasUntaggedLine && OPPOSITE_SINGLE_AGENT_IDS.has(firstAgent.toLowerCase())) {
+    return "v1";
+  }
+  return null;
+}
+
+export function getLyricLineAlign(
+  line: SyncedLyricLine,
+  primaryAgent: string | null,
+): LyricLineAlign {
+  if (isGroupAgent(line.agent)) {
+    return "center";
+  }
+  const agent = line.agent?.trim();
+  if (primaryAgent && agent && agent !== primaryAgent) {
+    return "right";
+  }
+  return "left";
+}
+
+export function isInstrumentalInterlude(
+  lines: SyncedLyricLine[],
+  nextIndex: number,
+  positionSecs: number,
+  minGapSecs = 5.0,
+): boolean {
+  if (nextIndex <= 0 || nextIndex >= lines.length) return false;
+  const prev = lines[nextIndex - 1];
+  const next = lines[nextIndex];
+  const prevEnd =
+    prev.end_secs != null && prev.end_secs > prev.time_secs
+      ? prev.end_secs
+      : prev.time_secs + 3.0;
+  if (next.time_secs - prevEnd < minGapSecs) return false;
+  return positionSecs >= prevEnd + 0.35 && positionSecs < next.time_secs - 0.15;
 }
 
 /**

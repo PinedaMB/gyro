@@ -28,7 +28,7 @@
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   let theme = $state<LyricsCardThemeId>("cover");
   let aspect = $state<LyricsCardAspect>("portrait");
-  let align = $state<LyricsCardAlign>(player.lyricsAlign);
+  let align = $state<LyricsCardAlign>("left");
   let includeTranslation = $state(true);
 
   let hasTranslations = $derived(translations.some((tr) => Boolean(tr?.trim())));

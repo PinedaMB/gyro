@@ -1,6 +1,7 @@
 use super::lyrics::{normalize_lyrics_match, strip_lyrics_query_noise};
 use super::*;
 
+const BETTER_LYRICS_ARTWORK_URL: &str = "https://lyrics-api.boidu.dev/artwork";
 const ARTWORK_API_BASE: &str = "https://artwork.m8tec.top/api/v1/artwork";
 const ANIMATED_COVER_CACHE_MAX: usize = 128;
 
@@ -16,6 +17,19 @@ struct ArtworkApiResponse {
     url: Option<String>,
     #[serde(default)]
     url_tall: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BetterLyricsArtworkResponse {
+    #[serde(default)]
+    animated: Option<String>,
+    #[serde(default)]
+    animated_vertical: Option<String>,
+    #[serde(default)]
+    video_url: Option<String>,
+    #[serde(default)]
+    video_url_vertical: Option<String>,
 }
 
 #[derive(serde::Deserialize)]
@@ -80,14 +94,22 @@ impl Backend {
 
         let mut resolved: Option<AnimatedCoverUrls> = None;
 
-        // 1. Direct artist + album lookup on artwork.m8tec.top
-        if let Some(ref alb) = album_clean
+        // 1. Primary: Better Lyrics /artwork (supports direct MP4 streams + HLS)
+        if !clean_title.is_empty() {
+            resolved = self
+                .query_better_lyrics_artwork(&clean_title, artist_q)
+                .await;
+        }
+
+        // 2. Fallback: direct artist + album lookup on artwork.m8tec.top
+        if resolved.is_none()
+            && let Some(ref alb) = album_clean
             && !artist_q.is_empty()
         {
             resolved = self.query_m8tec_search(artist_q, alb).await;
         }
 
-        // 2. Fallback: find Apple Music album URL via iTunes Search API, then query /artwork/url
+        // 3. Fallback: find Apple Music album URL via iTunes Search API, then query /artwork/url
         if resolved.is_none()
             && !clean_title.is_empty()
             && let Some(album_url) = self.resolve_itunes_album_url(artist_q, &clean_title).await
@@ -121,6 +143,33 @@ impl Backend {
 
         let body: ArtworkApiResponse = resp.json().await.ok()?;
         parse_artwork_urls(body)
+    }
+
+    async fn query_better_lyrics_artwork(
+        &self,
+        title: &str,
+        artist: &str,
+    ) -> Option<AnimatedCoverUrls> {
+        let mut params = vec![("s", title)];
+        if !artist.is_empty() {
+            params.push(("a", artist));
+        }
+        let resp = self
+            .http
+            .get(BETTER_LYRICS_ARTWORK_URL)
+            .query(&params)
+            .header(reqwest::header::USER_AGENT, "GyroTube/1.0")
+            .timeout(std::time::Duration::from_secs(3))
+            .send()
+            .await
+            .ok()?;
+
+        if !resp.status().is_success() {
+            return None;
+        }
+
+        let body: BetterLyricsArtworkResponse = resp.json().await.ok()?;
+        parse_better_lyrics_artwork(body)
     }
 
     async fn query_m8tec_by_url(&self, apple_music_url: &str) -> Option<AnimatedCoverUrls> {
@@ -178,14 +227,36 @@ fn primary_artist(artist: &str) -> &str {
         .trim()
 }
 
-fn sanitize_m3u8(raw: Option<String>) -> Option<String> {
-    raw.map(|u| u.trim().to_string())
-        .filter(|u| u.starts_with("https://") && u.contains(".m3u8"))
+fn sanitize_media_url(raw: Option<String>) -> Option<String> {
+    raw.map(|u| u.trim().to_string()).filter(|u| {
+        if !u.starts_with("https://") {
+            return false;
+        }
+        let path = u.split('?').next().unwrap_or(u).to_ascii_lowercase();
+        path.ends_with(".mp4")
+            || path.ends_with(".m3u8")
+            || path.contains(".mp4")
+            || path.contains(".m3u8")
+    })
 }
 
 fn parse_artwork_urls(resp: ArtworkApiResponse) -> Option<AnimatedCoverUrls> {
-    let square_url = sanitize_m3u8(resp.url);
-    let tall_url = sanitize_m3u8(resp.url_tall);
+    let square_url = sanitize_media_url(resp.url);
+    let tall_url = sanitize_media_url(resp.url_tall);
+    if square_url.is_none() && tall_url.is_none() {
+        return None;
+    }
+    Some(AnimatedCoverUrls {
+        square_url,
+        tall_url,
+    })
+}
+
+fn parse_better_lyrics_artwork(resp: BetterLyricsArtworkResponse) -> Option<AnimatedCoverUrls> {
+    let square_url =
+        sanitize_media_url(resp.video_url).or_else(|| sanitize_media_url(resp.animated));
+    let tall_url = sanitize_media_url(resp.video_url_vertical)
+        .or_else(|| sanitize_media_url(resp.animated_vertical));
     if square_url.is_none() && tall_url.is_none() {
         return None;
     }
@@ -308,6 +379,38 @@ mod tests {
     fn returns_none_when_both_missing() {
         let resp: ArtworkApiResponse = serde_json::from_str(r#"{"url": null}"#).unwrap();
         assert_eq!(parse_artwork_urls(resp), None);
+    }
+
+    #[test]
+    fn better_lyrics_artwork_prefers_mp4_over_hls_and_falls_back() {
+        let resp: BetterLyricsArtworkResponse = serde_json::from_str(
+            r#"{
+                "animated": "https://mvod.itunes.apple.com/a/square.m3u8",
+                "animatedVertical": "https://mvod.itunes.apple.com/a/tall.m3u8",
+                "videoUrl": "https://mvod.itunes.apple.com/a/square.mp4",
+                "videoUrlVertical": null
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(
+            parse_better_lyrics_artwork(resp),
+            Some(AnimatedCoverUrls {
+                square_url: Some("https://mvod.itunes.apple.com/a/square.mp4".into()),
+                tall_url: Some("https://mvod.itunes.apple.com/a/tall.m3u8".into()),
+            })
+        );
+    }
+
+    #[test]
+    fn better_lyrics_artwork_rejects_non_https_urls() {
+        let resp: BetterLyricsArtworkResponse = serde_json::from_str(
+            r#"{
+                "animated": "http://insecure.example.com/square.m3u8",
+                "videoUrl": "javascript:alert(1)"
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(parse_better_lyrics_artwork(resp), None);
     }
 
     #[test]

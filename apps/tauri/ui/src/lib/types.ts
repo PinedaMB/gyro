@@ -140,6 +140,9 @@ export interface SyncedLyricLine {
   is_bg?: boolean;
   bg_text?: string | null;
   bg_words?: LyricWord[];
+  agent?: string | null;
+  song_part?: string | null;
+  translation?: string | null;
 }
 
 export interface LastFmCreds {
@@ -166,7 +169,6 @@ export type LyricsData =
 
 export type LyricsSyncKind = "word" | "line" | "plain";
 export type LyricsFontSize = "sm" | "md" | "lg";
-export type LyricsAlign = "left" | "center" | "right";
 
 export interface LyricsSourceOption {
   id: string;

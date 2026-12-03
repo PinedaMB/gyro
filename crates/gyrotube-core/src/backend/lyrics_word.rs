@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+use super::lyrics::strip_lyrics_query_noise;
 use super::Backend;
 use crate::models::{LyricWord, SyncedLyricLine, Track};
 
@@ -131,12 +132,14 @@ fn find_matching_span_close(s: &str) -> Option<usize> {
 type BgFragment = (Option<f64>, Option<f64>, String);
 
 /// Extracts timed word `<span>` elements from a TTML fragment, separating out
-/// `<span ttm:role="x-bg">` background vocal blocks and ignoring `x-translation` / `x-roman`.
+/// `<span ttm:role="x-bg">` background vocal blocks as well as `x-translation` / `x-roman`.
 fn extract_ttml_spans(
     fragment: &str,
     words: &mut Vec<LyricWord>,
     full_text: &mut String,
     bg_fragments: Option<&mut Vec<BgFragment>>,
+    mut romanized_parts: Option<&mut Vec<String>>,
+    mut translation_parts: Option<&mut Vec<String>>,
 ) {
     let mut bg_out = bg_fragments;
     let mut span_cursor = fragment;
@@ -176,7 +179,28 @@ fn extract_ttml_spans(
         span_cursor = &s_body_start[s_close_idx + 7..];
 
         let role = extract_xml_attr(s_attrs, "ttm:role").unwrap_or("");
-        if role == "x-translation" || role == "x-roman" {
+        if role == "x-roman" {
+            let clean = strip_xml_tags(s_body)
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if !clean.is_empty()
+                && let Some(out) = romanized_parts.as_deref_mut()
+            {
+                out.push(clean);
+            }
+            continue;
+        }
+        if role == "x-translation" {
+            let clean = strip_xml_tags(s_body)
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if !clean.is_empty()
+                && let Some(out) = translation_parts.as_deref_mut()
+            {
+                out.push(clean);
+            }
             continue;
         }
         if role == "x-bg" {
@@ -190,7 +214,14 @@ fn extract_ttml_spans(
 
         // If this is a generic wrapper span containing nested timed spans, recurse into it
         if s_body.contains("<span") {
-            extract_ttml_spans(s_body, words, full_text, bg_out.as_deref_mut());
+            extract_ttml_spans(
+                s_body,
+                words,
+                full_text,
+                bg_out.as_deref_mut(),
+                romanized_parts.as_deref_mut(),
+                translation_parts.as_deref_mut(),
+            );
             continue;
         }
 
@@ -212,12 +243,93 @@ fn extract_ttml_spans(
     }
 }
 
+fn update_song_part_from_gap(gap: &str, current: &mut Option<String>) {
+    let last_open = gap.rfind("<div").filter(|&idx| {
+        gap[idx + 4..].starts_with(|c: char| c.is_whitespace() || c == '>')
+    });
+    let last_close = gap.rfind("</div>");
+    match (last_open, last_close) {
+        (Some(open_idx), Some(close_idx)) if close_idx > open_idx => {
+            *current = None;
+        }
+        (Some(open_idx), _) => {
+            let after = &gap[open_idx + 4..];
+            if let Some(gt) = after.find('>') {
+                let attrs = &after[..gt];
+                *current = extract_xml_attr(attrs, "itunes:songPart")
+                    .map(decode_xml_entities)
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty());
+            }
+        }
+        (None, Some(_)) => {
+            *current = None;
+        }
+        (None, None) => {}
+    }
+}
+
+fn is_group_agent_id(id: &str) -> bool {
+    matches!(
+        id.trim().to_ascii_lowercase().as_str(),
+        "v1000" | "group" | "all" | "both" | "chorus"
+    )
+}
+
+fn extract_ttml_group_agents(xml: &str) -> std::collections::HashSet<String> {
+    let mut group_ids = std::collections::HashSet::new();
+    let mut cursor = xml;
+    while let Some(idx) = cursor.find("<ttm:agent") {
+        let after = &cursor[idx + 10..];
+        if !after.starts_with(|c: char| c.is_whitespace()) {
+            cursor = after;
+            continue;
+        }
+        let Some(tag_end) = after.find('>') else {
+            break;
+        };
+        let attrs = &after[..tag_end];
+        cursor = &after[tag_end + 1..];
+
+        let agent_type = extract_xml_attr(attrs, "type").map(|s| s.trim().to_ascii_lowercase());
+        if matches!(agent_type.as_deref(), Some("group" | "other"))
+            && let Some(id) = extract_xml_attr(attrs, "xml:id")
+                .or_else(|| extract_xml_attr(attrs, "id"))
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+        {
+            group_ids.insert(id.to_string());
+        }
+    }
+    group_ids
+}
+
+fn normalize_agent(raw: &str, group_ids: &std::collections::HashSet<String>) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if group_ids.contains(trimmed) || is_group_agent_id(trimmed) {
+        Some("group".to_string())
+    } else {
+        Some(trimmed.to_string())
+    }
+}
+
+#[cfg(test)]
 pub(crate) fn parse_ttml(xml: &str) -> Option<Vec<SyncedLyricLine>> {
+    parse_ttml_inner(xml, false)
+}
+
+fn parse_ttml_inner(xml: &str, allow_line_only: bool) -> Option<Vec<SyncedLyricLine>> {
+    let group_agents = extract_ttml_group_agents(xml);
     let mut lines = Vec::new();
     let mut has_word_sync = false;
     let mut cursor = xml;
+    let mut current_song_part: Option<String> = None;
 
     while let Some(p_idx) = cursor.find("<p") {
+        update_song_part_from_gap(&cursor[..p_idx], &mut current_song_part);
         let after_p = &cursor[p_idx + 2..];
         // Ensure it's `<p ` or `<p>` (not `<param` etc.)
         if !after_p.starts_with(|c: char| c.is_whitespace() || c == '>') {
@@ -237,12 +349,23 @@ pub(crate) fn parse_ttml(xml: &str) -> Option<Vec<SyncedLyricLine>> {
 
         let line_begin = extract_xml_attr(p_attrs, "begin").and_then(parse_ttml_timestamp);
         let line_end = extract_xml_attr(p_attrs, "end").and_then(parse_ttml_timestamp);
+        let agent = extract_xml_attr(p_attrs, "ttm:agent")
+            .and_then(|raw| normalize_agent(raw, &group_agents));
 
         let mut words: Vec<LyricWord> = Vec::new();
         let mut full_text = String::new();
         let mut bg_fragments: Vec<(Option<f64>, Option<f64>, String)> = Vec::new();
+        let mut romanized_parts: Vec<String> = Vec::new();
+        let mut translation_parts: Vec<String> = Vec::new();
 
-        extract_ttml_spans(p_body, &mut words, &mut full_text, Some(&mut bg_fragments));
+        extract_ttml_spans(
+            p_body,
+            &mut words,
+            &mut full_text,
+            Some(&mut bg_fragments),
+            Some(&mut romanized_parts),
+            Some(&mut translation_parts),
+        );
 
         if !words.is_empty() {
             has_word_sync = true;
@@ -250,7 +373,7 @@ pub(crate) fn parse_ttml(xml: &str) -> Option<Vec<SyncedLyricLine>> {
 
         let text = if !full_text.trim().is_empty() {
             full_text.split_whitespace().collect::<Vec<_>>().join(" ")
-        } else if bg_fragments.is_empty() {
+        } else if bg_fragments.is_empty() && romanized_parts.is_empty() && translation_parts.is_empty() {
             strip_xml_tags(p_body)
                 .split_whitespace()
                 .collect::<Vec<_>>()
@@ -258,6 +381,9 @@ pub(crate) fn parse_ttml(xml: &str) -> Option<Vec<SyncedLyricLine>> {
         } else {
             String::new()
         };
+
+        let romanized = (!romanized_parts.is_empty()).then(|| romanized_parts.join(" "));
+        let translation = (!translation_parts.is_empty()).then(|| translation_parts.join(" "));
 
         // Collect background vocals (`<span ttm:role="x-bg">`) inside this `<p>`
         let mut combined_bg_words: Vec<LyricWord> = Vec::new();
@@ -268,7 +394,7 @@ pub(crate) fn parse_ttml(xml: &str) -> Option<Vec<SyncedLyricLine>> {
         for (bg_begin, bg_end, bg_body) in bg_fragments {
             let mut bg_words: Vec<LyricWord> = Vec::new();
             let mut bg_full_text = String::new();
-            extract_ttml_spans(&bg_body, &mut bg_words, &mut bg_full_text, None);
+            extract_ttml_spans(&bg_body, &mut bg_words, &mut bg_full_text, None, None, None);
             if !bg_words.is_empty() {
                 has_word_sync = true;
             }
@@ -317,10 +443,13 @@ pub(crate) fn parse_ttml(xml: &str) -> Option<Vec<SyncedLyricLine>> {
                 end_secs,
                 text,
                 words,
-                romanized: None,
+                romanized,
                 is_bg: false,
                 bg_text: merged_bg_text,
                 bg_words: combined_bg_words,
+                agent,
+                song_part: current_song_part.clone(),
+                translation,
             });
         } else if let Some(bg_text) = merged_bg_text
             && let Some(bg_time) = combined_bg_begin.or(line_begin)
@@ -332,15 +461,18 @@ pub(crate) fn parse_ttml(xml: &str) -> Option<Vec<SyncedLyricLine>> {
                 end_secs: bg_end_secs,
                 text: bg_text,
                 words: combined_bg_words,
-                romanized: None,
+                romanized,
                 is_bg: true,
                 bg_text: None,
                 bg_words: Vec::new(),
+                agent,
+                song_part: current_song_part.clone(),
+                translation,
             });
         }
     }
 
-    if has_word_sync && !lines.is_empty() {
+    if (allow_line_only || has_word_sync) && !lines.is_empty() {
         lines.sort_by(|a, b| a.time_secs.total_cmp(&b.time_secs));
         Some(lines)
     } else {
@@ -348,16 +480,36 @@ pub(crate) fn parse_ttml(xml: &str) -> Option<Vec<SyncedLyricLine>> {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn parse_better_lyrics_response(body: &str) -> Option<Vec<SyncedLyricLine>> {
+    parse_better_lyrics_response_inner(body, false)
+}
+
+#[cfg(test)]
+pub(crate) fn parse_better_lyrics_response_any(body: &str) -> Option<Vec<SyncedLyricLine>> {
+    parse_better_lyrics_response_inner(body, true)
+}
+
+fn parse_better_lyrics_response_inner(
+    body: &str,
+    allow_line_only: bool,
+) -> Option<Vec<SyncedLyricLine>> {
     let trimmed = body.trim();
     if trimmed.starts_with('<') {
-        return parse_ttml(trimmed);
+        return parse_ttml_inner(trimmed, allow_line_only);
     }
     let val: Value = serde_json::from_str(trimmed).ok()?;
-    if let Some(ttml) = val.get("ttml").and_then(Value::as_str) {
-        return parse_ttml(ttml);
+    if let Some(ttml) = val
+        .get("ttml")
+        .or_else(|| {
+            val.get("data")
+                .and_then(|d| d.get("lyrics").or_else(|| d.get("ttml")))
+        })
+        .and_then(Value::as_str)
+    {
+        return parse_ttml_inner(ttml, allow_line_only);
     }
-    parse_lyricsplus_v2(trimmed)
+    parse_lyricsplus_v2_inner(trimmed, allow_line_only)
 }
 
 pub(crate) fn parse_lyricsplus_v2(body: &str) -> Option<Vec<SyncedLyricLine>> {
@@ -377,6 +529,7 @@ fn parse_lyricsplus_v2_inner(body: &str, allow_line_only: bool) -> Option<Vec<Sy
 
     let kind = root.get("type").and_then(Value::as_str).unwrap_or("");
     let mut has_word_sync = false;
+    let mut has_opposite = false;
     let mut lines = Vec::with_capacity(arr.len());
 
     for item in arr {
@@ -467,6 +620,22 @@ fn parse_lyricsplus_v2_inner(body: &str, allow_line_only: bool) -> Option<Vec<Sy
             .get("isBackground")
             .and_then(Value::as_bool)
             .unwrap_or(false);
+        let singer = item
+            .get("element")
+            .and_then(|e| e.get("singer"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        let agent = if let Some(s) = singer
+            && is_group_agent_id(s)
+        {
+            Some("group".to_string())
+        } else if item.get("isOppositeAligned").and_then(Value::as_bool) == Some(true) {
+            has_opposite = true;
+            Some("v2".to_string())
+        } else {
+            singer.map(str::to_string)
+        };
 
         lines.push(SyncedLyricLine {
             time_secs,
@@ -477,10 +646,20 @@ fn parse_lyricsplus_v2_inner(body: &str, allow_line_only: bool) -> Option<Vec<Sy
             is_bg,
             bg_text: None,
             bg_words: Vec::new(),
+            agent,
+            song_part: None,
+            translation: None,
         });
     }
 
     if (allow_line_only || has_word_sync || kind.eq_ignore_ascii_case("Word")) && !lines.is_empty() {
+        if has_opposite {
+            for line in &mut lines {
+                if line.agent.is_none() {
+                    line.agent = Some("v1".to_string());
+                }
+            }
+        }
         lines.sort_by(|a, b| a.time_secs.total_cmp(&b.time_secs));
         Some(lines)
     } else {
@@ -489,26 +668,15 @@ fn parse_lyricsplus_v2_inner(body: &str, allow_line_only: bool) -> Option<Vec<Sy
 }
 
 impl Backend {
-    pub(crate) async fn fetch_better_lyrics_ttml(
+    async fn query_better_lyrics_endpoint(
         &self,
-        track: &Track,
-        artist_q: &str,
-        clean_title: &str,
+        params: &[(&str, String)],
+        allow_line_only: bool,
     ) -> Option<Vec<SyncedLyricLine>> {
-        let mut params = vec![
-            ("s", clean_title.to_string()),
-            ("a", artist_q.to_string()),
-        ];
-        if let Some(dur) = track.duration_secs
-            && dur > 0
-        {
-            params.push(("d", dur.to_string()));
-        }
-
         let resp = self
             .http
             .get(BETTER_LYRICS_URL)
-            .query(&params)
+            .query(params)
             .header(reqwest::header::USER_AGENT, "GyroTube/1.0")
             .timeout(Duration::from_secs(4))
             .send()
@@ -519,7 +687,65 @@ impl Backend {
             return None;
         }
         let body = resp.text().await.ok()?;
-        parse_better_lyrics_response(&body)
+        parse_better_lyrics_response_inner(&body, allow_line_only)
+    }
+
+    async fn fetch_better_lyrics_ttml_inner(
+        &self,
+        track: &Track,
+        artist_q: &str,
+        clean_title: &str,
+        allow_line_only: bool,
+    ) -> Option<Vec<SyncedLyricLine>> {
+        let mut base_params = vec![
+            ("s", clean_title.to_string()),
+            ("a", artist_q.to_string()),
+        ];
+        if let Some(dur) = track.duration_secs
+            && dur > 0
+        {
+            base_params.push(("d", dur.to_string()));
+        }
+
+        let album_clean = track
+            .album
+            .as_deref()
+            .map(strip_lyrics_query_noise)
+            .filter(|s| !s.is_empty());
+
+        if let Some(album_val) = album_clean {
+            let mut with_album = base_params.clone();
+            with_album.push(("al", album_val));
+            if let Some(lines) = self
+                .query_better_lyrics_endpoint(&with_album, allow_line_only)
+                .await
+            {
+                return Some(lines);
+            }
+        }
+
+        self.query_better_lyrics_endpoint(&base_params, allow_line_only)
+            .await
+    }
+
+    pub(crate) async fn fetch_better_lyrics_ttml(
+        &self,
+        track: &Track,
+        artist_q: &str,
+        clean_title: &str,
+    ) -> Option<Vec<SyncedLyricLine>> {
+        self.fetch_better_lyrics_ttml_inner(track, artist_q, clean_title, false)
+            .await
+    }
+
+    pub(crate) async fn fetch_better_lyrics_ttml_any(
+        &self,
+        track: &Track,
+        artist_q: &str,
+        clean_title: &str,
+    ) -> Option<Vec<SyncedLyricLine>> {
+        self.fetch_better_lyrics_ttml_inner(track, artist_q, clean_title, true)
+            .await
     }
 
     pub(crate) async fn fetch_lyricsplus_from_url(
@@ -668,7 +894,10 @@ pub(crate) fn ensure_word_timings(lines: &mut [SyncedLyricLine]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_better_lyrics_response, parse_lyricsplus_v2, parse_ttml};
+    use super::{
+        parse_better_lyrics_response, parse_better_lyrics_response_any, parse_lyricsplus_v2,
+        parse_ttml,
+    };
 
     #[test]
     fn parses_word_level_syllabus_from_lyricsplus_v2() {
@@ -750,6 +979,34 @@ mod tests {
     }
 
     #[test]
+    fn parses_better_lyrics_data_envelope_and_rich_metadata() {
+        let json = r#"{
+            "success": true,
+            "data": {
+                "lyrics": "<tt xmlns=\"http://www.w3.org/ns/ttml\" xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" xmlns:itunes=\"http://music.apple.com/xmlns/ttml-internal\"><body><div itunes:songPart=\"Chorus\"><p begin=\"00:10.000\" end=\"00:14.000\" ttm:agent=\"v2\"><span begin=\"00:10.000\" end=\"00:11.000\">사랑</span><span begin=\"00:11.000\" end=\"00:12.000\">해</span><span ttm:role=\"x-roman\">saranghae</span><span ttm:role=\"x-translation\">I love you</span></p></div></body></tt>"
+            }
+        }"#;
+        let lines = parse_better_lyrics_response(json).expect("should unwrap data.lyrics TTML");
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].text, "사랑해");
+        assert_eq!(lines[0].agent.as_deref(), Some("v2"));
+        assert_eq!(lines[0].song_part.as_deref(), Some("Chorus"));
+        assert_eq!(lines[0].romanized.as_deref(), Some("saranghae"));
+        assert_eq!(lines[0].translation.as_deref(), Some("I love you"));
+    }
+
+    #[test]
+    fn handles_line_only_ttml_only_when_allowed() {
+        let line_only_ttml = r#"<tt><body><div><p begin="00:05.000" end="00:09.000">Only line synced</p></div></body></tt>"#;
+        assert!(parse_better_lyrics_response(line_only_ttml).is_none());
+        let lines = parse_better_lyrics_response_any(line_only_ttml)
+            .expect("should accept line-only TTML when allow_line_only is true");
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].text, "Only line synced");
+        assert!(lines[0].words.is_empty());
+    }
+
+    #[test]
     fn rejects_line_only_payload_so_ytm_stays_primary_for_line_sync() {
         let json = r#"{
             "type": "Line",
@@ -758,5 +1015,46 @@ mod tests {
             ]
         }"#;
         assert!(parse_lyricsplus_v2(json).is_none());
+    }
+
+    #[test]
+    fn parses_ttml_left_right_and_center_group_agents() {
+        let ttml = r#"<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+          <head>
+            <metadata>
+              <ttm:agent type="person" xml:id="v1"/>
+              <ttm:agent type="person" xml:id="v2"/>
+              <ttm:agent type="other" xml:id="v1000"/>
+              <ttm:agent type="group" xml:id="g1"/>
+            </metadata>
+          </head>
+          <body><div>
+            <p begin="00:01.000" end="00:03.000" ttm:agent="v1"><span begin="00:01.000" end="00:03.000">Left line</span></p>
+            <p begin="00:04.000" end="00:06.000" ttm:agent="v2"><span begin="00:04.000" end="00:06.000">Right line</span></p>
+            <p begin="00:07.000" end="00:09.000" ttm:agent="v1000"><span begin="00:07.000" end="00:09.000">Center one</span></p>
+            <p begin="00:10.000" end="00:12.000" ttm:agent="g1"><span begin="00:10.000" end="00:12.000">Center two</span></p>
+          </div></body>
+        </tt>"#;
+        let lines = parse_ttml(ttml).expect("should parse TTML with 3-way agents");
+        assert_eq!(lines.len(), 4);
+        assert_eq!(lines[0].agent.as_deref(), Some("v1"));
+        assert_eq!(lines[1].agent.as_deref(), Some("v2"));
+        assert_eq!(lines[2].agent.as_deref(), Some("group"));
+        assert_eq!(lines[3].agent.as_deref(), Some("group"));
+    }
+
+    #[test]
+    fn parses_lyricsplus_opposite_aligned_with_primary_backfill() {
+        let json = r#"{
+            "type": "Word",
+            "lyrics": [
+                { "time": 1000, "duration": 2000, "text": "Primary line" },
+                { "time": 3500, "duration": 2000, "text": "Opposite line", "isOppositeAligned": true }
+            ]
+        }"#;
+        let lines = parse_lyricsplus_v2(json).expect("should parse opposite alignment");
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0].agent.as_deref(), Some("v1"));
+        assert_eq!(lines[1].agent.as_deref(), Some("v2"));
     }
 }

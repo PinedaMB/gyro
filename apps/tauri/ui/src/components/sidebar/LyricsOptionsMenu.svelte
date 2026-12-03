@@ -1,8 +1,5 @@
 <script lang="ts">
   import {
-    AlignCenter,
-    AlignLeft,
-    AlignRight,
     Check,
     ChevronDown,
     ChevronLeft,
@@ -24,7 +21,7 @@
   import { t } from "../../lib/i18n.svelte";
   import { device } from "../../lib/stores/device.svelte";
   import { player } from "../../lib/stores/player.svelte";
-  import type { LyricsAlign, LyricsFontSize, LyricsSyncKind } from "../../lib/types";
+  import type { LyricsFontSize, LyricsSyncKind } from "../../lib/types";
   import ModalSheet from "../ModalSheet.svelte";
   import ToggleSwitch from "../ui/ToggleSwitch.svelte";
 
@@ -67,12 +64,6 @@
     { id: "md", label: "A" },
     { id: "lg", label: "A+" },
   ];
-
-  const ALIGN_OPTIONS = [
-    { id: "left" as LyricsAlign, labelKey: "lyrics.align_left", icon: AlignLeft },
-    { id: "center" as LyricsAlign, labelKey: "lyrics.align_center", icon: AlignCenter },
-    { id: "right" as LyricsAlign, labelKey: "lyrics.align_right", icon: AlignRight },
-  ] as const;
 
   $effect(() => {
     const tid = player.currentTrack?.id ?? null;
@@ -360,35 +351,6 @@
           {/each}
         </div>
       </div>
-
-      <div class="flex items-center justify-between gap-3 px-3.5 py-3">
-        <span class="flex items-center gap-3 min-w-0">
-          <span class="w-8 h-8 rounded-[10px] bg-[var(--accent-soft)] text-[var(--accent-bright)] inline-flex items-center justify-center shrink-0">
-            <AlignLeft size={15} />
-          </span>
-          <span class="text-[14px] font-semibold text-[var(--text)] truncate">
-            {t("lyrics.align")}
-          </span>
-        </span>
-        <div class="grid grid-cols-3 p-0.5 rounded-[11px] bg-[var(--bg)]/60 border border-[var(--border)] shrink-0">
-          {#each ALIGN_OPTIONS as al (al.id)}
-            {@const active = player.lyricsAlign === al.id}
-            {@const Icon = al.icon}
-            <button
-              type="button"
-              class="w-10 h-8 rounded-[9px] inline-flex items-center justify-center transition-colors {active
-                ? 'bg-[var(--accent)] text-white shadow-sm'
-                : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-              title={t(al.labelKey)}
-              aria-label={t(al.labelKey)}
-              aria-pressed={active}
-              onclick={() => player.setLyricsAlign(al.id)}
-            >
-              <Icon size={15} />
-            </button>
-          {/each}
-        </div>
-      </div>
     </div>
 
     <!-- Group 3: Quick actions -->
@@ -644,32 +606,6 @@
             : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => player.setLyricsFontSize(fs.id)}
         >{fs.label}</button>
-      {/each}
-    </div>
-  </div>
-
-  <!-- Alignment -->
-  <div class="flex items-center justify-between gap-2 px-2.5 py-1.5">
-    <span class="flex items-center gap-2 text-[12.5px] font-semibold text-[var(--text)]">
-      <AlignLeft size={14} class="text-[var(--accent-bright)]" />
-      {t("lyrics.align")}
-    </span>
-    <div class="grid grid-cols-3 p-0.5 rounded-[9px] bg-[var(--surface)] border border-[var(--border)]">
-      {#each ALIGN_OPTIONS as al (al.id)}
-        {@const active = player.lyricsAlign === al.id}
-        {@const Icon = al.icon}
-        <button
-          type="button"
-          class="w-8 h-6 rounded-[7px] inline-flex items-center justify-center transition-colors {active
-            ? 'bg-[var(--accent)] text-white'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-          title={t(al.labelKey)}
-          aria-label={t(al.labelKey)}
-          aria-pressed={active}
-          onclick={() => player.setLyricsAlign(al.id)}
-        >
-          <Icon size={12} />
-        </button>
       {/each}
     </div>
   </div>

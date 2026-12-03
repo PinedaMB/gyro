@@ -383,7 +383,11 @@ pub(crate) fn romanize_line(text: &str) -> Option<String> {
 
 pub(crate) fn enrich_romanization(lines: &mut [SyncedLyricLine]) {
     for line in lines.iter_mut() {
-        if line.romanized.is_none() {
+        if !line
+            .romanized
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+        {
             line.romanized = romanize_line(&line.text);
         }
     }
