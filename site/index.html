@@ -83,11 +83,12 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
+    <noscript><style>.intro-splash { display: none !important; }</style></noscript>
   </head>
   <body>
     <a href="#hero-heading" class="skip-link visually-hidden" data-i18n="skipLink">Saltar al contenido</a>
-    <!-- Editorial Intro Splash (auto-dismisses cleanly; skipped on reduced motion) -->
-    <div class="intro-splash" id="intro-splash" aria-hidden="true">
+    <!-- Editorial Intro Splash (visible from frame 0 on no-preference; dismissed by app.js) -->
+    <div class="intro-splash is-active" id="intro-splash" aria-hidden="true">
       <div class="intro-mark">
         <div class="intro-logo-box">
           <img src="assets/gyrotube.svg" alt="" width="44" height="44" />

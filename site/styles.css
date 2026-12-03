@@ -129,6 +129,12 @@ button {
   visibility: hidden;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .intro-splash {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .intro-splash.is-active {
     opacity: 1;

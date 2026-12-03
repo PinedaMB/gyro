@@ -367,15 +367,18 @@ function applyLanguage(lang) {
 /* ==================== INTRO SPLASH ==================== */
 function initIntroSplash() {
   const splash = document.getElementById("intro-splash");
-  if (!splash || prefersReducedMotion()) return;
+  if (!splash) return;
+  if (prefersReducedMotion()) {
+    splash.classList.remove("is-active", "is-leaving");
+    return;
+  }
 
-  splash.classList.add("is-active");
   window.setTimeout(() => {
     splash.classList.add("is-leaving");
     window.setTimeout(() => {
       splash.classList.remove("is-active", "is-leaving");
-    }, 600);
-  }, 900);
+    }, 580);
+  }, 750);
 }
 
 /* ==================== LIGHTBOX & NATIVE DIALOGS ==================== */
