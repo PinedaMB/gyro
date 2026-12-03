@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gyro — Tu reproductor nativo de música, sin distracciones</title>
+    <meta
+      name="description"
+      content="Reproductor nativo de YouTube Music en Rust y Tauri v2. Sin anuncios, sin cuentas, con karaoke palabra por palabra, EQ de 5 bandas, descargas offline y Modo SPIN."
+    />
+    <meta
+      name="keywords"
+      content="Gyro, YouTube Music, reproductor de música, Rust, Tauri, karaoke, letras sincronizadas, offline, SPIN Mode, Linux, Windows, macOS, Android, open source"
+    />
+    <meta name="author" content="PinedaMB" />
+    <meta name="application-name" content="Gyro" />
+    <meta name="robots" content="index, follow" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#14172b" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="canonical" href="https://pinedamb.github.io/gyro/" />
+    <link rel="icon" type="image/svg+xml" href="assets/gyrotube.svg" />
+    <link rel="apple-touch-icon" href="assets/gyrotube.svg" />
+
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gyro" />
+    <meta property="og:url" content="https://pinedamb.github.io/gyro/" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:title" content="Gyro — Native, distraction-free music player" />
+    <meta
+      property="og:description"
+      content="Built with Rust & Tauri v2. Pure-Rust 48 kHz audio, word-by-word karaoke lyrics, offline downloads, and collaborative Wi-Fi SPIN Mode."
+    />
+    <meta property="og:image" content="https://pinedamb.github.io/gyro/assets/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Gyro — Native, distraction-free YouTube Music player" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://pinedamb.github.io/gyro/" />
+    <meta name="twitter:title" content="Gyro — Native, distraction-free music player" />
+    <meta
+      name="twitter:description"
+      content="Ad-free, open-source YouTube Music player for Linux, Windows, macOS, and Android."
+    />
+    <meta name="twitter:image" content="https://pinedamb.github.io/gyro/assets/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Gyro — Native, distraction-free YouTube Music player" />
+
+    <!-- Structured Data (SEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Gyro",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Linux, Windows, macOS, Android",
+        "url": "https://pinedamb.github.io/gyro/",
+        "downloadUrl": "https://github.com/PinedaMB/gyro/releases/latest",
+        "image": "https://pinedamb.github.io/gyro/assets/og-image.jpg",
+        "description": "Native, ad-free, open-source YouTube Music player built with Rust and Tauri v2 featuring synced karaoke lyrics, offline downloads, and SPIN Mode.",
+        "license": "https://github.com/PinedaMB/gyro/blob/main/LICENSE",
+        "author": {
+          "@type": "Person",
+          "name": "PinedaMB",
+          "url": "https://github.com/PinedaMB"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a href="#hero-heading" class="skip-link visually-hidden" data-i18n="skipLink">Saltar al contenido</a>
+    <!-- Editorial Intro Splash (auto-dismisses cleanly; skipped on reduced motion) -->
+    <div class="intro-splash" id="intro-splash" aria-hidden="true">
+      <div class="intro-mark">
+        <div class="intro-logo-box">
+          <img src="assets/gyrotube.svg" alt="" width="44" height="44" />
+        </div>
+        <span class="intro-wordmark">Gyro</span>
+      </div>
+    </div>
+
+    <!-- Ambient background glow -->
+    <div class="page-ambient" aria-hidden="true">
+      <div class="ambient-orb orb-violet"></div>
+      <div class="ambient-orb orb-emerald"></div>
+    </div>
+
+    <!-- Minimal Editorial Navigation -->
+    <header class="site-header" id="site-header">
+      <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+      <div class="container nav-inner">
+        <a href="#top" class="brand">
+          <span class="brand-icon">
+            <img src="assets/gyrotube.svg" alt="Gyro logo" width="28" height="28" />
+          </span>
+          <span class="brand-name">Gyro</span>
+          <span class="brand-version" data-release-version>v1.2.2</span>
+        </a>
+
+        <nav class="nav-links" id="primary-nav" aria-label="Principal">
+          <a href="#modes" data-i18n="navModes">Modos</a>
+          <a href="#capabilities" data-i18n="navCapabilities">Capacidades</a>
+          <a href="#party" data-i18n="navParty">Modo Fiesta</a>
+          <a href="#download" data-i18n="navDownload">Descargar</a>
+        </nav>
+
+        <div class="nav-actions">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang-btn="es" aria-pressed="true">ES</button>
+            <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="false">EN</button>
+          </div>
+
+          <a
+            href="https://github.com/PinedaMB/gyro"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="icon-btn"
+            aria-label="GitHub"
+            title="GitHub"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"
+              />
+            </svg>
+          </a>
+
+          <a href="#download" class="nav-cta" data-i18n="navGetGyro">Obtener Gyro</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- ==================== HERO EDITORIAL ==================== -->
+      <section class="hero">
+        <div class="container">
+          <!-- Row 1: Editorial Mixed-Weight Display Title + Waveform Pill -->
+          <div class="hero-headline-row">
+            <h1 id="hero-heading" tabindex="-1" class="editorial-display hero-anim">
+              <span class="display-line">
+                <strong data-i18n="heroLine1">Eleva tu</strong>
+              </span>
+              <span class="display-line display-line-indent">
+                <em class="serif-light" data-i18n="heroLine2Light">forma de</em>
+                <strong data-i18n="heroLine2Bold">Escuchar</strong>
+              </span>
+            </h1>
+
+            <div class="hero-controls hero-anim">
+              <a href="#modes" class="pill-outline" data-i18n="heroExplore">EXPLORAR</a>
+
+              <!-- Interactive Waveform + Play/Pause Control -->
+              <div class="wave-pill" id="wave-pill" data-playing="true">
+                <div class="wave-bars" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span>
+                </div>
+                <button
+                  type="button"
+                  class="wave-play-btn"
+                  id="wave-toggle"
+                  aria-label="Pausar animación de audio"
+                  title="Play / Pause"
+                >
+                  <svg class="icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="5" width="4" height="14" rx="1.2" />
+                    <rect x="14" y="5" width="4" height="14" rx="1.2" />
+                  </svg>
+                  <svg class="icon-play" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.14v14l11-7-11-7Z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Asymmetric Editorial Composition -->
+          <div class="hero-stage-grid">
+            <!-- Left Column: Copy, Coral-Emerald Pill, Squiggle, Vinyl + Crescents -->
+            <div class="hero-left hero-anim">
+              <p class="hero-lead" data-i18n="heroSub">
+                Reproductor nativo de YouTube Music en Rust y Tauri v2. Sin anuncios, sin cuentas, con audio Opus 48 kHz, letras karaoke sincronizadas y Modo SPIN.
+              </p>
+
+              <div class="stat-pill">
+                <div class="stat-avatars" aria-hidden="true">
+                  <span class="stat-dot dot-1" title="Linux">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 0 0-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139Z" />
+                    </svg>
+                  </span>
+                  <span class="stat-dot dot-2" title="Windows">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M2 3.5h9.5v8H2v-8Zm10.5 0H22v8h-9.5v-8ZM2 12.5h9.5v8H2v-8Zm10.5 0H22v8h-9.5v-8Z" />
+                    </svg>
+                  </span>
+                  <span class="stat-dot dot-3" title="macOS">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83ZM15.96 6.33c.68-.82 1.14-1.97 1.01-3.11-.98.04-2.17.65-2.87 1.47-.63.73-1.18 1.9-1.03 3.02 1.09.08 2.21-.56 2.89-1.38Z" />
+                    </svg>
+                  </span>
+                  <span class="stat-dot dot-4" title="Android">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="stat-copy">
+                  <strong>48 kHz · 0 Ads</strong>
+                  <span data-i18n="heroStatSub">Linux, Windows, macOS y Android</span>
+                </div>
+              </div>
+
+              <!-- Editorial decorative squiggle -->
+              <svg class="editorial-squiggle" viewBox="0 0 120 44" fill="none" aria-hidden="true">
+                <path
+                  d="M4 30 C 26 4, 48 40, 62 18 C 72 2, 92 24, 114 14"
+                  stroke="url(#squiggle-grad)"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
+                <defs>
+                  <linearGradient id="squiggle-grad" x1="0" y1="0" x2="120" y2="0" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#f59e8b" stop-opacity="0.7" />
+                    <stop offset="1" stop-color="#10b981" stop-opacity="0.75" />
+                  </linearGradient>
+                </defs>
+              </svg>
+
+              <!-- Vinyl Disc (top-down SVG) + Geometric Lavender/Emerald Crescents -->
+              <div class="hero-geometry" aria-hidden="true">
+                <div class="vinyl-orb" id="vinyl-orb">
+                  <svg class="vinyl-svg" viewBox="0 0 120 120" width="108" height="108" fill="none">
+                    <defs>
+                      <radialGradient id="vinyl-base" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#222742" />
+                        <stop offset="55%" stop-color="#14182b" />
+                        <stop offset="85%" stop-color="#0d101f" />
+                        <stop offset="100%" stop-color="#1d223b" />
+                      </radialGradient>
+                      <linearGradient id="vinyl-label" x1="38" y1="38" x2="82" y2="82" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#34d399" />
+                        <stop offset="0.55" stop-color="#10b981" />
+                        <stop offset="1" stop-color="#8b7cf6" />
+                      </linearGradient>
+                      <linearGradient id="vinyl-sheen" x1="12" y1="14" x2="108" y2="106" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#ffffff" stop-opacity="0.22" />
+                        <stop offset="0.42" stop-color="#ffffff" stop-opacity="0" />
+                        <stop offset="0.58" stop-color="#ffffff" stop-opacity="0" />
+                        <stop offset="1" stop-color="#a78bfa" stop-opacity="0.18" />
+                      </linearGradient>
+                    </defs>
+
+                    <!-- Main disc -->
+                    <circle cx="60" cy="60" r="57" fill="url(#vinyl-base)" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+
+                    <!-- Specular sheen -->
+                    <circle cx="60" cy="60" r="56" fill="url(#vinyl-sheen)" />
+
+                    <!-- Concentric vinyl grooves -->
+                    <circle cx="60" cy="60" r="51" stroke="rgba(255,255,255,0.08)" stroke-width="0.9" />
+                    <circle cx="60" cy="60" r="46" stroke="rgba(255,255,255,0.06)" stroke-width="0.9" />
+                    <circle cx="60" cy="60" r="41" stroke="rgba(255,255,255,0.09)" stroke-width="0.9" />
+                    <circle cx="60" cy="60" r="36" stroke="rgba(255,255,255,0.06)" stroke-width="0.9" />
+                    <circle cx="60" cy="60" r="31" stroke="rgba(255,255,255,0.08)" stroke-width="0.9" />
+
+                    <!-- Subtle groove highlight arcs (makes spin visibly smooth) -->
+                    <path d="M 24 44 A 40 40 0 0 1 44 24" stroke="rgba(255,255,255,0.22)" stroke-width="1.3" stroke-linecap="round" />
+                    <path d="M 96 76 A 40 40 0 0 1 76 96" stroke="rgba(52,211,153,0.26)" stroke-width="1.3" stroke-linecap="round" />
+
+                    <!-- Center label -->
+                    <circle cx="60" cy="60" r="22" fill="url(#vinyl-label)" />
+                    <circle cx="60" cy="60" r="18.5" stroke="rgba(15,18,36,0.28)" stroke-width="1" stroke-dasharray="4 3" />
+                    <circle cx="60" cy="46" r="1.8" fill="rgba(15,18,36,0.45)" />
+
+                    <!-- Spindle hole -->
+                    <circle cx="60" cy="60" r="5.5" fill="#14172b" stroke="rgba(255,255,255,0.35)" stroke-width="1" />
+                  </svg>
+                </div>
+                <span class="crescent crescent-1"></span>
+                <span class="crescent crescent-2"></span>
+              </div>
+            </div>
+
+            <!-- Center Column: Chamfered Hero Player Card + Rotating Seal -->
+            <div class="hero-center hero-anim">
+              <!-- Rotating Circular Seal (overlapping top-left, like the video) -->
+              <div class="circular-seal" id="circular-seal" aria-hidden="true">
+                <svg class="seal-ring" viewBox="0 0 120 120">
+                  <defs>
+                    <path
+                      id="seal-circle"
+                      d="M 60, 60 m -44, 0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0"
+                    />
+                  </defs>
+                  <text>
+                    <textPath href="#seal-circle" startOffset="0%">
+                      PLAY YOUR WAY • PURE RUST • GYRO •
+                    </textPath>
+                  </text>
+                </svg>
+                <span class="seal-core">
+                  <img src="assets/gyrotube.svg" alt="" width="22" height="22" />
+                </span>
+              </div>
+
+              <!-- Chamfered Showcase Frame -->
+              <div class="chamfer-stage">
+                <div class="chamfer-card">
+                  <div class="chamfer-screen">
+                    <img
+                      id="hero-player-img"
+                      src="assets/screenshots/home-dark.png"
+                      alt="Gyro — Reproductor en modo oscuro"
+                      width="1280"
+                      height="800"
+                      fetchpriority="high"
+                      decoding="async"
+                    />
+                  </div>
+
+                  <!-- Interactive Mini Player Overlay Bar -->
+                  <div class="hero-player-dock">
+                    <div class="dock-track">
+                      <span class="dock-live-dot" aria-hidden="true"></span>
+                      <div class="dock-meta">
+                        <strong id="dock-mode-title" data-i18n="dockHomeTitle">Inicio — Modo Oscuro</strong>
+                        <span id="dock-mode-sub" data-i18n="dockHomeSub">Opus 48 kHz · EQ 5 Bandas · Crossfade</span>
+                      </div>
+                    </div>
+                    <div class="dock-actions">
+                      <button
+                        type="button"
+                        class="dock-chip"
+                        id="hero-theme-toggle"
+                        aria-pressed="false"
+                        data-i18n="dockSwitchLight"
+                      >
+                        Ver Claro
+                      </button>
+                      <button
+                        type="button"
+                        class="dock-expand"
+                        data-lightbox-open="home"
+                        aria-label="Ampliar vista del reproductor"
+                        title="Ampliar"
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <polyline points="15 3 21 3 21 9" />
+                          <polyline points="9 21 3 21 3 15" />
+                          <line x1="21" y1="3" x2="14" y2="10" />
+                          <line x1="3" y1="21" x2="10" y2="14" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Chamfered Outlined Download CTA Card -->
+            <div class="hero-right hero-anim">
+              <a href="#download" id="hero-cta" class="download-chamfer-card">
+                <span class="cta-arrow" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <polyline points="14 6 20 12 14 18" />
+                  </svg>
+                </span>
+
+                <!-- 3D Headphones Object (thiings.co) -->
+                <div class="cta-emblem" aria-hidden="true">
+                  <div class="emblem-glow"></div>
+                  <img
+                    class="thiings-hero-headphones"
+                    src="assets/thiings/headphones.webp"
+                    alt=""
+                    width="124"
+                    height="124"
+                    decoding="async"
+                  />
+                </div>
+
+                <div class="cta-copy">
+                  <strong id="hero-cta-label" data-i18n="ctaPrimaryGeneric">Descargar Gratis</strong>
+                  <span class="cta-meta">
+                    <span data-release-version>v1.2.2</span> · <span data-i18n="ctaFreeMeta">Open Source MIT</span>
+                  </span>
+                </div>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STAGGERED MODES GALLERY ==================== -->
+      <section id="modes" class="section modes-section">
+        <div class="container">
+          <div class="section-header-split reveal">
+            <h2 class="section-editorial-title">
+              <strong data-i18n="modesTitleBold">Modos</strong>
+              <span class="serif-light" data-i18n="modesTitleLight">del Reproductor</span>
+            </h2>
+            <button type="button" class="link-arrow" data-lightbox-open="home">
+              <span data-i18n="modesSeeAll">VER GALERÍA</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <polyline points="14 6 20 12 14 18" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="stagger-grid">
+            <!-- Card 1 -->
+            <button type="button" class="stagger-card tone-emerald reveal" data-lightbox-open="home">
+              <div class="stagger-media">
+                <img src="assets/screenshots/home-dark.png" alt="Gyro Home Screen" width="640" height="400" loading="lazy" decoding="async" />
+              </div>
+              <span class="stagger-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7Z" />
+                </svg>
+              </span>
+              <div class="stagger-caption">
+                <strong data-i18n="mode1Title">Inicio Inteligente</strong>
+                <span data-i18n="mode1Sub">Mixes, historial y modo claro/oscuro</span>
+              </div>
+            </button>
+
+            <!-- Card 2 (Elevated offset) -->
+            <button type="button" class="stagger-card stagger-up tone-coral reveal" data-lightbox-open="party">
+              <div class="stagger-media">
+                <img src="assets/screenshots/party-mode.png" alt="Gyro Party Mode Karaoke" width="640" height="400" loading="lazy" decoding="async" />
+              </div>
+              <span class="stagger-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7Z" />
+                </svg>
+              </span>
+              <div class="stagger-caption">
+                <strong data-i18n="mode2Title">Modo Fiesta</strong>
+                <span data-i18n="mode2Sub">Karaoke palabra por palabra</span>
+              </div>
+            </button>
+
+            <!-- Card 3 -->
+            <button type="button" class="stagger-card tone-violet reveal" data-lightbox-open="spin">
+              <div class="stagger-media">
+                <img src="assets/screenshots/SPIN-mode.png" alt="Gyro SPIN Mode Jukebox" width="640" height="400" loading="lazy" decoding="async" />
+              </div>
+              <span class="stagger-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7Z" />
+                </svg>
+              </span>
+              <div class="stagger-caption">
+                <strong data-i18n="mode3Title">Modo SPIN</strong>
+                <span data-i18n="mode3Sub">Jukebox Wi-Fi con QR y salas P2P</span>
+              </div>
+            </button>
+
+            <!-- Card 4 (Elevated offset) -->
+            <button type="button" class="stagger-card stagger-up tone-indigo reveal" data-lightbox-open="playlist">
+              <div class="stagger-media">
+                <img src="assets/screenshots/playlist.png" alt="Gyro Playlists and Offline Library" width="640" height="400" loading="lazy" decoding="async" />
+              </div>
+              <span class="stagger-play" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7Z" />
+                </svg>
+              </span>
+              <div class="stagger-caption">
+                <strong data-i18n="mode4Title">Playlists &amp; Offline</strong>
+                <span data-i18n="mode4Sub">Descargas completas e importador Spotify</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== NUMBERED CAPABILITIES (01 - 05) ==================== -->
+      <section id="capabilities" class="section capabilities-section">
+        <div class="container">
+          <div class="capabilities-head reveal">
+            <h2 class="section-editorial-title">
+              <strong data-i18n="capTitleBold">Capacidades</strong>
+              <span class="serif-light" data-i18n="capTitleLight">del Motor</span>
+            </h2>
+            <p class="capabilities-intro" data-i18n="capIntro">
+              Diseñado desde cero en Rust para reproducir música al instante, sin bloqueos, sin anuncios y con control total sobre tu sonido.
+            </p>
+          </div>
+
+          <div class="capability-list" role="list">
+            <!-- 01 -->
+            <article class="capability-row is-open reveal" data-cap-row="0" role="listitem">
+              <button type="button" class="capability-trigger" aria-expanded="true">
+                <span class="cap-index">01</span>
+                <span class="cap-name" data-i18n="cap1Title">Audio Nativo en Rust</span>
+                <span class="cap-meta" data-i18n="cap1Meta">Opus 48 kHz · EQ 5 Bandas</span>
+              </button>
+              <div class="capability-body">
+                <div class="capability-body-inner cap-with-icon">
+                  <img class="cap-thiing" src="assets/thiings/headphones.webp" alt="" width="68" height="68" loading="lazy" decoding="async" aria-hidden="true" />
+                  <div>
+                    <p data-i18n="cap1Desc">
+                      Decodificación directa Opus 48 kHz, precarga de pistas, crossfade configurable (0–10 s), normalización de volumen, ecualizador de 5 bandas y SponsorBlock automático para saltar partes no musicales.
+                    </p>
+                    <button type="button" class="cap-preview-btn" data-lightbox-open="settings" data-i18n="capPreviewSettings">
+                      Ver ajustes de audio →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 02 -->
+            <article class="capability-row reveal" data-cap-row="1" role="listitem">
+              <button type="button" class="capability-trigger" aria-expanded="false">
+                <span class="cap-index">02</span>
+                <span class="cap-name" data-i18n="cap2Title">Letras Karaoke Sincronizadas</span>
+                <span class="cap-meta" data-i18n="cap2Meta">Palabra por palabra · Traducción</span>
+              </button>
+              <div class="capability-body">
+                <div class="capability-body-inner cap-with-icon">
+                  <img class="cap-thiing" src="assets/thiings/karaoke-microphone.webp" alt="" width="68" height="68" loading="lazy" decoding="async" aria-hidden="true" />
+                  <div>
+                    <p data-i18n="cap2Desc">
+                      Sigue cada sílaba en tiempo real, traduce al español o inglés, activa romanización para coreano, japonés, cirílico o griego y exporta tus versos favoritos como tarjetas PNG listas para compartir.
+                    </p>
+                    <button type="button" class="cap-preview-btn" data-lightbox-open="party" data-i18n="capPreviewParty">
+                      Ver Modo Fiesta →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 03 -->
+            <article class="capability-row reveal" data-cap-row="2" role="listitem">
+              <button type="button" class="capability-trigger" aria-expanded="false">
+                <span class="cap-index">03</span>
+                <span class="cap-name" data-i18n="cap3Title">Modo SPIN Colaborativo</span>
+                <span class="cap-meta" data-i18n="cap3Meta">Jukebox Wi-Fi QR · Salas P2P</span>
+              </button>
+              <div class="capability-body">
+                <div class="capability-body-inner cap-with-icon">
+                  <img class="cap-thiing" src="assets/thiings/wireless-speaker.webp" alt="" width="68" height="68" loading="lazy" decoding="async" aria-hidden="true" />
+                  <div>
+                    <p data-i18n="cap3Desc">
+                      Abre una sala local y muestra un código QR para que tus amigos agreguen canciones desde el navegador de su celular sin instalar apps, o escucha en sincronía remota con código de invitación.
+                    </p>
+                    <button type="button" class="cap-preview-btn" data-lightbox-open="spin" data-i18n="capPreviewSpin">
+                      Ver Modo SPIN →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 04 -->
+            <article class="capability-row reveal" data-cap-row="3" role="listitem">
+              <button type="button" class="capability-trigger" aria-expanded="false">
+                <span class="cap-index">04</span>
+                <span class="cap-name" data-i18n="cap4Title">Biblioteca Offline y Privada</span>
+                <span class="cap-meta" data-i18n="cap4Meta">0 Cuentas · Spotify Import</span>
+              </button>
+              <div class="capability-body">
+                <div class="capability-body-inner cap-with-icon">
+                  <img class="cap-thiing" src="assets/thiings/vinyl-record.webp" alt="" width="68" height="68" loading="lazy" decoding="async" aria-hidden="true" />
+                  <div>
+                    <p data-i18n="cap4Desc">
+                      Descarga favoritos y playlists completas (audio, portadas y letras) para escuchar sin internet. Importa playlists desde Spotify o CSV, guarda respaldos JSON y conecta opcionalmente Discord, Last.fm o ListenBrainz.
+                    </p>
+                    <button type="button" class="cap-preview-btn" data-lightbox-open="playlist" data-i18n="capPreviewPlaylist">
+                      Ver biblioteca →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 05 -->
+            <article class="capability-row reveal" data-cap-row="4" role="listitem">
+              <button type="button" class="capability-trigger" aria-expanded="false">
+                <span class="cap-index">05</span>
+                <span class="cap-name" data-i18n="cap5Title">7 Temas y Multiplataforma</span>
+                <span class="cap-meta" data-i18n="cap5Meta">Oscuro · Claro · Atajos</span>
+              </button>
+              <div class="capability-body">
+                <div class="capability-body-inner cap-with-icon">
+                  <img class="cap-thiing" src="assets/thiings/artist-palette.webp" alt="" width="68" height="68" loading="lazy" decoding="async" aria-hidden="true" />
+                  <div>
+                    <p data-i18n="cap5Desc">
+                      Alterna entre modo oscuro, claro y sistema con 7 paletas (Gyro, AMOLED, Catppuccin, Nord, Naomi Bloom, Tokyo Night, Gruvbox), controles multimedia del sistema y atajos de teclado instantáneos.
+                    </p>
+                    <button type="button" class="cap-preview-btn" data-lightbox-open="search" data-i18n="capPreviewSearch">
+                      Ver búsqueda y temas →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== WIDESCREEN LIVE SHOWCASE (PARTY MODE) ==================== -->
+      <section id="party" class="section premiere-section">
+        <div class="container">
+          <div class="section-header-split reveal">
+            <h2 class="section-editorial-title">
+              <strong data-i18n="partyTitleBold">Disfruta el</strong>
+              <span class="serif-light" data-i18n="partyTitleLight">Modo Fiesta en Vivo</span>
+            </h2>
+            <button type="button" class="link-arrow" data-lightbox-open="party">
+              <span data-i18n="partyOpenFull">PANTALLA COMPLETA</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <polyline points="14 6 20 12 14 18" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Stacked Widescreen Card (signature layered depth underneath) -->
+          <div class="premiere-stack reveal">
+            <div class="premiere-card">
+              <img
+                src="assets/screenshots/party-mode.png"
+                alt="Gyro Party Mode — Letras karaoke sincronizadas"
+                width="1280"
+                height="800"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="premiere-scrim" aria-hidden="true"></div>
+
+              <!-- Live Synced Lyric Preview Chip -->
+              <div class="premiere-lyric-badge" id="lyric-ticker" aria-live="off">
+                <span class="lyric-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span id="lyric-ticker-text" data-i18n="partyLyric1">Iluminación dinámica desde la portada</span>
+              </div>
+
+              <div class="premiere-overlay">
+                <div class="premiere-text">
+                  <h3 data-i18n="partyCardTitle">Karaoke a Pantalla Completa</h3>
+                  <p data-i18n="partyCardSub">
+                    Convierte cualquier pantalla en un escenario con letras palabra por palabra, fondo reactivo a la carátula y tarjetas compartibles.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  class="premiere-play-btn"
+                  data-lightbox-open="party"
+                  aria-label="Abrir vista previa de Modo Fiesta"
+                >
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.14v14l11-7-11-7Z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="premiere-layer-2" aria-hidden="true"></div>
+            <div class="premiere-layer-3" aria-hidden="true"></div>
+          </div>
+
+          <!-- Keyboard Shortcuts Strip -->
+          <ul class="shortcuts-strip reveal">
+            <li class="shortcut-pill"><kbd>Ctrl+K</kbd> <span data-i18n="keySearch">Buscar</span></li>
+            <li class="shortcut-pill"><kbd>Space</kbd> <span data-i18n="keyPlay">Play / Pausa</span></li>
+            <li class="shortcut-pill"><kbd>←</kbd><kbd>→</kbd> <span data-i18n="keySeek">±5 seg</span></li>
+            <li class="shortcut-pill"><kbd>Shift+→</kbd> <span data-i18n="keyNext">Siguiente</span></li>
+            <li class="shortcut-pill"><kbd>M</kbd> <span data-i18n="keyMute">Silenciar</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ==================== DOWNLOAD & PLATFORMS SECTION ==================== -->
+      <section id="download" class="section download-section">
+        <div class="container">
+          <div class="download-head reveal">
+            <h2 class="section-editorial-title centered">
+              <span class="serif-light" data-i18n="dlTitleLight">Escucha Gyro en</span>
+              <strong data-i18n="dlTitleBold">todos tus dispositivos</strong>
+            </h2>
+            <p class="download-sub" data-i18n="dlSub">
+              Instaladores oficiales compilados automáticamente en GitHub Releases. Gratis, sin anuncios y de código abierto.
+            </p>
+          </div>
+
+          <div class="platforms-grid">
+            <!-- Linux -->
+            <article class="platform-card reveal" data-os-card="linux">
+              <div class="platform-top">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 0 0-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 0 0-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139Z" />
+                  </svg>
+                </div>
+                <span class="rec-tag" data-i18n="recommended">Recomendado</span>
+              </div>
+              <h3>Linux</h3>
+              <p data-i18n="linuxDesc">AppImage universal, paquetes .rpm y .deb para Fedora, Ubuntu, Arch y SteamOS.</p>
+              <div class="platform-links">
+                <a class="dl-btn primary" data-asset="appimage" href="https://github.com/PinedaMB/gyro/releases/latest" target="_blank" rel="noopener noreferrer">.AppImage</a>
+                <a class="dl-btn" data-asset="rpm" href="https://github.com/PinedaMB/gyro/releases/latest" target="_blank" rel="noopener noreferrer">.rpm</a>
+                <a class="dl-btn" data-asset="deb" href="https://github.com/PinedaMB/gyro/releases/latest" target="_blank" rel="noopener noreferrer">.deb</a>
+              </div>
+            </article>
+
+            <!-- Windows -->
+            <article class="platform-card reveal" data-os-card="windows">
+              <div class="platform-top">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M2 3.5h9.5v8H2v-8Zm10.5 0H22v8h-9.5v-8ZM2 12.5h9.5v8H2v-8Zm10.5 0H22v8h-9.5v-8Z" />
+                  </svg>
+                </div>
+                <span class="rec-tag" data-i18n="recommended">Recomendado</span>
+              </div>
+              <h3>Windows</h3>
+              <p data-i18n="windowsDesc">Instalador nativo y ligero para Windows 10 y Windows 11 (x64).</p>
+              <div class="platform-links">
+                <a class="dl-btn primary" data-asset="exe" href="https://github.com/PinedaMB/gyro/releases/latest" target="_blank" rel="noopener noreferrer">.exe</a>
+                <a class="dl-btn" data-asset="msi" href="https://github.com/PinedaMB/gyro/releases/latest" target="_blank" rel="noopener noreferrer">.msi</a>
+              </div>
+            </article>
+
+            <!-- macOS -->
+            <article class="platform-card reveal" data-os-card="macos">
+              <div class="platform-top">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83ZM15.96 6.33c.68-.82 1.14-1.97 1.01-3.11-.98.04-2.17.65-2.87 1.47-.63.73-1.18 1.9-1.03 3.02 1.09.08 2.21-.56 2.89-1.38Z" />
+                  </svg>
+                </div>
+                <span class="rec-tag" data-i18n="recommended">Recomendado</span>
+              </div>
+              <h3>macOS</h3>
+              <p data-i18n="macDesc">Paquete .dmg para Apple Silicon e Intel. Incluye nota rápida para Gatekeeper.</p>
+              <div class="platform-links">
+                <a class="dl-btn primary" data-asset="dmg" href="https://github.com/PinedaMB/gyro/releases/latest" target="_blank" rel="noopener noreferrer">.dmg</a>
+                <button type="button" class="dl-btn" id="open-macos-note" data-i18n="macTipBtn">Nota Gatekeeper</button>
+              </div>
+            </article>
+
+            <!-- Android -->
+            <article class="platform-card reveal" data-os-card="android">
+              <div class="platform-top">
+                <div class="platform-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.463 11.463 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.78 10.78 0 0 0 1 18h22a10.78 10.78 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
+                  </svg>
+                </div>
+                <span class="rec-tag" data-i18n="recommended">Recomendado</span>
+              </div>
+              <h3>Android</h3>
+              <p data-i18n="androidDesc">APK nativo ARM64 para Android 8.0+ con reproducción en segundo plano y Modo Fiesta.</p>
+              <div class="platform-links">
+                <a class="dl-btn primary" data-asset="apk" href="https://github.com/PinedaMB/gyro/releases/latest" target="_blank" rel="noopener noreferrer">.apk (ARM64)</a>
+              </div>
+            </article>
+          </div>
+
+          <div class="releases-footer reveal">
+            <a
+              href="https://github.com/PinedaMB/gyro/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-arrow"
+            >
+              <span data-i18n="allReleases">Ver todas las versiones y checksums en GitHub</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <polyline points="14 6 20 12 14 18" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== EDITORIAL FOOTER ==================== -->
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div class="footer-brand">
+          <a href="#top" class="brand">
+            <span class="brand-icon">
+              <img src="assets/gyrotube.svg" alt="Gyro logo" width="24" height="24" />
+            </span>
+            <span class="brand-name">Gyro</span>
+          </a>
+          <p data-i18n="footerTagline">
+            Tu música, sin distracciones, en cada dispositivo. Código abierto bajo licencia MIT.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h2 class="footer-heading" data-i18n="footerColPlayer">Reproductor</h2>
+          <a href="#modes" data-i18n="navModes">Modos</a>
+          <a href="#capabilities" data-i18n="navCapabilities">Capacidades</a>
+          <a href="#party" data-i18n="navParty">Modo Fiesta</a>
+          <a href="#download" data-i18n="navDownload">Descargar</a>
+        </div>
+
+        <div class="footer-col">
+          <h2 class="footer-heading" data-i18n="footerColPlatforms">Plataformas</h2>
+          <a href="#download">Linux (.AppImage / .rpm / .deb)</a>
+          <a href="#download">Windows (.exe / .msi)</a>
+          <a href="#download">macOS (.dmg)</a>
+          <a href="#download">Android (.apk)</a>
+        </div>
+
+        <div class="footer-col">
+          <h2 class="footer-heading" data-i18n="footerColProject">Proyecto</h2>
+          <a href="https://github.com/PinedaMB/gyro" target="_blank" rel="noopener noreferrer" data-i18n="footerRepo">Repositorio</a>
+          <a href="https://github.com/PinedaMB/gyro/releases" target="_blank" rel="noopener noreferrer" data-i18n="footerReleases">Releases</a>
+          <a href="https://github.com/PinedaMB/gyro/issues" target="_blank" rel="noopener noreferrer" data-i18n="footerIssues">Reportar problema</a>
+          <a href="https://github.com/PinedaMB/gyro/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </div>
+      </div>
+
+      <div class="container footer-bottom">
+        <span data-i18n="footerNote">Hecho por PinedaMB · No afiliado con YouTube ni Google.</span>
+        <span class="footer-version" data-release-version>v1.2.2</span>
+      </div>
+    </footer>
+
+    <!-- ==================== NATIVE LIGHTBOX DIALOG ==================== -->
+    <dialog id="lightbox-dialog" class="modal-dialog lightbox-dialog" closedby="any" aria-labelledby="lightbox-title">
+      <div class="dialog-head">
+        <div>
+          <h1 id="lightbox-title" class="dialog-title">Inicio — Modo Oscuro</h1>
+          <p id="lightbox-desc" class="dialog-sub">Mixes personalizados, historial y reproductor flotante.</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Cerrar vista previa" autofocus>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <div class="lightbox-stage">
+        <img id="lightbox-img" src="assets/screenshots/home-dark.png" alt="Gyro preview" width="1280" height="800" />
+      </div>
+
+      <div class="lightbox-tabs" role="tablist" aria-label="Vistas del reproductor">
+        <button type="button" class="lb-tab" role="tab" data-lb-shot="home" aria-selected="true" data-i18n="tabHome">Inicio</button>
+        <button type="button" class="lb-tab" role="tab" data-lb-shot="homeLight" aria-selected="false" data-i18n="tabHomeLight">Modo Claro</button>
+        <button type="button" class="lb-tab" role="tab" data-lb-shot="party" aria-selected="false" data-i18n="tabParty">Modo Fiesta</button>
+        <button type="button" class="lb-tab" role="tab" data-lb-shot="spin" aria-selected="false" data-i18n="tabSpin">Modo SPIN</button>
+        <button type="button" class="lb-tab" role="tab" data-lb-shot="search" aria-selected="false" data-i18n="tabSearch">Búsqueda</button>
+        <button type="button" class="lb-tab" role="tab" data-lb-shot="playlist" aria-selected="false" data-i18n="tabPlaylist">Playlists</button>
+        <button type="button" class="lb-tab" role="tab" data-lb-shot="settings" aria-selected="false" data-i18n="tabSettings">Ajustes</button>
+      </div>
+    </dialog>
+
+    <!-- ==================== NATIVE MACOS GATEKEEPER DIALOG ==================== -->
+    <dialog id="macos-dialog" class="modal-dialog macos-dialog" closedby="any" aria-labelledby="macos-title">
+      <div class="dialog-head">
+        <h1 id="macos-title" class="dialog-title" data-i18n="macModalTitle">Instalación en macOS</h1>
+        <form method="dialog">
+          <button type="submit" class="dialog-close" aria-label="Cerrar" autofocus>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </form>
+      </div>
+      <p class="macos-body" data-i18n="macModalDesc">
+        Las compilaciones .dmg de macOS están firmadas ad-hoc. Si Gatekeeper indica que GyroTube está dañado, arrastra GyroTube.app a Aplicaciones y ejecuta este comando en Terminal:
+      </p>
+      <div class="code-copy-box">
+        <code id="macos-cmd">xattr -cr /Applications/GyroTube.app</code>
+        <button type="button" class="copy-btn" id="copy-macos-cmd" data-i18n="copyBtn">Copiar</button>
+      </div>
+    </dialog>
+
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"
+      integrity="sha384-pEQB1h4Zmn9xhS6jotzltHSIQq6N0Oh3BXkCNOH5LKI81R2NRbb9efarAJYw9gTY"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"
+      integrity="sha384-TgZ1GoXcDnrw/czNfaiSZSFV1zgIRv8aQOevBA8ppS4SkNONmzYfjARpXsDfdnUE"
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    ></script>
+    <script defer src="app.js"></script>
+  </body>
+</html>
