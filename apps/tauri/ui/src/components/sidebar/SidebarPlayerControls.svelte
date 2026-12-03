@@ -400,6 +400,8 @@
             ? 'active'
             : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
         title={player.isSpinGuest ? t("toast.spin_guest_only_queue") : t("player.shuffle")}
+        aria-label={player.isSpinGuest ? t("toast.spin_guest_only_queue") : t("player.shuffle")}
+        aria-pressed={player.shuffle && !player.isSpinGuest}
         onclick={() => player.toggleShuffle()}
       >
         <Shuffle size={17} />
@@ -413,6 +415,7 @@
         class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
         disabled={!player.currentTrack || controlsLocked}
         title={controlsLocked ? lockedTitle : t("player.previous")}
+        aria-label={controlsLocked ? lockedTitle : t("player.previous")}
         onclick={() => void player.prev()}
       >
         <SkipBack size={20} fill="currentColor" class={player.spinPendingAction === "prev" ? "animate-pulse" : ""} />
@@ -424,10 +427,11 @@
         disabled={!player.currentTrack || controlsLocked}
         aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
         title={controlsLocked ? lockedTitle : t("player.play_pause")}
+        aria-label={controlsLocked ? lockedTitle : t("player.play_pause")}
         onclick={() => void player.togglePlay()}
       >
         {#if player.isLoadingAudio || player.spinPendingAction === "play_pause"}
-          <span class="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+          <span class="w-5 h-5 rounded-full border-2 border-current/30 border-t-current animate-spin"></span>
         {:else if player.isPlaying}
           <Pause size={22} fill="currentColor" />
         {:else}
@@ -440,6 +444,7 @@
         class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
         disabled={!player.currentTrack || controlsLocked}
         title={controlsLocked ? lockedTitle : t("player.next")}
+        aria-label={controlsLocked ? lockedTitle : t("player.next")}
         onclick={() => void player.next()}
       >
         <SkipForward size={20} fill="currentColor" class={player.spinPendingAction === "next" ? "animate-pulse" : ""} />
@@ -454,6 +459,8 @@
             ? 'active'
             : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
         title={player.isSpinGuest ? t("toast.spin_guest_only_queue") : t("player.repeat")}
+        aria-label={player.isSpinGuest ? t("toast.spin_guest_only_queue") : t("player.repeat")}
+        aria-pressed={player.repeat && !player.isSpinGuest}
         onclick={() => player.toggleRepeat()}
       >
         <Repeat size={17} />
@@ -464,44 +471,3 @@
     </div>
   </div>
 </div>
-
-<style>
-  :global(.sidebar-seek) {
-    height: 4px;
-  }
-
-  :global(.sidebar-seek::-webkit-slider-thumb) {
-    width: 17px;
-    height: 17px;
-    background: #ffffff;
-    border: 2px solid var(--accent);
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
-  }
-
-  :global(.sidebar-seek::-moz-range-thumb) {
-    width: 17px;
-    height: 17px;
-    background: #ffffff;
-    border: 2px solid var(--accent);
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
-  }
-
-  :global(.spin-seek-locked) {
-    cursor: default !important;
-    opacity: 0.72;
-  }
-
-  :global(.spin-seek-locked::-webkit-slider-thumb) {
-    opacity: 0;
-    width: 0;
-    height: 0;
-    border: 0;
-  }
-
-  :global(.spin-seek-locked::-moz-range-thumb) {
-    opacity: 0;
-    width: 0;
-    height: 0;
-    border: 0;
-  }
-</style>

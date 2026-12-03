@@ -76,7 +76,6 @@
       return 120;
     }
     if (
-      className.includes("media-cover") ||
       className.includes("artist-avatar") ||
       className.includes("top-avatar")
     ) {

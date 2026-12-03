@@ -5,9 +5,9 @@
   import { player } from "../lib/stores/player.svelte";
   import { formatSubscribers } from "../lib/types";
   import Carousel from "./Carousel.svelte";
-  import CoverImage from "./CoverImage.svelte";
   import OfflineState from "./OfflineState.svelte";
   import SelectDropdown from "./SelectDropdown.svelte";
+  import MediaCard from "./ui/MediaCard.svelte";
   import ExploreGenresGrid from "./explore/ExploreGenresGrid.svelte";
   import HomeFeaturedHero from "./home/HomeFeaturedHero.svelte";
   import HomeSkeleton from "./home/HomeSkeleton.svelte";
@@ -112,34 +112,14 @@
       <div class="mt-6">
         <Carousel title={t("home.new_releases")} id="new-releases">
           {#each releaseAlbums as album (album.id)}
-            <button
-              type="button"
-              class="group p-2 rounded-2xl hover:bg-[var(--surface-hover)] text-left flex flex-col gap-2 transition-colors"
+            <MediaCard
+              variant="square"
+              title={album.title}
+              subtitle={album.artist}
+              imageUrl={album.cover_url}
+              badge={album.year ? String(album.year) : null}
               onclick={() => player.openAlbum(album.id, album.title, album.cover_url)}
-            >
-              <div class="relative w-full rounded-xl overflow-hidden shadow-[0_6px_18px_rgba(15,23,42,0.18)] border border-[var(--border)]">
-                <CoverImage
-                  class="media-cover !rounded-none transition-transform duration-300 group-hover:scale-[1.03]"
-                  src={album.cover_url}
-                  alt={album.title}
-                />
-                {#if album.year}
-                  <span
-                    class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-black/70 text-white numeric"
-                  >
-                    {album.year}
-                  </span>
-                {/if}
-              </div>
-              <div class="px-0.5 space-y-0.5 w-full">
-                <strong class="block w-full text-[14px] md:text-[14.5px] font-bold max-md:line-clamp-2 max-md:leading-snug max-md:whitespace-normal md:truncate">
-                  {album.title}
-                </strong>
-                <span class="block text-[12.5px] md:text-[13px] text-[var(--text-muted)] truncate w-full">
-                  {album.artist}
-                </span>
-              </div>
-            </button>
+            />
           {/each}
         </Carousel>
       </div>
@@ -151,26 +131,13 @@
       <div class="mt-6">
         <Carousel title={t("home.top_artists")} id="top-artists">
           {#each topArtists as artist (artist.id)}
-            <button
-              type="button"
-              class="group p-2.5 rounded-2xl hover:bg-[var(--surface-hover)] flex flex-col items-center text-center gap-2 transition-colors"
+            <MediaCard
+              variant="circle"
+              title={artist.name}
+              subtitle={artist.subscriber_count ? formatSubscribers(artist.subscriber_count) : null}
+              imageUrl={artist.avatar_url}
               onclick={() => player.openArtist(artist.id, artist.name)}
-            >
-              <div class="w-full aspect-square rounded-full overflow-hidden shadow-[0_6px_18px_rgba(15,23,42,0.18)] border border-[var(--border)]">
-                <CoverImage
-                  class="w-full h-full transition-transform duration-300 group-hover:scale-[1.04]"
-                  src={artist.avatar_url}
-                  alt={artist.name}
-                  fallbackIcon="👤"
-                />
-              </div>
-              <strong class="w-full text-[13.5px] font-bold truncate">{artist.name}</strong>
-              {#if artist.subscriber_count}
-                <span class="text-[11.5px] text-[var(--text-muted)] truncate w-full -mt-1">
-                  {formatSubscribers(artist.subscriber_count)}
-                </span>
-              {/if}
-            </button>
+            />
           {/each}
         </Carousel>
       </div>

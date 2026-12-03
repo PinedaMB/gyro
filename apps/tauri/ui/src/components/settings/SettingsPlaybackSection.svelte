@@ -5,6 +5,9 @@
   import { player } from "../../lib/stores/player.svelte";
   import type { AudioQuality } from "../../lib/types";
   import SegmentedControl, { type SegmentedOption } from "../SegmentedControl.svelte";
+  import SectionCard from "../ui/SectionCard.svelte";
+  import SettingRow from "../ui/SettingRow.svelte";
+  import ToggleSwitch from "../ui/ToggleSwitch.svelte";
   import SettingsEqSection from "./SettingsEqSection.svelte";
 
   let qualityOptions = $derived<SegmentedOption<AudioQuality>[]>([
@@ -17,25 +20,20 @@
 </script>
 
 <div class="space-y-6">
-  <section class="space-y-2.5">
-    <h2 class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1">
-      <Music2 size={12} class="text-[var(--accent-bright)]" />
-      {t("settings.playback")}
-    </h2>
-    <div
-      class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]"
-      style="box-shadow: var(--card-shadow);"
+  <SectionCard title={t("settings.playback")}>
+    {#snippet icon()}
+      <Music2 size={12} />
+    {/snippet}
+
+    <SettingRow
+      title={t("settings.audio_quality")}
+      subtitle={t("settings.audio_quality_sub")}
+      stackOnMobile={true}
     >
-      <div class="p-3.5 sm:p-4 rounded-t-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Music2 size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.audio_quality")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.audio_quality_sub")}</div>
-          </div>
-        </div>
+      {#snippet icon()}
+        <Music2 size={16} />
+      {/snippet}
+      {#snippet control()}
         <div class="flex sm:justify-end w-full sm:w-auto [&>*]:w-full sm:[&>*]:w-auto [&_button]:flex-1 sm:[&_button]:flex-initial">
           <SegmentedControl
             options={qualityOptions}
@@ -44,23 +42,24 @@
             onchange={(q) => player.setAudioQuality(q)}
           />
         </div>
-      </div>
+      {/snippet}
+    </SettingRow>
 
-      <div class="p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <AudioLines size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.crossfade")}</div>
-            <div class="text-[12px] text-[var(--text-muted)] numeric">
-              {player.crossfadeSecs === 0
-                ? t("settings.crossfade_off")
-                : t("settings.crossfade_secs", { secs: player.crossfadeSecs })}
-            </div>
-          </div>
-        </div>
+    <SettingRow
+      title={t("settings.crossfade")}
+      subtitle={player.crossfadeSecs === 0
+        ? t("settings.crossfade_off")
+        : t("settings.crossfade_secs", { secs: player.crossfadeSecs })}
+      subtitleNumeric={true}
+      titleFor="settings-crossfade"
+      stackOnMobile={true}
+    >
+      {#snippet icon()}
+        <AudioLines size={16} />
+      {/snippet}
+      {#snippet control()}
         <input
+          id="settings-crossfade"
           class="w-full sm:w-44 !h-1.5 shrink-0"
           type="range"
           min="0"
@@ -71,95 +70,65 @@
           style="background: linear-gradient(to right, var(--accent-bright) {crossfadePct}%, var(--control-track) {crossfadePct}%);"
           oninput={(e) => player.setCrossfadeSecs(Number((e.currentTarget as HTMLInputElement).value))}
         />
-      </div>
+      {/snippet}
+    </SettingRow>
 
-      <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Sparkles size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.autoplay")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.autoplay_sub")}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={player.autoplayRelated}
-          aria-label={t("settings.autoplay")}
-          class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.autoplayRelated
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() => player.setAutoplay(!player.autoplayRelated)}
-        >
-          <span
-            class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.autoplayRelated
-              ? 'translate-x-5'
-              : 'translate-x-0'}"
-          ></span>
-        </button>
-      </div>
+    <SettingRow
+      title={t("settings.autoplay")}
+      subtitle={t("settings.autoplay_sub")}
+      titleFor="settings-autoplay"
+    >
+      {#snippet icon()}
+        <Sparkles size={16} />
+      {/snippet}
+      {#snippet control()}
+        <ToggleSwitch
+          id="settings-autoplay"
+          checked={player.autoplayRelated}
+          ariaLabel={t("settings.autoplay")}
+          onchange={(next) => player.setAutoplay(next)}
+        />
+      {/snippet}
+    </SettingRow>
 
-      <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <FastForward size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.sponsorblock")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.sponsorblock_sub")}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={player.sponsorBlockEnabled}
-          aria-label={t("settings.sponsorblock")}
-          class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.sponsorBlockEnabled
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() => player.setSponsorBlockEnabled(!player.sponsorBlockEnabled)}
-        >
-          <span
-            class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.sponsorBlockEnabled
-              ? 'translate-x-5'
-              : 'translate-x-0'}"
-          ></span>
-        </button>
-      </div>
+    <SettingRow
+      title={t("settings.sponsorblock")}
+      subtitle={t("settings.sponsorblock_sub")}
+      titleFor="settings-sponsorblock"
+    >
+      {#snippet icon()}
+        <FastForward size={16} />
+      {/snippet}
+      {#snippet control()}
+        <ToggleSwitch
+          id="settings-sponsorblock"
+          checked={player.sponsorBlockEnabled}
+          ariaLabel={t("settings.sponsorblock")}
+          onchange={(next) => player.setSponsorBlockEnabled(next)}
+        />
+      {/snippet}
+    </SettingRow>
 
-      {#if !device.isAndroid}
-        <div class="p-4 rounded-b-2xl flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-              <Radio size={16} />
-            </span>
-            <div class="min-w-0">
-              <div class="text-[14px] font-semibold leading-snug">{t("settings.background")}</div>
-              <div class="text-[12px] text-[var(--text-muted)]">{t("settings.background_sub")}</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={player.backgroundPlayback}
-            aria-label={t("settings.background")}
-            class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.backgroundPlayback
-              ? 'bg-[var(--accent)]'
-              : 'bg-[var(--control-track)]'}"
-            onclick={() => player.setBackgroundPlayback(!player.backgroundPlayback)}
-          >
-            <span
-              class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.backgroundPlayback
-                ? 'translate-x-5'
-                : 'translate-x-0'}"
-            ></span>
-          </button>
-        </div>
-      {/if}
-    </div>
-  </section>
+    {#if !device.isAndroid}
+      <SettingRow
+        title={t("settings.background")}
+        subtitle={t("settings.background_sub")}
+        titleFor="settings-background"
+      >
+        {#snippet icon()}
+          <Radio size={16} />
+        {/snippet}
+        {#snippet control()}
+          <ToggleSwitch
+            id="settings-background"
+            checked={player.backgroundPlayback}
+            ariaLabel={t("settings.background")}
+            onchange={(next) => player.setBackgroundPlayback(next)}
+          />
+        {/snippet}
+      </SettingRow>
+    {/if}
+  </SectionCard>
 
   <SettingsEqSection />
 </div>

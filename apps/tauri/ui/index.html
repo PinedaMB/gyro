@@ -10,10 +10,14 @@
       (function () {
         try {
           var mode = localStorage.getItem("gyrotube.themeMode");
-          if (mode === "light" || mode === "dark") {
-            document.documentElement.setAttribute("data-theme", mode);
-            document.documentElement.style.colorScheme = mode;
-          }
+          var resolved =
+            mode === "light" || mode === "dark"
+              ? mode
+              : window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches
+                ? "light"
+                : "dark";
+          document.documentElement.setAttribute("data-theme", resolved);
+          document.documentElement.style.colorScheme = resolved;
         } catch (e) {}
       })();
     </script>

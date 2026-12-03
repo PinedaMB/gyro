@@ -46,6 +46,12 @@ export function ensureLocaleLoaded(locale: ResolvedLocale): Promise<void> {
   return tracked;
 }
 
+function syncDocumentLang(locale: ResolvedLocale): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.lang = locale;
+  }
+}
+
 export function setI18nLanguage(lang: AppLanguage): void {
   activeLanguage = lang;
   if (typeof localStorage !== "undefined") {
@@ -55,7 +61,9 @@ export function setI18nLanguage(lang: AppLanguage): void {
       // Ignore storage quota errors
     }
   }
-  void ensureLocaleLoaded(resolveForLanguage(lang));
+  const locale = resolveForLanguage(lang);
+  syncDocumentLang(locale);
+  void ensureLocaleLoaded(locale);
 }
 
 export function resolveLocale(): ResolvedLocale {
@@ -63,7 +71,9 @@ export function resolveLocale(): ResolvedLocale {
 }
 
 // Preload only the active locale before first render so UI never flashes raw keys.
-await ensureLocaleLoaded(resolveForLanguage(initialLanguage));
+const initialLocale = resolveForLanguage(initialLanguage);
+syncDocumentLang(initialLocale);
+await ensureLocaleLoaded(initialLocale);
 
 /**
  * Reactive translation helper for Svelte 5 templates.

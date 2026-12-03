@@ -4,6 +4,9 @@
   import { t } from "../../lib/i18n.svelte";
   import { device } from "../../lib/stores/device.svelte";
   import { player } from "../../lib/stores/player.svelte";
+  import SectionCard from "../ui/SectionCard.svelte";
+  import SettingRow from "../ui/SettingRow.svelte";
+  import ToggleSwitch from "../ui/ToggleSwitch.svelte";
 
   let verifyingLb = $state(false);
   let lbVerifiedUser = $state<string | null>(null);
@@ -26,48 +29,29 @@
   }
 </script>
 
-<section class="space-y-2.5">
-  <h2 class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1">
-    <Plug size={12} class="text-[var(--accent-bright)]" />
-    {t("settings.integrations")}
-  </h2>
-  <div
-    class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden"
-    style="box-shadow: var(--card-shadow);"
-  >
-    {#if !device.isAndroid}
-      <div class="p-3.5 sm:p-4 space-y-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-        <div class="flex items-center justify-between gap-3 sm:gap-4">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-              <Gamepad2 size={16} />
-            </span>
-            <div class="min-w-0">
-              <div class="text-[14px] font-semibold leading-snug">{t("settings.discord_rpc")}</div>
-              <div class="text-[12px] text-[var(--text-muted)]">{t("settings.discord_rpc_sub")}</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={player.integrations.discordRpcEnabled}
-            aria-label={t("settings.discord_rpc")}
-            class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.integrations.discordRpcEnabled
-              ? 'bg-[var(--accent)]'
-              : 'bg-[var(--control-track)]'}"
-            onclick={() =>
-              player.updateIntegrations({
-                discordRpcEnabled: !player.integrations.discordRpcEnabled,
-              })}
-          >
-            <span
-              class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.integrations.discordRpcEnabled
-                ? 'translate-x-5'
-                : 'translate-x-0'}"
-            ></span>
-          </button>
-        </div>
+<SectionCard title={t("settings.integrations")}>
+  {#snippet icon()}
+    <Plug size={12} />
+  {/snippet}
 
+  {#if !device.isAndroid}
+    <SettingRow
+      title={t("settings.discord_rpc")}
+      subtitle={t("settings.discord_rpc_sub")}
+      titleFor="settings-discord-rpc"
+    >
+      {#snippet icon()}
+        <Gamepad2 size={16} />
+      {/snippet}
+      {#snippet control()}
+        <ToggleSwitch
+          id="settings-discord-rpc"
+          checked={player.integrations.discordRpcEnabled}
+          ariaLabel={t("settings.discord_rpc")}
+          onchange={(next) => player.updateIntegrations({ discordRpcEnabled: next })}
+        />
+      {/snippet}
+      {#snippet extra()}
         {#if player.integrations.discordRpcEnabled}
           <div class="sm:pl-12 space-y-1.5">
             <input
@@ -75,6 +59,7 @@
               inputmode="numeric"
               value={player.integrations.discordClientId}
               placeholder={t("settings.discord_client_id_ph")}
+              aria-label={t("settings.discord_client_id_ph")}
               class="w-full px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none numeric"
               oninput={(e) =>
                 player.updateIntegrations({
@@ -84,42 +69,27 @@
             <p class="text-[11.5px] text-[var(--text-muted)]">{t("settings.discord_client_id_hint")}</p>
           </div>
         {/if}
-      </div>
-    {/if}
+      {/snippet}
+    </SettingRow>
+  {/if}
 
-    <!-- ListenBrainz -->
-    <div class="p-3.5 sm:p-4 space-y-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-      <div class="flex items-center justify-between gap-3 sm:gap-4">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Radio size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.listenbrainz")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.listenbrainz_sub")}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={player.integrations.listenBrainzEnabled}
-          aria-label={t("settings.listenbrainz")}
-          class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.integrations.listenBrainzEnabled
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() =>
-            player.updateIntegrations({
-              listenBrainzEnabled: !player.integrations.listenBrainzEnabled,
-            })}
-        >
-          <span
-            class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.integrations.listenBrainzEnabled
-              ? 'translate-x-5'
-              : 'translate-x-0'}"
-          ></span>
-        </button>
-      </div>
-
+  <SettingRow
+    title={t("settings.listenbrainz")}
+    subtitle={t("settings.listenbrainz_sub")}
+    titleFor="settings-listenbrainz"
+  >
+    {#snippet icon()}
+      <Radio size={16} />
+    {/snippet}
+    {#snippet control()}
+      <ToggleSwitch
+        id="settings-listenbrainz"
+        checked={player.integrations.listenBrainzEnabled}
+        ariaLabel={t("settings.listenbrainz")}
+        onchange={(next) => player.updateIntegrations({ listenBrainzEnabled: next })}
+      />
+    {/snippet}
+    {#snippet extra()}
       {#if player.integrations.listenBrainzEnabled}
         <div class="sm:pl-12 space-y-2">
           <div class="flex gap-2">
@@ -127,6 +97,7 @@
               type="password"
               value={player.integrations.listenBrainzToken}
               placeholder={t("settings.lb_token_ph")}
+              aria-label={t("settings.lb_token_ph")}
               class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
               oninput={(e) => {
                 lbVerifiedUser = null;
@@ -155,51 +126,37 @@
               {t("settings.lb_verified", { user: lbVerifiedUser })}
             </p>
           {:else if lbVerifyError}
-            <p class="text-[11.5px] text-red-400">{lbVerifyError}</p>
+            <p class="text-[11.5px] text-[var(--danger-text)]">{lbVerifyError}</p>
           {/if}
         </div>
       {/if}
-    </div>
+    {/snippet}
+  </SettingRow>
 
-    <!-- Last.fm -->
-    <div class="p-3.5 sm:p-4 space-y-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-      <div class="flex items-center justify-between gap-3 sm:gap-4">
-        <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-            <Disc3 size={16} />
-          </span>
-          <div class="min-w-0">
-            <div class="text-[14px] font-semibold leading-snug">{t("settings.lastfm")}</div>
-            <div class="text-[12px] text-[var(--text-muted)]">{t("settings.lastfm_sub")}</div>
-          </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={player.integrations.lastFmEnabled}
-          aria-label={t("settings.lastfm")}
-          class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.integrations.lastFmEnabled
-            ? 'bg-[var(--accent)]'
-            : 'bg-[var(--control-track)]'}"
-          onclick={() =>
-            player.updateIntegrations({
-              lastFmEnabled: !player.integrations.lastFmEnabled,
-            })}
-        >
-          <span
-            class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.integrations.lastFmEnabled
-              ? 'translate-x-5'
-              : 'translate-x-0'}"
-          ></span>
-        </button>
-      </div>
-
+  <SettingRow
+    title={t("settings.lastfm")}
+    subtitle={t("settings.lastfm_sub")}
+    titleFor="settings-lastfm"
+  >
+    {#snippet icon()}
+      <Disc3 size={16} />
+    {/snippet}
+    {#snippet control()}
+      <ToggleSwitch
+        id="settings-lastfm"
+        checked={player.integrations.lastFmEnabled}
+        ariaLabel={t("settings.lastfm")}
+        onchange={(next) => player.updateIntegrations({ lastFmEnabled: next })}
+      />
+    {/snippet}
+    {#snippet extra()}
       {#if player.integrations.lastFmEnabled}
         <div class="sm:pl-12 grid grid-cols-1 sm:grid-cols-3 gap-2">
           <input
             type="password"
             value={player.integrations.lastFmApiKey}
             placeholder="API Key"
+            aria-label="API Key"
             class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
             oninput={(e) =>
               player.updateIntegrations({
@@ -210,6 +167,7 @@
             type="password"
             value={player.integrations.lastFmApiSecret}
             placeholder="API Secret"
+            aria-label="API Secret"
             class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
             oninput={(e) =>
               player.updateIntegrations({
@@ -220,6 +178,7 @@
             type="password"
             value={player.integrations.lastFmSessionKey}
             placeholder="Session Key"
+            aria-label="Session Key"
             class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
             oninput={(e) =>
               player.updateIntegrations({
@@ -228,6 +187,6 @@
           />
         </div>
       {/if}
-    </div>
-  </div>
-</section>
+    {/snippet}
+  </SettingRow>
+</SectionCard>

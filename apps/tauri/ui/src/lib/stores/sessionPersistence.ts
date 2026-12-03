@@ -100,6 +100,18 @@ function syncAndroidSystemBars(mode: ThemeMode): void {
   bridge.setSystemBarsTheme(barColor, isDark);
 }
 
+function resolveEffectiveTheme(mode: ThemeMode): "light" | "dark" {
+  if (mode === "light" || mode === "dark") return mode;
+  if (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: light)").matches
+  ) {
+    return "light";
+  }
+  return "dark";
+}
+
 export function applyThemeToDocument(mode: ThemeMode, palette?: ThemePalette): void {
   lastAppliedThemeMode = mode;
   if (typeof localStorage !== "undefined") {
@@ -112,13 +124,9 @@ export function applyThemeToDocument(mode: ThemeMode, palette?: ThemePalette): v
   }
   if (typeof document === "undefined") return;
   const root = document.documentElement;
-  if (mode === "system") {
-    root.removeAttribute("data-theme");
-    root.style.colorScheme = "";
-  } else {
-    root.setAttribute("data-theme", mode);
-    root.style.colorScheme = mode;
-  }
+  const resolved = resolveEffectiveTheme(mode);
+  root.setAttribute("data-theme", resolved);
+  root.style.colorScheme = resolved;
   if (palette) {
     if (palette === "gyro") {
       root.removeAttribute("data-palette");
@@ -131,6 +139,9 @@ export function applyThemeToDocument(mode: ThemeMode, palette?: ThemePalette): v
     systemThemeMediaBound = true;
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
       if (lastAppliedThemeMode === "system") {
+        const nextResolved = resolveEffectiveTheme("system");
+        document.documentElement.setAttribute("data-theme", nextResolved);
+        document.documentElement.style.colorScheme = nextResolved;
         syncAndroidSystemBars("system");
       }
     });

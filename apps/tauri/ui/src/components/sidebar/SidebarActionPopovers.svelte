@@ -52,6 +52,8 @@
         ? 'active'
         : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
       title="{t('player.volume')} ({volumePct}%)"
+      aria-label={`${t("player.volume")} (${volumePct}%)`}
+      aria-expanded={openPopover === "volume"}
       onclick={() => togglePopover("volume")}
     >
       {#if player.volume === 0}
@@ -71,6 +73,8 @@
       : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
     disabled={!player.currentTrack}
     title={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
+    aria-label={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
+    aria-pressed={isFav}
     onclick={() => player.currentTrack && player.toggleFavorite(player.currentTrack)}
   >
     <Heart size={18} fill={isFav ? "currentColor" : "none"} />
@@ -83,6 +87,7 @@
       : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
     disabled={!player.currentTrack || startingRadio || player.isOffline}
     title={t("player.start_radio")}
+    aria-label={t("player.start_radio")}
     onclick={async () => {
       openPopover = null;
       startingRadio = true;
@@ -108,6 +113,10 @@
     title={sleepRemainingSecs != null
       ? `${t("player.sleep_timer")}: ${formatDuration(sleepRemainingSecs)}`
       : t("player.sleep_timer")}
+    aria-label={sleepRemainingSecs != null
+      ? `${t("player.sleep_timer")}: ${formatDuration(sleepRemainingSecs)}`
+      : t("player.sleep_timer")}
+    aria-expanded={openPopover === "timer"}
     onclick={() => togglePopover("timer")}
   >
     <Timer size={18} />
@@ -123,6 +132,8 @@
       ? 'active'
       : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
     title={t("header.party_mode")}
+    aria-label={t("header.party_mode")}
+    aria-pressed={player.partyMode}
     onclick={() => {
       if (player.videoMode) return;
       openPopover = null;
@@ -144,7 +155,7 @@
   {#if openPopover === "volume"}
     <div
       transition:fly={{ y: 8, duration: 170, easing: cubicOut }}
-      class="absolute bottom-12 left-1/2 -translate-x-1/2 w-[272px] p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_16px_40px_rgba(0,0,0,0.5)] z-30 space-y-2.5"
+      class="absolute bottom-12 left-1/2 -translate-x-1/2 w-[272px] p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] [box-shadow:var(--shadow-popover)] z-30 space-y-2.5"
     >
       <div class="flex items-center justify-between text-[12px]">
         <span class="font-semibold text-[var(--text-muted)]">{t("player.volume")}</span>
@@ -158,6 +169,8 @@
             : 'text-[var(--text)]'}"
           onclick={toggleMute}
           title={player.volume === 0 ? t("player.unmute") : t("player.mute")}
+          aria-label={player.volume === 0 ? t("player.unmute") : t("player.mute")}
+          aria-pressed={player.volume === 0}
         >
           {#if player.volume === 0}
             <VolumeX size={16} />
@@ -183,7 +196,7 @@
   {:else if openPopover === "timer"}
     <div
       transition:fly={{ y: 8, duration: 170, easing: cubicOut }}
-      class="absolute bottom-12 left-1/2 -translate-x-1/2 w-[272px] p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_16px_40px_rgba(0,0,0,0.5)] z-30 space-y-2.5"
+      class="absolute bottom-12 left-1/2 -translate-x-1/2 w-[272px] p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] [box-shadow:var(--shadow-popover)] z-30 space-y-2.5"
     >
       <div class="flex items-center justify-between text-[12px]">
         <span class="font-semibold text-[var(--text-muted)]">{t("player.sleep_timer")}</span>

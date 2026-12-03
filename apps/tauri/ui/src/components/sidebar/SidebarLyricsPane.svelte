@@ -35,6 +35,7 @@
   import { player } from "../../lib/stores/player.svelte";
   import { formatDuration } from "../../lib/types";
   import CoverImage from "../CoverImage.svelte";
+  import "../../styles/lyrics.css";
   import LyricsOptionsMenu from "./LyricsOptionsMenu.svelte";
 
   let scrollEl = $state<HTMLDivElement | null>(null);
@@ -120,7 +121,7 @@
   });
 
   let selectedCardEntries = $derived.by(() => {
-    const sorted = [...selectedIndices].sort((a, b) => a - b);
+    const sorted = selectedIndices.toSorted((a, b) => a - b);
     const out: { text: string; translation: string | null }[] = [];
     if (player.lyrics.type === "Synced") {
       for (const idx of sorted) {
@@ -371,15 +372,15 @@
         data-lyrics-align={player.lyricsAlign}
         role="region"
         aria-label={t("lyrics.title")}
-        class="lyrics-fade lyrics-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-8 pb-32 flex flex-col gap-2.5"
+        class="lyrics-fade-scroll lyrics-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-8 pb-32 flex flex-col gap-2.5"
         onwheel={markUserScroll}
         ontouchmove={markUserScroll}
       >
         {#if waitingForFirstLyric && !selecting}
           <div class="flex items-center gap-1.5 px-2 pb-2" aria-hidden="true">
-            <span class="intro-dot"></span>
-            <span class="intro-dot" style="animation-delay: 180ms;"></span>
-            <span class="intro-dot" style="animation-delay: 360ms;"></span>
+            <span class="lyrics-intro-dot"></span>
+            <span class="lyrics-intro-dot" style="animation-delay: 180ms;"></span>
+            <span class="lyrics-intro-dot" style="animation-delay: 360ms;"></span>
           </div>
         {/if}
 
@@ -414,7 +415,7 @@
               <span
                 class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked
                   ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-100'
-                  : 'border-white/20 scale-95'}"
+                  : 'border-[var(--border-strong)] scale-95'}"
               >
                 {#if picked}
                   <Check size={10} strokeWidth={3} />
@@ -502,7 +503,7 @@
         data-lyrics-align={player.lyricsAlign}
         role="region"
         aria-label={t("lyrics.title")}
-        class="lyrics-fade lyrics-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-6 pb-32 space-y-6"
+        class="lyrics-fade-scroll lyrics-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-6 pb-32 space-y-6"
       >
         {#if !selecting}
           <div class="sb-static-align-wrap flex">
@@ -536,7 +537,7 @@
                   <span
                     class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked
                       ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-100'
-                      : 'border-white/20 scale-95'}"
+                      : 'border-[var(--border-strong)] scale-95'}"
                   >
                     {#if picked}
                       <Check size={10} strokeWidth={3} />
@@ -672,16 +673,6 @@
 {/if}
 
 <style>
-  .lyrics-fade {
-    scrollbar-width: none;
-    mask-image: linear-gradient(to bottom, transparent 0%, black 7%, black 88%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 7%, black 88%, transparent 100%);
-  }
-
-  .lyrics-fade::-webkit-scrollbar {
-    display: none;
-  }
-
   .lyrics-scroll-pad {
     padding-inline: max(14px, 3.5%);
   }
@@ -698,19 +689,12 @@
     color: var(--text);
     padding: 6px 10px;
     border: 1px solid transparent;
-    -webkit-tap-highlight-color: transparent;
-    outline: none;
     transition:
       opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
       background-color 200ms ease,
       border-color 200ms ease,
       color 260ms ease;
-  }
-
-  .sb-lyric-line:focus-visible {
-    outline: 2px solid var(--accent-bright);
-    outline-offset: 2px;
   }
 
   [data-lyrics-size="sm"] .sb-lyric-line,
@@ -770,43 +754,6 @@
     font-size: 16.5px;
   }
 
-  .karaoke-word-sung {
-    color: var(--text);
-  }
-
-  .karaoke-word-pending {
-    color: var(--text);
-    opacity: 0.34;
-  }
-
-  .karaoke-word-active {
-    display: inline;
-    padding-block: 0.12em;
-    margin-block: -0.12em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
-
-  .karaoke-word-group {
-    display: inline;
-  }
-
-  .karaoke-word-nowrap {
-    display: inline-block;
-    white-space: nowrap;
-  }
-
-  .karaoke-letter {
-    display: inline-block;
-    color: var(--text);
-    transform-origin: center bottom;
-    will-change: transform, opacity;
-  }
-
   .sb-lyric-line.selected-line {
     background: color-mix(in srgb, var(--accent-soft) 92%, transparent);
     border-color: color-mix(in srgb, var(--accent-border) 65%, transparent);
@@ -836,18 +783,11 @@
   .sb-static-interactive {
     padding: 4px 10px;
     border: 1px solid transparent;
-    -webkit-tap-highlight-color: transparent;
-    outline: none;
     transition:
       opacity 220ms ease,
       background-color 180ms ease,
       border-color 180ms ease,
       color 180ms ease;
-  }
-
-  .sb-static-interactive:focus-visible {
-    outline: 2px solid var(--accent-bright);
-    outline-offset: 2px;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -866,30 +806,6 @@
   @media (prefers-reduced-motion: reduce) {
     .sb-lyric-line.active-line {
       transform: none;
-    }
-    .karaoke-letter {
-      translate: none !important;
-      scale: none !important;
-    }
-  }
-
-  .intro-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 9999px;
-    background: var(--accent-bright);
-    opacity: 0.35;
-    animation: introPulse 1.2s ease-in-out infinite;
-  }
-
-  @keyframes introPulse {
-    0%, 100% {
-      opacity: 0.25;
-      transform: scale(0.85);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.15);
     }
   }
 </style>

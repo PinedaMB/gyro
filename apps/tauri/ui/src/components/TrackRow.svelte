@@ -145,7 +145,7 @@
       {/if}
 
       {#if favorite}
-        <span class="md:hidden text-[var(--fav-coral)] shrink-0" aria-hidden="true">
+        <span class="md:hidden text-[var(--coral)] shrink-0" aria-hidden="true">
           <Heart size={14} fill="currentColor" />
         </span>
       {/if}
@@ -167,10 +167,10 @@
         class="{compact
           ? pickerOpen
             ? 'flex'
-            : 'hidden group-hover:flex group-has-[:focus-visible]:flex'
+            : 'hidden group-hover:flex group-focus-within:flex group-has-[:focus-visible]:flex'
           : 'flex'} items-center gap-0.5 transition-[opacity,transform] duration-150 ease-out {pickerOpen
           ? 'opacity-100 translate-x-0 pointer-events-auto'
-          : 'opacity-0 translate-x-1.5 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-hover:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:pointer-events-auto'}"
+          : 'opacity-0 translate-x-1.5 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:pointer-events-auto'}"
       >
         {#if onAddToQueue}
           <button
@@ -188,6 +188,7 @@
               type="button"
               class="icon-btn !w-7 !h-7 shrink-0"
               title={t("queue.add")}
+              aria-label={t("queue.add")}
               onclick={() => player.enqueueTrack(track)}
             >
               <ListPlus size={15} />
@@ -198,6 +199,7 @@
             class="icon-btn !w-7 !h-7 shrink-0"
             class:active={pickerOpen}
             title={t("collection.add_to_playlist")}
+            aria-label={t("collection.add_to_playlist")}
             aria-expanded={pickerOpen}
             aria-controls={pickerOpen ? pickerId : undefined}
             onclick={() => (pickerOpen = !pickerOpen)}
@@ -210,6 +212,7 @@
             type="button"
             class="icon-btn !w-7 !h-7 shrink-0 hover:!text-red-400"
             title={removeLabel}
+            aria-label={removeLabel}
             onclick={onRemove}
           >
             <Trash2 size={14} />
@@ -220,12 +223,13 @@
       <button
         type="button"
         class="{compact && !favorite && !pickerOpen
-          ? 'hidden group-hover:inline-flex group-has-[:focus-visible]:inline-flex'
+          ? 'hidden group-hover:inline-flex group-focus-within:inline-flex group-has-[:focus-visible]:inline-flex'
           : 'inline-flex'} icon-btn !w-7 !h-7 shrink-0 transition-opacity duration-150 ease-out {favorite || pickerOpen
           ? 'opacity-100'
-          : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:pointer-events-auto'}"
+          : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:pointer-events-auto'}"
         class:fav-active={favorite}
         title={favorite ? t("player.favorite_remove") : t("player.favorite_add")}
+        aria-label={favorite ? t("player.favorite_remove") : t("player.favorite_add")}
         aria-pressed={favorite}
         onclick={() => player.toggleFavorite(track)}
       >
@@ -273,13 +277,13 @@
       transition:fly={{ y: -6, duration: 150, easing: cubicOut }}
       class="absolute right-2 top-full mt-1 z-40 w-[236px] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_18px_44px_rgba(0,0,0,0.6)] p-1.5 select-none"
     >
-      <div class="flex items-center justify-between px-2.5 pt-1 pb-1.5 mb-1 border-b border-white/[0.08]">
+      <div class="flex items-center justify-between px-2.5 pt-1 pb-1.5 mb-1 border-b border-[var(--border)]">
         <span class="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-muted)]">
           {t("collection.add_to_playlist").replace(/:$/, "")}
         </span>
         <button
           type="button"
-          class="w-5 h-5 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-white/10 transition-colors"
+          class="w-5 h-5 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
           aria-label={t("common.close")}
           onclick={() => (pickerOpen = false)}
         >
@@ -293,7 +297,7 @@
             {@const alreadyIn = playlist.tracks.some((tr) => tr.id === track.id)}
             <button
               type="button"
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium text-left hover:bg-white/[0.08] transition-colors"
+              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] font-medium text-left hover:bg-[var(--surface-hover)] transition-colors"
               onclick={() => {
                 player.addTrackToPlaylist(playlist.id, track);
                 pickerOpen = false;
@@ -344,7 +348,6 @@
     border-radius: 999px;
     background: currentColor;
     transform-origin: center;
-    will-change: transform;
     animation: eq-bounce 0.72s ease-in-out infinite alternate;
   }
 

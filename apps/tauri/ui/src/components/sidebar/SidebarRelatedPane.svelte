@@ -53,7 +53,7 @@
         <div class="flex flex-col">
           {#each feed.tracks as track, i (track.id + ":" + i)}
             <div
-              class="group flex items-center gap-2.5 py-2 px-2 rounded-xl hover:bg-white/[0.06] cursor-pointer transition-colors"
+              class="group flex items-center gap-2.5 py-2 px-2 rounded-xl hover:bg-[var(--surface-hover)] cursor-pointer transition-colors"
               role="button"
               tabindex="0"
               onclick={() => player.playSingleTrack(track, t("related.tracks"))}
@@ -71,8 +71,9 @@
               </div>
               <button
                 type="button"
-                class="icon-btn !w-7 !h-7 opacity-0 group-hover:opacity-100 shrink-0"
+                class="icon-btn !w-7 !h-7 max-md:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 focus-visible:opacity-100 shrink-0"
                 title={t("queue.add")}
+                aria-label={t("queue.add")}
                 onclick={(e) => {
                   e.stopPropagation();
                   player.enqueueTrack(track);

@@ -16,6 +16,7 @@
   } from "lucide-svelte";
   import { cubicOut } from "svelte/easing";
   import { scale } from "svelte/transition";
+  import "../styles/lyrics.css";
   import { t } from "../lib/i18n.svelte";
   import {
     RICHSYNC_LEAD_SECS,
@@ -517,15 +518,15 @@
             data-lyrics-align={player.lyricsAlign}
             role="region"
             aria-label={t("lyrics.title")}
-            class="party-lyrics-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-10 pb-24 lg:pt-16 lg:pb-36 flex flex-col gap-5 lg:gap-6"
+            class="lyrics-fade-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-10 pb-24 lg:pt-16 lg:pb-36 flex flex-col gap-5 lg:gap-6"
             onwheel={markUserScroll}
             ontouchmove={markUserScroll}
           >
             {#if waitingForFirstLyric}
-              <div class="flex items-center gap-2 pb-2" aria-hidden="true">
-                <span class="party-intro-dot"></span>
-                <span class="party-intro-dot" style="animation-delay: 180ms;"></span>
-                <span class="party-intro-dot" style="animation-delay: 360ms;"></span>
+              <div class="flex items-center gap-2 pb-2" style="--intro-dot-size: 9px;" aria-hidden="true">
+                <span class="lyrics-intro-dot"></span>
+                <span class="lyrics-intro-dot" style="animation-delay: 180ms;"></span>
+                <span class="lyrics-intro-dot" style="animation-delay: 360ms;"></span>
               </div>
             {/if}
 
@@ -546,11 +547,11 @@
                 }}
               >
                 {#if active && line.words && line.words.length > 0}
-                  {#each groupKaraokeWords(line.words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "party-karaoke-nowrap" : "party-karaoke-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="party-karaoke-sung">{seg.text}</span>{:else if phase === "pending"}<span class="party-karaoke-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
-                              class="party-karaoke-active"
+                  {#each groupKaraokeWords(line.words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="karaoke-word-sung">{seg.text}</span>{:else if phase === "pending"}<span class="karaoke-word-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
+                              class="karaoke-word-active"
                               style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
                             >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
-                              class="party-karaoke-letter"
+                              class="karaoke-letter"
                               style={letterInlineStyle(
                                 computeLetterFrame(
                                   seg.word,
@@ -568,11 +569,11 @@
                 {#if line.bg_text}
                   <span class="party-bg-subline block mt-1">
                     {#if active && line.bg_words && line.bg_words.length > 0}
-                      {#each groupKaraokeWords(line.bg_words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "party-karaoke-nowrap" : "party-karaoke-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="party-karaoke-sung">{seg.text}</span>{:else if phase === "pending"}<span class="party-karaoke-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
-                                  class="party-karaoke-active"
+                      {#each groupKaraokeWords(line.bg_words) as cluster}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg}{@const phase = getWordPhase(seg.word, liveKaraokePos)}{#if phase === "settled"}<span class="karaoke-word-sung">{seg.text}</span>{:else if phase === "pending"}<span class="karaoke-word-pending">{seg.text}</span>{:else if hasJoiningScript(seg.text)}<span
+                                  class="karaoke-word-active"
                                   style="background-image: {computeFeatheredSweepGradient(seg.word, liveKaraokePos)};"
                                 >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
-                                  class="party-karaoke-letter"
+                                  class="karaoke-letter"
                                   style={letterInlineStyle(
                                     computeLetterFrame(
                                       seg.word,
@@ -621,7 +622,7 @@
           data-lyrics-align={player.lyricsAlign}
           role="region"
           aria-label={t("lyrics.title")}
-          class="party-lyrics-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-7 pb-28 lg:pt-12 lg:pb-36 space-y-7 lg:space-y-9"
+          class="lyrics-fade-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-7 pb-28 lg:pt-12 lg:pb-36 space-y-7 lg:space-y-9"
         >
           <div class="party-static-align-wrap flex">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)]/75 border border-[var(--border)] text-[var(--text-muted)] select-none">
@@ -776,17 +777,8 @@
 </div>
 
 <style>
-  .party-lyrics-scroll {
-    scrollbar-width: none;
-    mask-image: linear-gradient(to bottom, transparent 0%, black 9%, black 88%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 9%, black 88%, transparent 100%);
-  }
-
-  .party-lyrics-scroll::-webkit-scrollbar {
-    display: none;
-  }
-
   .party-scroll-pad {
+    --lyrics-fade-top: 9%;
     padding-inline: max(16px, 4%);
   }
 
@@ -836,16 +828,6 @@
     }
   }
 
-  .party-line {
-    -webkit-tap-highlight-color: transparent;
-    outline: none;
-  }
-
-  .party-line:focus-visible {
-    outline: 2px solid var(--accent-bright);
-    outline-offset: 2px;
-  }
-
   .party-line.active-line {
     transform: scale(1.035);
     color: var(--text);
@@ -862,43 +844,6 @@
     padding-top: 2px;
     padding-bottom: 4px;
     margin-top: -12px;
-  }
-
-  .party-karaoke-sung {
-    color: var(--text);
-  }
-
-  .party-karaoke-pending {
-    color: var(--text);
-    opacity: 0.34;
-  }
-
-  .party-karaoke-active {
-    display: inline;
-    padding-block: 0.12em;
-    margin-block: -0.12em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    color: transparent;
-  }
-
-  .party-karaoke-group {
-    display: inline;
-  }
-
-  .party-karaoke-nowrap {
-    display: inline-block;
-    white-space: nowrap;
-  }
-
-  .party-karaoke-letter {
-    display: inline-block;
-    color: var(--text);
-    transform-origin: center bottom;
-    will-change: transform, opacity;
   }
 
   [data-lyrics-align="center"] .party-static-align-wrap {
@@ -924,18 +869,11 @@
   .party-static-interactive {
     padding: 5px 10px;
     border: 1px solid transparent;
-    -webkit-tap-highlight-color: transparent;
-    outline: none;
     transition:
       opacity 220ms ease,
       background-color 180ms ease,
       border-color 180ms ease,
       color 180ms ease;
-  }
-
-  .party-static-interactive:focus-visible {
-    outline: 2px solid var(--accent-bright);
-    outline-offset: 2px;
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -962,30 +900,6 @@
   @media (prefers-reduced-motion: reduce) {
     .party-line.active-line {
       transform: none;
-    }
-    .party-karaoke-letter {
-      translate: none !important;
-      scale: none !important;
-    }
-  }
-
-  .party-intro-dot {
-    width: 9px;
-    height: 9px;
-    border-radius: 9999px;
-    background: var(--accent-bright);
-    opacity: 0.35;
-    animation: partyIntroPulse 1.2s ease-in-out infinite;
-  }
-
-  @keyframes partyIntroPulse {
-    0%, 100% {
-      opacity: 0.25;
-      transform: scale(0.85);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.15);
     }
   }
 </style>

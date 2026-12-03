@@ -26,6 +26,7 @@
   import { player } from "../../lib/stores/player.svelte";
   import type { LyricsAlign, LyricsFontSize, LyricsSyncKind } from "../../lib/types";
   import ModalSheet from "../ModalSheet.svelte";
+  import ToggleSwitch from "../ui/ToggleSwitch.svelte";
 
   interface Props {
     hasLyrics: boolean;
@@ -253,18 +254,11 @@
                 title={targetLangLabel}
                 onclick={() => player.setTranslationLang(targetLang === "es" ? "en" : "es")}
               >{targetLang.toUpperCase()}</button>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={player.showTranslation}
-                aria-label={t("lyrics.translate_label")}
-                class="w-10 h-6 rounded-full p-0.5 transition-colors inline-flex items-center {player.showTranslation
-                  ? 'bg-[var(--accent)] justify-end'
-                  : 'bg-[var(--control-track)] justify-start'}"
-                onclick={() => player.setShowTranslation(!player.showTranslation)}
-              >
-                <span class="w-5 h-5 rounded-full bg-white shadow-sm"></span>
-              </button>
+              <ToggleSwitch
+                checked={player.showTranslation}
+                ariaLabel={t("lyrics.translate_label")}
+                onchange={(next) => player.setShowTranslation(next)}
+              />
             </div>
           </div>
         {/if}
@@ -272,6 +266,7 @@
         {#if hasRomanization}
           <button
             type="button"
+            aria-pressed={player.showRomanization}
             class="w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left active:bg-[var(--surface-hover)] transition-colors"
             onclick={() => player.setShowRomanization(!player.showRomanization)}
           >
@@ -550,18 +545,12 @@
           title={targetLangLabel}
           onclick={() => player.setTranslationLang(targetLang === "es" ? "en" : "es")}
         >{targetLang.toUpperCase()}</button>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={player.showTranslation}
-          aria-label={t("lyrics.translate_label")}
-          class="w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center {player.showTranslation
-            ? 'bg-[var(--accent)] justify-end'
-            : 'bg-[var(--control-track)] justify-start'}"
-          onclick={() => player.setShowTranslation(!player.showTranslation)}
-        >
-          <span class="w-3.5 h-3.5 rounded-full bg-white shadow"></span>
-        </button>
+        <ToggleSwitch
+          size="sm"
+          checked={player.showTranslation}
+          ariaLabel={t("lyrics.translate_label")}
+          onchange={(next) => player.setShowTranslation(next)}
+        />
       </div>
     </div>
   {/if}
@@ -570,6 +559,7 @@
   {#if hasRomanization}
     <button
       type="button"
+      aria-pressed={player.showRomanization}
       class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl hover:bg-[var(--surface-hover)] text-[12.5px] font-semibold text-[var(--text)] transition-colors"
       onclick={() => player.setShowRomanization(!player.showRomanization)}
     >

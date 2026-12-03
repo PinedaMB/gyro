@@ -158,6 +158,7 @@
       type="button"
       class="icon-btn shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
       title={t("player.collapse")}
+      aria-label={t("player.collapse")}
       onclick={() => player.closePlayerSheet()}
     >
       <ChevronDown size={20} class="md:hidden" />
@@ -203,8 +204,11 @@
   <nav
     class="relative z-10 shrink-0 grid grid-cols-4 gap-1 px-2.5 py-2 border-t border-[var(--border)] bg-[var(--bg-sidebar)]"
     style="padding-bottom: calc(0.5rem + var(--safe-bottom));"
+    aria-label={t("a11y.player_tabs")}
   >
     <button
+      type="button"
+      aria-current={player.sidebarTab === "player" ? "page" : undefined}
       class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors {player.sidebarTab === 'player'
         ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
         : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
@@ -214,6 +218,8 @@
       <span class="truncate max-w-full px-0.5">{t("player.tab_player")}</span>
     </button>
     <button
+      type="button"
+      aria-current={player.sidebarTab === "lyrics" ? "page" : undefined}
       disabled={player.videoMode}
       class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors {player.sidebarTab === 'lyrics'
         ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
@@ -224,6 +230,8 @@
       <span class="truncate max-w-full px-0.5">{t("player.tab_lyrics")}</span>
     </button>
     <button
+      type="button"
+      aria-current={player.sidebarTab === "queue" ? "page" : undefined}
       class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors {player.sidebarTab === 'queue'
         ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
         : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
@@ -233,6 +241,8 @@
       <span class="truncate max-w-full px-0.5">{t("player.tab_queue")}</span>
     </button>
     <button
+      type="button"
+      aria-current={player.sidebarTab === "related" ? "page" : undefined}
       class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors {player.sidebarTab === 'related'
         ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
         : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"

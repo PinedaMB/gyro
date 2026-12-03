@@ -264,6 +264,8 @@
     ? 'border border-[var(--border-strong)]'
     : ''}"
 >
+  <a href="#main-content" class="skip-link">{t("a11y.skip_to_content")}</a>
+
   <HeaderBar />
 
   {#if player.isOffline && player.activeView.kind === "collection"}
@@ -286,7 +288,7 @@
     <!-- Center scrollable main view (static ambient layer behind scrollport for GPU-composited scrolling) -->
     <div class="flex-1 min-w-0 h-full relative overflow-hidden" style="contain: layout paint;">
       <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
-      <main class="relative z-10 w-full h-full overflow-hidden">
+      <main id="main-content" tabindex="-1" class="relative z-10 w-full h-full overflow-hidden focus:outline-none">
         {#if player.activeView.kind === "explore"}
           <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
             {#await import("./components/ExploreView.svelte") then { default: ExploreView }}

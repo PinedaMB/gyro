@@ -109,7 +109,7 @@
       {#if savedByArtist.length > 0}
         <div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
           <div class="flex items-center gap-3 min-w-0">
-            <span class="w-10 h-10 rounded-xl bg-[var(--fav-coral)]/18 text-[var(--fav-coral)] flex items-center justify-center shrink-0">
+            <span class="w-10 h-10 rounded-xl bg-[var(--coral)]/18 text-[var(--coral)] flex items-center justify-center shrink-0">
               <Heart size={18} fill="currentColor" />
             </span>
             <div class="min-w-0">

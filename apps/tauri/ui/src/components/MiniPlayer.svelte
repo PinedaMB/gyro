@@ -29,7 +29,7 @@
     oncontextmenu={(e) => contextMenu.openTrackMenu(e, track)}
     class="relative z-30 shrink-0 w-full overflow-hidden bg-[var(--bg-elevated)] border-t border-[var(--border)] md:fixed {player.isSpinActive
       ? 'md:bottom-14'
-      : 'md:bottom-4'} md:left-1/2 md:-translate-x-1/2 md:w-[min(560px,calc(100vw-32px))] md:rounded-2xl md:border md:border-[var(--border-strong)] md:shadow-[0_16px_40px_rgba(15,23,42,0.28)]"
+      : 'md:bottom-4'} md:left-1/2 md:-translate-x-1/2 md:w-[min(560px,calc(100vw-32px))] md:rounded-2xl md:border md:border-[var(--border-strong)] md:[box-shadow:var(--shadow-popover)]"
     style="background-image: linear-gradient(95deg, rgba(var(--ambient-rgb), var(--ambient-mini-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-mini-b)) 52%, transparent 100%);"
   >
     <!-- Live thin progress bar (top on mobile, bottom on desktop; GPU scaleX) -->
@@ -87,6 +87,8 @@
           class="icon-btn !w-9 !h-9"
           class:fav-active={favorited}
           title={favorited ? t("player.favorite_remove") : t("player.favorite_add")}
+          aria-label={favorited ? t("player.favorite_remove") : t("player.favorite_add")}
+          aria-pressed={favorited}
           onclick={() => player.toggleFavorite(track)}
         >
           <Heart size={17} fill={favorited ? "currentColor" : "none"} />
@@ -97,6 +99,7 @@
           class="icon-btn !w-9 !h-9 hidden sm:inline-flex {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
           disabled={controlsLocked}
           title={controlsLocked ? lockedTitle : t("player.previous")}
+          aria-label={controlsLocked ? lockedTitle : t("player.previous")}
           onclick={() => void player.prev()}
         >
           <SkipBack size={17} fill="currentColor" class={player.spinPendingAction === "prev" ? "animate-pulse" : ""} />
@@ -104,14 +107,15 @@
 
         <button
           type="button"
-          class="play-circle !w-10 !h-10 shadow-[0_4px_14px_rgba(16,185,129,0.42)] {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
+          class="play-circle !w-10 !h-10 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
           disabled={player.isLoadingAudio || controlsLocked}
           aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
           title={controlsLocked ? lockedTitle : t("player.play_pause")}
+          aria-label={controlsLocked ? lockedTitle : t("player.play_pause")}
           onclick={() => void player.togglePlay()}
         >
           {#if player.isLoadingAudio || player.spinPendingAction === "play_pause"}
-            <span class="w-4 h-4 rounded-full border-2 border-white/35 border-t-white animate-spin"></span>
+            <span class="w-4 h-4 rounded-full border-2 border-current/35 border-t-current animate-spin"></span>
           {:else if player.isPlaying}
             <Pause size={17} fill="currentColor" />
           {:else}
@@ -124,6 +128,7 @@
           class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
           disabled={controlsLocked}
           title={controlsLocked ? lockedTitle : t("player.next")}
+          aria-label={controlsLocked ? lockedTitle : t("player.next")}
           onclick={() => void player.next()}
         >
           <SkipForward size={17} fill="currentColor" class={player.spinPendingAction === "next" ? "animate-pulse" : ""} />

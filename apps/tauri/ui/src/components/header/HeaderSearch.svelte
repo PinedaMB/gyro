@@ -280,7 +280,7 @@
       role="listbox"
     >
       <div
-        class="flex items-center justify-between px-4 pt-1.5 pb-2 mb-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] border-b border-white/[0.06]"
+        class="flex items-center justify-between px-4 pt-1.5 pb-2 mb-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] border-b border-[var(--border)]"
       >
         <span>{showingHistory ? t("header.recent_searches") : t("header.suggestions")}</span>
         {#if showingHistory}
@@ -307,7 +307,7 @@
             <div
               class="group flex items-center gap-1 rounded-xl transition-colors {i === selectedIdx
                 ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                : 'hover:bg-white/[0.06]'}"
+                : 'hover:bg-[var(--surface-hover)]'}"
               role="option"
               aria-selected={i === selectedIdx}
             >
@@ -379,7 +379,7 @@
 
               <button
                 type="button"
-                class="w-10 h-10 md:w-7 md:h-7 mr-1 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--text)] hover:bg-white/[0.1] transition-all shrink-0"
+                class="w-10 h-10 md:w-7 md:h-7 mr-1 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-all shrink-0"
                 title={t("queue.remove")}
                 onmousedown={(e) => e.preventDefault()}
                 onclick={() => {
@@ -397,7 +397,7 @@
             <div
               class="group flex items-center gap-1 rounded-xl transition-colors {i === selectedIdx
                 ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                : 'hover:bg-white/[0.06]'}"
+                : 'hover:bg-[var(--surface-hover)]'}"
               role="option"
               aria-selected={i === selectedIdx}
             >
@@ -419,7 +419,7 @@
 
               <button
                 type="button"
-                class="w-11 h-11 md:w-7 md:h-7 mr-1 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--text)] hover:bg-white/[0.1] transition-all shrink-0"
+                class="w-11 h-11 md:w-7 md:h-7 mr-1 rounded-lg inline-flex items-center justify-center text-[var(--text-muted)] md:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-all shrink-0"
                 title={term}
                 onmousedown={(e) => e.preventDefault()}
                 onclick={() => fillSuggestion(term)}

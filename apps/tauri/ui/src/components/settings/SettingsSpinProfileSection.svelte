@@ -8,6 +8,8 @@
   import { player } from "../../lib/stores/player.svelte";
   import SpinAvatar from "../spin/SpinAvatar.svelte";
   import SpinAvatarCropModal from "../spin/SpinAvatarCropModal.svelte";
+  import SectionCard from "../ui/SectionCard.svelte";
+  import SettingRow from "../ui/SettingRow.svelte";
 
   let fileInputEl = $state<HTMLInputElement | null>(null);
   let sectionEl = $state<HTMLElement | null>(null);
@@ -39,78 +41,73 @@
   }
 </script>
 
-<section bind:this={sectionEl} class="space-y-2.5">
-  <h2 class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1">
-    <Radio size={12} class="text-[var(--accent-bright)]" />
-    {t("settings.spin_profile")}
-  </h2>
+<SectionCard bind:rootEl={sectionEl} title={t("settings.spin_profile")} overflowHidden={false}>
+  {#snippet icon()}
+    <Radio size={12} />
+  {/snippet}
 
-  <div
-    class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]"
-    style="box-shadow: var(--card-shadow);"
-  >
-    <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5 min-w-0">
-        {#if hasProfileIdentity}
-          <SpinAvatar
-            src={player.spinAvatar}
-            name={player.spinDisplayName || "?"}
-            size="lg"
-          />
-        {:else}
-          <span class="w-14 h-14 rounded-full border border-dashed border-[var(--border-strong)] bg-[var(--bg)]/60 text-[var(--text-muted)] inline-flex items-center justify-center shrink-0">
-            <User size={22} />
-          </span>
-        {/if}
-        <div class="min-w-0">
-          <div class="text-[14px] font-semibold leading-snug">{t("settings.spin_profile")}</div>
-          <div class="text-[12px] text-[var(--text-muted)] leading-snug">
-            {t("settings.spin_profile_sub")}
-          </div>
-          <div class="text-[11px] text-[var(--text-muted)]/75 mt-0.5">
-            {t("settings.spin_avatar_hint")}
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          class="pill-btn"
-          onclick={() => fileInputEl?.click()}
-        >
-          <Camera size={13} />
-          {t("settings.spin_avatar_change")}
-        </button>
-        {#if player.spinAvatar}
-          <button
-            type="button"
-            class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400"
-            onclick={() => player.setSpinAvatar(null)}
-          >
-            <Trash2 size={13} />
-            {t("settings.spin_avatar_remove")}
-          </button>
-        {/if}
-        <input
-          bind:this={fileInputEl}
-          type="file"
-          accept="image/*"
-          class="hidden"
-          onchange={handleAvatarSelect}
+  <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5 min-w-0">
+      {#if hasProfileIdentity}
+        <SpinAvatar
+          src={player.spinAvatar}
+          name={player.spinDisplayName || "?"}
+          size="lg"
         />
+      {:else}
+        <span class="w-14 h-14 rounded-full border border-dashed border-[var(--border-strong)] bg-[var(--bg)]/60 text-[var(--text-muted)] inline-flex items-center justify-center shrink-0">
+          <User size={22} />
+        </span>
+      {/if}
+      <div class="min-w-0">
+        <div class="text-[14px] font-semibold leading-snug">{t("settings.spin_profile")}</div>
+        <div class="text-[12px] text-[var(--text-muted)] leading-snug">
+          {t("settings.spin_profile_sub")}
+        </div>
+        <div class="text-[11px] text-[var(--text-muted)]/75 mt-0.5">
+          {t("settings.spin_avatar_hint")}
+        </div>
       </div>
     </div>
 
-    <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-          <User size={16} />
-        </span>
-        <label for="settings-spin-display-name" class="text-[14px] font-semibold leading-snug">
-          {t("spin.display_name")}
-        </label>
-      </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        class="pill-btn"
+        onclick={() => fileInputEl?.click()}
+      >
+        <Camera size={13} />
+        {t("settings.spin_avatar_change")}
+      </button>
+      {#if player.spinAvatar}
+        <button
+          type="button"
+          class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400"
+          onclick={() => player.setSpinAvatar(null)}
+        >
+          <Trash2 size={13} />
+          {t("settings.spin_avatar_remove")}
+        </button>
+      {/if}
+      <input
+        bind:this={fileInputEl}
+        type="file"
+        accept="image/*"
+        class="hidden"
+        onchange={handleAvatarSelect}
+      />
+    </div>
+  </div>
+
+  <SettingRow
+    title={t("spin.display_name")}
+    titleFor="settings-spin-display-name"
+    stackOnMobile={true}
+  >
+    {#snippet icon()}
+      <User size={16} />
+    {/snippet}
+    {#snippet control()}
       <input
         bind:this={nameInputEl}
         id="settings-spin-display-name"
@@ -121,9 +118,9 @@
         class="w-full sm:w-56 px-3 py-2 rounded-xl bg-[var(--bg)]/65 border border-[var(--border)] focus:border-[var(--accent-border)] text-[13px] font-semibold text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/60 transition-colors"
         oninput={(e) => player.setSpinDisplayName((e.currentTarget as HTMLInputElement).value)}
       />
-    </div>
-  </div>
-</section>
+    {/snippet}
+  </SettingRow>
+</SectionCard>
 
 <SpinAvatarCropModal
   open={cropOpen}

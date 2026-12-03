@@ -35,7 +35,9 @@
     }
   }
 
-  .ctx-menu-root :global(.ctx-item:hover) {
-    background: var(--border);
+  @media (hover: hover) and (pointer: fine) {
+    .ctx-menu-root :global(.ctx-item:hover) {
+      background: var(--surface-hover);
+    }
   }
 </style>

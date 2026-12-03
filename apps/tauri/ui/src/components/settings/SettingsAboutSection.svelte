@@ -1,12 +1,12 @@
 <script lang="ts">
   import { Check, Download, ExternalLink, Heart, Info, RefreshCw, ShieldCheck, Sparkles, X } from "lucide-svelte";
-  import { cubicOut } from "svelte/easing";
-  import { fade, scale } from "svelte/transition";
   import { getAndroidBridge } from "../../lib/androidBridge";
   import { api, isTauriRuntime } from "../../lib/api";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import { updater } from "../../lib/stores/updater.svelte";
+  import ModalSheet from "../ModalSheet.svelte";
+  import SectionCard from "../ui/SectionCard.svelte";
 
   const GITHUB_URL = "https://github.com/PinedaMB/gyro";
 
@@ -49,15 +49,6 @@
     window.clearTimeout(tapResetTimer);
     window.clearTimeout(chibiBounceTimer);
   });
-
-  function portal(node: HTMLElement) {
-    document.body.appendChild(node);
-    return {
-      destroy() {
-        node.remove();
-      },
-    };
-  }
 
   function triggerChibiBurst() {
     chibiBounce = false;
@@ -107,21 +98,10 @@
   }
 </script>
 
-<svelte:window
-  onkeydown={(e) => {
-    if (e.key === "Escape" && easterEggOpen) easterEggOpen = false;
-  }}
-/>
-
-<section class="space-y-2.5">
-  <h2 class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1">
-    <Info size={12} class="text-[var(--accent-bright)]" />
-    {t("settings.about")}
-  </h2>
-  <div
-    class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden"
-    style="box-shadow: var(--card-shadow);"
-  >
+<SectionCard title={t("settings.about")}>
+  {#snippet icon()}
+    <Info size={12} />
+  {/snippet}
     <div class="p-4 flex items-center gap-3.5">
       <button
         type="button"
@@ -177,7 +157,7 @@
               </span>
             {:else if updater.status === "error"}
               <div class="space-y-0.5">
-                <div class="text-rose-400">{t("updater.error")}</div>
+                <div class="text-[var(--danger-text)]">{t("updater.error")}</div>
                 {#if updater.errorMessage}
                   <div class="text-[11px] text-[var(--text-muted)] break-words">
                     {updater.errorMessage}
@@ -274,7 +254,7 @@
     <!-- Credits row -->
     <div
       class="px-4 py-3.5 flex items-center justify-between gap-3"
-      style="background: linear-gradient(90deg, rgba(16, 185, 129, 0.06) 0%, transparent 55%);"
+      style="background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.07) 0%, transparent 55%);"
     >
       <div class="flex items-center gap-3.5 min-w-0">
         <div
@@ -314,131 +294,117 @@
         <ExternalLink size={11} class="text-[var(--text-muted)]" />
       </button>
     </div>
-  </div>
-</section>
+</SectionCard>
 
-{#if easterEggOpen}
-  <div use:portal class="contents">
+<ModalSheet
+  open={easterEggOpen}
+  label="Naomi Alejandra"
+  maxWidth={320}
+  mobileVariant="centered"
+  dialogClass="!rounded-[28px] !border-pink-400/30 !overflow-hidden"
+  onClose={() => (easterEggOpen = false)}
+>
+  <div class="egg-card relative px-6 pt-10 pb-7 text-center overflow-hidden">
+    <!-- Dual rose + sunflower ambient halos -->
     <div
-      transition:fade|global={{ duration: 200 }}
-      class="fixed inset-0 z-[95] flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Naomi Alejandra"
+      class="egg-glow pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full opacity-30"
+      style="background: radial-gradient(circle, #f472b6 0%, rgba(251, 191, 36, 0.35) 48%, transparent 72%);"
+    ></div>
+    <div
+      class="pointer-events-none absolute -bottom-24 -right-12 w-48 h-48 rounded-full opacity-20"
+      style="background: radial-gradient(circle, #fbbf24 0%, transparent 70%);"
+    ></div>
+
+    <!-- Gentle drifting sparkles & hearts -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <span class="egg-sparkle" style="left: 14%; bottom: 16%; animation-delay: 0s;">✦</span>
+      <span class="egg-sparkle text-amber-300/70" style="left: 82%; bottom: 24%; animation-delay: 1.1s;">✦</span>
+      <span class="egg-sparkle text-pink-300/65" style="left: 24%; bottom: 8%; animation-delay: 2.2s;">♡</span>
+      <span class="egg-sparkle text-pink-300/60" style="left: 74%; bottom: 10%; animation-delay: 0.6s;">♡</span>
+      <span class="egg-sparkle text-amber-300/60" style="left: 50%; bottom: 6%; animation-delay: 1.7s;">✦</span>
+    </div>
+
+    <button
+      type="button"
+      class="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full flex items-center justify-center bg-[var(--surface)]/80 border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors active:scale-95"
+      aria-label={t("common.close")}
+      onclick={() => (easterEggOpen = false)}
     >
+      <X size={14} />
+    </button>
+
+    <!-- Interactive chibi portrait -->
+    <div class="relative mx-auto w-36 h-36 flex items-center justify-center">
+      <div
+        class="pointer-events-none absolute inset-2 rounded-full border border-pink-400/20"
+        style="background: radial-gradient(circle, rgba(244,114,182,0.16) 0%, rgba(251,191,36,0.08) 58%, transparent 76%);"
+      ></div>
+
       <button
         type="button"
-        class="fixed inset-0 cursor-default"
-        aria-label={t("common.close")}
-        onclick={() => (easterEggOpen = false)}
-      ></button>
-
-      <div
-        transition:scale|global={{ start: 0.88, duration: 260, easing: cubicOut }}
-        class="egg-card relative z-10 w-full max-w-[320px] rounded-[28px] bg-[var(--bg-elevated)] border border-pink-400/30 px-6 pt-10 pb-7 text-center shadow-[0_28px_72px_rgba(0,0,0,0.68),0_0_40px_rgba(244,114,182,0.14)] overflow-hidden"
+        class="relative z-10 w-32 h-32 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
+        aria-label="Naomi Alejandra"
+        onclick={triggerChibiBurst}
       >
-        <!-- Dual rose + sunflower ambient halos -->
-        <div
-          class="egg-glow pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full opacity-30"
-          style="background: radial-gradient(circle, #f472b6 0%, rgba(251, 191, 36, 0.35) 48%, transparent 72%);"
-        ></div>
-        <div
-          class="pointer-events-none absolute -bottom-24 -right-12 w-48 h-48 rounded-full opacity-20"
-          style="background: radial-gradient(circle, #fbbf24 0%, transparent 70%);"
-        ></div>
+        <img
+          src="/dedication.webp"
+          alt="Naomi Alejandra"
+          class="egg-float w-32 h-32 object-contain drop-shadow-[0_12px_26px_rgba(244,114,182,0.34)] select-none {chibiBounce
+            ? 'egg-bounce'
+            : ''}"
+        />
+      </button>
 
-        <!-- Gentle drifting sparkles & hearts -->
-        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <span class="egg-sparkle" style="left: 14%; bottom: 16%; animation-delay: 0s;">✦</span>
-          <span class="egg-sparkle text-amber-300/70" style="left: 82%; bottom: 24%; animation-delay: 1.1s;">✦</span>
-          <span class="egg-sparkle text-pink-300/65" style="left: 24%; bottom: 8%; animation-delay: 2.2s;">♡</span>
-          <span class="egg-sparkle text-pink-300/60" style="left: 74%; bottom: 10%; animation-delay: 0.6s;">♡</span>
-          <span class="egg-sparkle text-amber-300/60" style="left: 50%; bottom: 6%; animation-delay: 1.7s;">✦</span>
-        </div>
-
-        <button
-          type="button"
-          class="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full flex items-center justify-center bg-[var(--surface)]/80 border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors active:scale-95"
-          aria-label={t("common.close")}
-          onclick={() => (easterEggOpen = false)}
+      {#each bursts as b (b.id)}
+        <span
+          class="egg-burst pointer-events-none absolute left-1/2 top-1/2 z-20 text-[17px] select-none"
+          style="--dx: {b.dx}px; --dy: {b.dy}px; --rot: {b.rot}deg;"
+          aria-hidden="true"
         >
-          <X size={14} />
-        </button>
+          {b.symbol}
+        </span>
+      {/each}
+    </div>
 
-        <!-- Interactive chibi portrait -->
-        <div class="relative mx-auto w-36 h-36 flex items-center justify-center">
-          <div
-            class="pointer-events-none absolute inset-2 rounded-full border border-pink-400/20"
-            style="background: radial-gradient(circle, rgba(244,114,182,0.16) 0%, rgba(251,191,36,0.08) 58%, transparent 76%);"
-          ></div>
+    <!-- Dedication typography -->
+    <div class="relative mt-3.5 space-y-1.5">
+      <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+        Para
+      </p>
+      <p class="text-[20px] font-black tracking-tight inline-flex items-center justify-center gap-1.5 leading-tight">
+        <span class="bg-gradient-to-r from-pink-400 via-rose-400 to-amber-300 bg-clip-text text-transparent">
+          Naomi Alejandra
+        </span>
+        <Heart size={16} class="text-pink-400 fill-pink-400 animate-pulse shrink-0" />
+      </p>
+      <p class="text-[13px] leading-relaxed text-[var(--text-muted)] max-w-[240px] mx-auto pt-1">
+        Cada canción suena mejor cuando pienso en ti.
+      </p>
+    </div>
 
-          <button
-            type="button"
-            class="relative z-10 w-32 h-32 rounded-full flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/60"
-            aria-label="Naomi Alejandra"
-            onclick={triggerChibiBurst}
-          >
-            <img
-              src="/dedication.webp"
-              alt="Naomi Alejandra"
-              class="egg-float w-32 h-32 object-contain drop-shadow-[0_12px_26px_rgba(244,114,182,0.34)] select-none {chibiBounce
-                ? 'egg-bounce'
-                : ''}"
-            />
-          </button>
-
-          {#each bursts as b (b.id)}
-            <span
-              class="egg-burst pointer-events-none absolute left-1/2 top-1/2 z-20 text-[17px] select-none"
-              style="--dx: {b.dx}px; --dy: {b.dy}px; --rot: {b.rot}deg;"
-              aria-hidden="true"
-            >
-              {b.symbol}
-            </span>
-          {/each}
-        </div>
-
-        <!-- Dedication typography -->
-        <div class="relative mt-3.5 space-y-1.5">
-          <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-            Para
-          </p>
-          <p class="text-[20px] font-black tracking-tight inline-flex items-center justify-center gap-1.5 leading-tight">
-            <span class="bg-gradient-to-r from-pink-400 via-rose-400 to-amber-300 bg-clip-text text-transparent">
-              Naomi Alejandra
-            </span>
-            <Heart size={16} class="text-pink-400 fill-pink-400 animate-pulse shrink-0" />
-          </p>
-          <p class="text-[13px] leading-relaxed text-[var(--text-muted)] max-w-[240px] mx-auto pt-1">
-            Cada canción suena mejor cuando pienso en ti.
-          </p>
-        </div>
-
-        <!-- Quick Naomi Bloom theme pill -->
-        <div class="relative mt-5">
-          <button
-            type="button"
-            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-all active:scale-95 {isNaomiPalette
-              ? 'bg-pink-500/15 border-pink-400/40 text-pink-400'
-              : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] text-[var(--text)]'}"
-            onclick={() => {
-              player.setThemePalette("rose-pine");
-              triggerChibiBurst();
-            }}
-          >
-            {#if isNaomiPalette}
-              <Check size={13} />
-              <span>Naomi Bloom activo</span>
-            {:else}
-              <Sparkles size={13} class="text-pink-400" />
-              <span>Usar tema Naomi Bloom</span>
-            {/if}
-          </button>
-        </div>
-      </div>
+    <!-- Quick Naomi Bloom theme pill -->
+    <div class="relative mt-5">
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-all active:scale-95 {isNaomiPalette
+          ? 'bg-pink-500/15 border-pink-400/40 text-pink-400'
+          : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] text-[var(--text)]'}"
+        onclick={() => {
+          player.setThemePalette("rose-pine");
+          triggerChibiBurst();
+        }}
+      >
+        {#if isNaomiPalette}
+          <Check size={13} />
+          <span>Naomi Bloom activo</span>
+        {:else}
+          <Sparkles size={13} class="text-pink-400" />
+          <span>Usar tema Naomi Bloom</span>
+        {/if}
+      </button>
     </div>
   </div>
-{/if}
+</ModalSheet>
 
 <style>
   @keyframes egg-float {

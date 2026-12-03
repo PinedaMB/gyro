@@ -82,7 +82,7 @@
       <button
         type="button"
         class="icon-btn !w-9 !h-9 shrink-0 rounded-full {fav
-          ? 'text-[var(--fav-coral)] bg-[var(--fav-coral)]/12'
+          ? 'text-[var(--coral)] bg-[var(--coral)]/12'
           : 'text-[var(--text-muted)] bg-[var(--surface)]'}"
         title={fav ? t("player.favorite_remove") : t("player.favorite_add")}
         aria-label={fav ? t("player.favorite_remove") : t("player.favorite_add")}
@@ -217,7 +217,7 @@
   >
     <Heart
       size={15}
-      class={fav ? "text-[var(--fav-coral)]" : ""}
+      class={fav ? "text-[var(--coral)]" : ""}
       fill={fav ? "currentColor" : "none"}
     />
     <span>{fav ? t("player.favorite_remove") : t("player.favorite_add")}</span>

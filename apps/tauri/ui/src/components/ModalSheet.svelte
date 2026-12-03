@@ -1,21 +1,43 @@
 <script lang="ts">
+  import { X } from "lucide-svelte";
   import type { Snippet } from "svelte";
   import { cubicOut } from "svelte/easing";
-  import { fade, fly } from "svelte/transition";
+  import { fade, fly, scale } from "svelte/transition";
+  import { t } from "../lib/i18n.svelte";
   import { device } from "../lib/stores/device.svelte";
 
   interface Props {
     open: boolean;
     label: string;
+    title?: string;
+    closeLabel?: string;
     maxWidth?: number;
+    mobileVariant?: "sheet" | "fullscreen" | "centered";
+    dialogClass?: string;
     onClose: () => void;
+    headerActions?: Snippet;
     children: Snippet;
   }
 
-  let { open, label, maxWidth = 520, onClose, children }: Props = $props();
+  let {
+    open,
+    label,
+    title,
+    closeLabel = t("common.close"),
+    maxWidth = 520,
+    mobileVariant = "sheet",
+    dialogClass = "",
+    onClose,
+    headerActions,
+    children,
+  }: Props = $props();
 
   let dialogEl = $state<HTMLDialogElement | null>(null);
+  let mobileDialogEl = $state<HTMLDivElement | null>(null);
+  let previouslyFocused: HTMLElement | null = null;
+  let wasMobileOpen = false;
   let pressedOutside = false;
+  const headingId = $props.id();
 
   const supportsClosedBy =
     typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype;
@@ -30,6 +52,27 @@
       }
     } else if (el.open) {
       el.close();
+    }
+  });
+
+  $effect(() => {
+    if (!device.isMobile) return;
+    if (open && !wasMobileOpen) {
+      wasMobileOpen = true;
+      previouslyFocused =
+        typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
+      queueMicrotask(() => {
+        if (mobileDialogEl && !mobileDialogEl.contains(document.activeElement)) {
+          mobileDialogEl.focus({ preventScroll: true });
+        }
+      });
+    } else if (!open && wasMobileOpen) {
+      wasMobileOpen = false;
+      const target = previouslyFocused;
+      previouslyFocused = null;
+      if (target?.isConnected) {
+        queueMicrotask(() => target.focus({ preventScroll: true }));
+      }
     }
   });
 
@@ -79,44 +122,118 @@
 
 <svelte:window onkeydown={handleWindowKeydown} />
 
+{#snippet headerBar()}
+  {#if title}
+    <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border)]">
+      <h2 id={headingId} class="text-[16px] font-extrabold tracking-tight truncate">{title}</h2>
+      <div class="flex items-center gap-2 shrink-0">
+        {#if headerActions}
+          {@render headerActions()}
+        {/if}
+        <button
+          type="button"
+          class="icon-btn"
+          title={closeLabel}
+          aria-label={closeLabel}
+          onclick={onClose}
+        >
+          <X size={16} />
+        </button>
+      </div>
+    </div>
+  {/if}
+{/snippet}
+
 {#if device.isMobile}
   <div use:portal class="contents">
     {#if open}
-      <div
-        transition:fade|global={{ duration: 150 }}
-        class="fixed inset-0 z-[90] bg-black/65"
-        role="presentation"
-        onclick={onClose}
-      ></div>
-
-      <div
-        in:fly|global={{ y: 260, duration: 210, easing: cubicOut }}
-        out:fly|global={{ y: 220, duration: 150, opacity: 1, easing: cubicOut }}
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        class="fixed inset-x-0 bottom-0 z-[91] max-h-[88vh] overflow-y-auto scroll-y overscroll-contain rounded-t-[26px] bg-[var(--bg-elevated)] text-[var(--text)] border-t border-[var(--border-strong)] shadow-[0_-18px_52px_rgba(0,0,0,0.68)]"
-        style="padding-bottom: calc(1.15rem + var(--safe-bottom));"
-      >
-        <div class="flex justify-center pt-2.5 pb-1" aria-hidden="true">
-          <div class="w-9 h-1 rounded-full bg-white/20"></div>
+      {#if mobileVariant === "fullscreen"}
+        <div
+          bind:this={mobileDialogEl}
+          in:fly|global={{ y: 36, duration: 200, easing: cubicOut }}
+          out:fly|global={{ y: 24, duration: 140, easing: cubicOut }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={title ? headingId : undefined}
+          aria-label={title ? undefined : label}
+          tabindex="-1"
+          class="fixed inset-0 z-[90] flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-hidden outline-none {dialogClass}"
+          style="padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);"
+        >
+          {@render headerBar()}
+          {@render children()}
         </div>
-        {@render children()}
-      </div>
+      {:else if mobileVariant === "centered"}
+        <div
+          transition:fade|global={{ duration: 180 }}
+          class="fixed inset-0 z-[95] flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm"
+          role="presentation"
+        >
+          <button
+            type="button"
+            class="fixed inset-0 cursor-default"
+            aria-label={closeLabel}
+            onclick={onClose}
+          ></button>
+
+          <div
+            bind:this={mobileDialogEl}
+            transition:scale|global={{ start: 0.9, duration: 220, easing: cubicOut }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? headingId : undefined}
+            aria-label={title ? undefined : label}
+            tabindex="-1"
+            class="relative z-10 w-full max-h-[calc(100vh-40px)] overflow-y-auto scroll-y overscroll-contain rounded-[18px] bg-[var(--bg-elevated)] text-[var(--text)] border border-[var(--border-strong)] [box-shadow:var(--shadow-modal)] outline-none {dialogClass}"
+            style={`max-width: min(${maxWidth}px, calc(100vw - 32px));`}
+          >
+            {@render headerBar()}
+            {@render children()}
+          </div>
+        </div>
+      {:else}
+        <div
+          transition:fade|global={{ duration: 150 }}
+          class="fixed inset-0 z-[90] bg-black/65"
+          role="presentation"
+          onclick={onClose}
+        ></div>
+
+        <div
+          bind:this={mobileDialogEl}
+          in:fly|global={{ y: 260, duration: 210, easing: cubicOut }}
+          out:fly|global={{ y: 220, duration: 150, opacity: 1, easing: cubicOut }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={title ? headingId : undefined}
+          aria-label={title ? undefined : label}
+          tabindex="-1"
+          class="fixed inset-x-0 bottom-0 z-[91] max-h-[88vh] overflow-y-auto scroll-y overscroll-contain rounded-t-[26px] bg-[var(--bg-elevated)] text-[var(--text)] border-t border-[var(--border-strong)] [box-shadow:var(--shadow-sheet)] outline-none {dialogClass}"
+          style="padding-bottom: calc(1.15rem + var(--safe-bottom));"
+        >
+          <div class="flex justify-center pt-2.5 pb-1" aria-hidden="true">
+            <div class="w-9 h-1 rounded-full bg-[var(--handle-pill)]"></div>
+          </div>
+          {@render headerBar()}
+          {@render children()}
+        </div>
+      {/if}
     {/if}
   </div>
 {:else}
   <dialog
     bind:this={dialogEl}
-    aria-label={label}
+    aria-labelledby={title ? headingId : undefined}
+    aria-label={title ? undefined : label}
     {...({ closedby: "any" } as Record<string, string>)}
-    class="modal-sheet modal-sheet-desktop max-h-[calc(100vh-48px)] rounded-[18px] border border-[var(--border-strong)] shadow-[0_24px_64px_rgba(0,0,0,0.62)] overflow-y-auto scroll-y bg-[var(--bg-elevated)] text-[var(--text)] p-0"
+    class="modal-sheet modal-sheet-desktop max-h-[calc(100vh-48px)] rounded-[18px] border border-[var(--border-strong)] [box-shadow:var(--shadow-modal)] overflow-y-auto scroll-y bg-[var(--bg-elevated)] text-[var(--text)] p-0 {dialogClass}"
     style={`width: min(${maxWidth}px, calc(100vw - 32px));`}
     onpointerdown={handlePointerDown}
     onpointerup={handlePointerUp}
     onclose={handleClose}
   >
     {#if open}
+      {@render headerBar()}
       {@render children()}
     {/if}
   </dialog>

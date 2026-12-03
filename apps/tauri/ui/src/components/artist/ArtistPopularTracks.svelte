@@ -30,7 +30,7 @@
     {#if tracks.length > 5 && onShowAll}
       <button
         type="button"
-        class="inline-flex items-center justify-center px-4 py-1.5 rounded-full text-[13px] font-semibold border border-white/15 hover:bg-white/[0.08] transition-colors"
+        class="inline-flex items-center justify-center px-4 py-1.5 rounded-full text-[13px] font-semibold border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] transition-colors"
         onclick={onShowAll}
       >
         {t("artist.show_all", { count: tracks.length })}

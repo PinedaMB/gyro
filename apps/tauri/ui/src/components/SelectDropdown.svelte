@@ -5,7 +5,7 @@
   }
 </script>
 
-<script lang="ts">
+<script lang="ts" generics="T extends SelectOption = SelectOption">
   import { Check, ChevronDown } from "lucide-svelte";
   import type { Snippet } from "svelte";
   import { cubicOut } from "svelte/easing";
@@ -13,27 +13,51 @@
 
   interface Props {
     value: string;
-    options: SelectOption[];
+    options: T[];
     onChange: (value: string) => void;
     ariaLabel?: string;
+    variant?: "pill" | "field";
+    align?: "right" | "left" | "stretch";
+    class?: string;
     leading?: Snippet;
+    triggerContent?: Snippet<[T]>;
+    optionContent?: Snippet<[T, boolean]>;
   }
 
-  let { value, options, onChange, ariaLabel = "Select option", leading }: Props = $props();
+  let {
+    value,
+    options,
+    onChange,
+    ariaLabel = "Select option",
+    variant = "pill",
+    align,
+    class: className = "",
+    leading,
+    triggerContent,
+    optionContent,
+  }: Props = $props();
 
   let open = $state(false);
+  let openUpward = $state(false);
   let activeIdx = $state(0);
   let rootEl = $state<HTMLDivElement | null>(null);
   let triggerEl = $state<HTMLButtonElement | null>(null);
   let optionEls = $state<Record<number, HTMLButtonElement>>({});
   const listboxId = $props.id();
 
+  let effectiveAlign = $derived(align ?? (variant === "field" ? "stretch" : "right"));
   let selectedIndex = $derived(Math.max(0, options.findIndex((o) => o.value === value)));
-  let selectedLabel = $derived(
-    options.find((o) => o.value === value)?.label ?? options[0]?.label ?? "",
-  );
+  let selectedOption = $derived(options.find((o) => o.value === value) ?? options[0]);
+  let selectedLabel = $derived(selectedOption?.label ?? "");
 
   function openMenu(focusIndex = selectedIndex) {
+    if (triggerEl && typeof window !== "undefined") {
+      const rect = triggerEl.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      openUpward = spaceBelow < 260 && rect.top > spaceBelow;
+    } else {
+      openUpward = false;
+    }
     open = true;
     activeIdx = Math.max(0, Math.min(options.length - 1, focusIndex));
     queueMicrotask(() => {
@@ -48,7 +72,7 @@
     }
   }
 
-  function select(opt: SelectOption) {
+  function select(opt: T) {
     closeMenu(true);
     if (opt.value !== value) {
       onChange(opt.value);
@@ -99,13 +123,22 @@
 
 <svelte:window onclick={handleWindowClick} />
 
-<div bind:this={rootEl} class="relative inline-block">
+<div
+  bind:this={rootEl}
+  class="relative {variant === 'field' ? 'block w-full' : 'inline-block'} {className}"
+>
   <button
     bind:this={triggerEl}
     type="button"
-    class="inline-flex items-center gap-2 h-8.5 px-3 rounded-full text-[12.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border transition-colors active:scale-[0.98] {open
-      ? 'border-[var(--accent-border)] text-[var(--text)]'
-      : 'border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)]'}"
+    class={variant === "field"
+      ? `w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[var(--bg)]/65 hover:bg-[var(--surface-hover)] border transition-colors text-left ${
+          open ? "border-[var(--accent-border)]" : "border-[var(--border)] hover:border-[var(--border-strong)]"
+        }`
+      : `inline-flex items-center gap-2 h-8.5 px-3 rounded-full text-[12.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border transition-colors active:scale-[0.98] ${
+          open
+            ? "border-[var(--accent-border)] text-[var(--text)]"
+            : "border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)]"
+        }`}
     aria-haspopup="listbox"
     aria-expanded={open}
     aria-controls={open ? listboxId : undefined}
@@ -113,14 +146,20 @@
     onclick={() => (open ? closeMenu(false) : openMenu())}
     onkeydown={handleTriggerKeydown}
   >
-    {#if leading}
-      <span class="text-[var(--text-muted)] inline-flex items-center shrink-0">
-        {@render leading()}
+    {#if triggerContent && selectedOption}
+      {@render triggerContent(selectedOption)}
+    {:else}
+      {#if leading}
+        <span class="text-[var(--text-muted)] inline-flex items-center shrink-0">
+          {@render leading()}
+        </span>
+      {/if}
+      <span class="truncate {variant === 'field' ? 'flex-1 text-[13px]' : 'max-w-[130px]'}">
+        {selectedLabel}
       </span>
     {/if}
-    <span class="truncate max-w-[130px]">{selectedLabel}</span>
     <ChevronDown
-      size={14}
+      size={variant === "field" ? 15 : 14}
       class="text-[var(--text-muted)] shrink-0 transition-transform duration-150 {open
         ? 'rotate-180'
         : ''}"
@@ -130,12 +169,18 @@
   {#if open}
     <div
       id={listboxId}
-      transition:fly={{ y: -6, duration: 150, easing: cubicOut }}
+      transition:fly={{ y: openUpward ? 6 : -6, duration: 150, easing: cubicOut }}
       role="listbox"
       aria-label={ariaLabel}
-      aria-activedescendant={`${listboxId}-opt-${activeIdx}`}
       tabindex="-1"
-      class="absolute right-0 top-[calc(100%+6px)] z-50 w-48 max-h-72 overflow-y-auto scroll-y rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_18px_44px_rgba(0,0,0,0.55)] p-1.5"
+      class="absolute z-50 max-h-72 overflow-y-auto scroll-y bg-[var(--bg-elevated)] border border-[var(--border-strong)] [box-shadow:var(--shadow-popover)] p-1.5 {effectiveAlign ===
+      'stretch'
+        ? 'left-0 right-0 rounded-xl space-y-0.5'
+        : effectiveAlign === 'left'
+          ? 'left-0 w-48 rounded-2xl'
+          : 'right-0 w-48 rounded-2xl'} {openUpward
+        ? 'bottom-[calc(100%+6px)]'
+        : 'top-[calc(100%+6px)]'}"
       onkeydown={handleListKeydown}
     >
       {#each options as opt, i (opt.value)}
@@ -147,15 +192,22 @@
           role="option"
           aria-selected={active}
           tabindex={i === activeIdx ? 0 : -1}
-          class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] text-left transition-colors {active
+          class="w-full flex items-center justify-between gap-2 text-left transition-colors {variant ===
+          'field'
+            ? 'px-2.5 py-2 rounded-lg text-[12.5px]'
+            : 'px-3 py-2 rounded-xl text-[13px]'} {active
             ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] font-semibold'
             : 'text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
           onfocus={() => (activeIdx = i)}
           onclick={() => select(opt)}
         >
-          <span class="truncate">{opt.label}</span>
+          {#if optionContent}
+            {@render optionContent(opt, active)}
+          {:else}
+            <span class="truncate">{opt.label}</span>
+          {/if}
           {#if active}
-            <Check size={14} class="shrink-0" />
+            <Check size={14} class="text-[var(--accent-bright)] shrink-0" />
           {/if}
         </button>
       {/each}

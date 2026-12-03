@@ -111,7 +111,7 @@ export function toggleContiguousLyricSelection(
   if (!isSelectable(idx)) return current;
   if (current.length === 0) return [idx];
 
-  const sorted = [...current].sort((a, b) => a - b);
+  const sorted = current.toSorted((a, b) => a - b);
   const min = sorted[0];
   const max = sorted[sorted.length - 1];
 

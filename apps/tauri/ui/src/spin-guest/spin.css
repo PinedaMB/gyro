@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 :root {
   color-scheme: dark;
   --accent: #10b981;
@@ -65,6 +73,20 @@
     opacity: 0.42;
     cursor: default;
   }
+
+  :where(a, button, input, select, textarea, [tabindex], [role="button"]) {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent-bright);
+    outline-offset: 2px;
+  }
+
+  :where(a, button, [role="button"]):focus:not(:focus-visible) {
+    outline: none;
+  }
 }
 
 .numeric {
@@ -82,7 +104,6 @@ input[type="range"].spin-range {
   height: 4px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  outline: none;
 }
 
 input[type="range"].spin-range::-webkit-slider-thumb {
@@ -124,4 +145,14 @@ input[type="range"].spin-range::-moz-range-thumb {
   background: var(--accent-bright);
   transform-origin: bottom;
   animation: eq-bounce 0.85s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

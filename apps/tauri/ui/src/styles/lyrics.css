@@ -1,0 +1,91 @@
+/* Shared lyrics / karaoke styles (imported lazily by SidebarLyricsPane and PartyMode) */
+
+.lyrics-fade-scroll {
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black var(--lyrics-fade-top, 7%),
+    black 88%,
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black var(--lyrics-fade-top, 7%),
+    black 88%,
+    transparent 100%
+  );
+}
+
+.lyrics-fade-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.karaoke-word-sung {
+  color: var(--text);
+}
+
+.karaoke-word-pending {
+  color: var(--text);
+  opacity: 0.34;
+}
+
+.karaoke-word-active {
+  display: inline;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.karaoke-word-group {
+  display: inline;
+}
+
+.karaoke-word-nowrap {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.karaoke-letter {
+  display: inline-block;
+  color: var(--text);
+  transform-origin: center bottom;
+}
+
+.lyrics-intro-dot {
+  width: var(--intro-dot-size, 7px);
+  height: var(--intro-dot-size, 7px);
+  border-radius: 9999px;
+  background: var(--accent-bright);
+  opacity: 0.35;
+  animation: lyricsIntroPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes lyricsIntroPulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .karaoke-letter {
+    translate: none !important;
+    scale: none !important;
+  }
+
+  .lyrics-intro-dot {
+    animation: none;
+  }
+}

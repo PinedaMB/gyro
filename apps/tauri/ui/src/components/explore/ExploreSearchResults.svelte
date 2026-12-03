@@ -6,6 +6,7 @@
   import Carousel from "../Carousel.svelte";
   import CoverImage from "../CoverImage.svelte";
   import TrackRow from "../TrackRow.svelte";
+  import MediaCard from "../ui/MediaCard.svelte";
 
   type FilterTab = "all" | "songs" | "albums" | "artists" | "playlists";
 
@@ -217,20 +218,16 @@
   <div class="mt-6">
     <Carousel title={t("explore.artists")} minCardWidth={154}>
       {#each results.artists as artist (artist.id)}
-        <button
-          type="button"
-          class="w-[154px] shrink-0 p-2.5 rounded-2xl hover:bg-[var(--surface)] flex flex-col items-center gap-2 text-center transition-colors"
+        <MediaCard
+          variant="circle"
+          title={artist.name}
+          subtitle={artist.subscriber_count ? formatSubscribers(artist.subscriber_count) : null}
+          imageUrl={artist.avatar_url}
           onclick={() => {
             player.recordRecentSearch({ kind: "artist", key: `ar:${artist.id}`, artist });
             player.openArtist(artist.id, artist.name);
           }}
-        >
-          <CoverImage class="artist-avatar" src={artist.avatar_url} alt={artist.name} fallbackIcon="👤" />
-          <strong class="text-[14px] font-bold truncate max-w-full">{artist.name}</strong>
-          {#if artist.subscriber_count}
-            <span class="muted text-[12px] truncate max-w-full">{formatSubscribers(artist.subscriber_count)}</span>
-          {/if}
-        </button>
+        />
       {/each}
     </Carousel>
   </div>
@@ -240,20 +237,17 @@
   <div class="mt-6">
     <Carousel title={t("explore.albums")}>
       {#each results.albums as album (album.id)}
-        <button
-          type="button"
-          class="group w-[184px] shrink-0 p-2 rounded-2xl hover:bg-[var(--surface)] text-left flex flex-col gap-2 transition-colors"
+        <MediaCard
+          variant="square"
+          title={album.title}
+          subtitle={album.artist}
+          imageUrl={album.cover_url}
+          wrapTitleOnMobile={false}
           onclick={() => {
             player.recordRecentSearch({ kind: "album", key: `al:${album.id}`, album });
             player.openAlbum(album.id, album.title, album.cover_url);
           }}
-        >
-          <CoverImage class="media-cover !rounded-xl shadow-[0_6px_18px_rgba(0,0,0,0.3)]" src={album.cover_url} alt={album.title} />
-          <div class="px-0.5 min-w-0">
-            <strong class="block text-[14px] font-bold truncate">{album.title}</strong>
-            <span class="block text-[12.5px] muted truncate mt-0.5">{album.artist}</span>
-          </div>
-        </button>
+        />
       {/each}
     </Carousel>
   </div>
@@ -263,17 +257,14 @@
   <div class="mt-6">
     <Carousel title={t("explore.playlists")}>
       {#each results.playlists as pl (pl.id)}
-        <button
-          type="button"
-          class="group w-[184px] shrink-0 p-2 rounded-2xl hover:bg-[var(--surface)] text-left flex flex-col gap-2 transition-colors"
+        <MediaCard
+          variant="square"
+          title={pl.name}
+          subtitle={pl.subtitle}
+          imageUrl={pl.cover_url}
+          wrapTitleOnMobile={false}
           onclick={() => player.openAlbum(pl.id, pl.name, pl.cover_url, true)}
-        >
-          <CoverImage class="media-cover !rounded-xl shadow-[0_6px_18px_rgba(0,0,0,0.3)]" src={pl.cover_url} alt={pl.name} />
-          <div class="px-0.5 min-w-0">
-            <strong class="block text-[14px] font-bold truncate">{pl.name}</strong>
-            <span class="block text-[12.5px] muted truncate mt-0.5">{pl.subtitle}</span>
-          </div>
-        </button>
+        />
       {/each}
     </Carousel>
   </div>

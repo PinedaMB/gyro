@@ -5,6 +5,7 @@
   import { device } from "../../lib/stores/device.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import TrackRow from "../TrackRow.svelte";
+  import ToggleSwitch from "../ui/ToggleSwitch.svelte";
 
   function saveQueueAsPlaylist() {
     if (player.queue.length === 0) return;
@@ -210,27 +211,19 @@
   {#if !player.isSpinGuest}
     <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
       <div class="min-w-0">
-        <div class="text-[13px] font-bold">{t("queue.autoplay")}</div>
+        <label for="queue-autoplay-switch" class="block text-[13px] font-bold cursor-pointer">
+          {t("queue.autoplay")}
+        </label>
         <p class="text-[11.5px] text-[var(--text-muted)] leading-snug">
           {t("queue.autoplay_desc")}
         </p>
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={player.autoplayRelated}
-        aria-label={t("queue.autoplay")}
-        class="w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 {player.autoplayRelated
-          ? 'bg-[var(--accent)]'
-          : 'bg-[var(--control-track)]'}"
-        onclick={() => player.setAutoplay(!player.autoplayRelated)}
-      >
-        <span
-          class="block w-5 h-5 rounded-full bg-white shadow transition-transform {player.autoplayRelated
-            ? 'translate-x-4'
-            : 'translate-x-0'}"
-        ></span>
-      </button>
+      <ToggleSwitch
+        id="queue-autoplay-switch"
+        checked={player.autoplayRelated}
+        ariaLabel={t("queue.autoplay")}
+        onchange={(next) => player.setAutoplay(next)}
+      />
     </div>
   {/if}
 

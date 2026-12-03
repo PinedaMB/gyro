@@ -1,9 +1,6 @@
 <script lang="ts">
   import { Globe, Share2, Wifi, X } from "lucide-svelte";
-  import { cubicOut } from "svelte/easing";
-  import { fly } from "svelte/transition";
   import { t } from "../../lib/i18n.svelte";
-  import { device } from "../../lib/stores/device.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import SpinIcon from "../icons/SpinIcon.svelte";
   import ModalSheet from "../ModalSheet.svelte";
@@ -45,27 +42,15 @@
   ]);
 
   let isLive = $derived(player.isSpinActive);
-
-  function portal(node: HTMLElement) {
-    document.body.appendChild(node);
-    return {
-      destroy() {
-        node.remove();
-      },
-    };
-  }
-
-  function handleWindowKeydown(e: KeyboardEvent) {
-    if (device.isMobile && player.spinOpen && e.key === "Escape") {
-      e.preventDefault();
-      player.closeSpin();
-    }
-  }
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} />
-
-{#snippet spinContent()}
+<ModalSheet
+  open={player.spinOpen}
+  label={t("spin.title")}
+  maxWidth={740}
+  mobileVariant="fullscreen"
+  onClose={() => player.closeSpin()}
+>
   <div class="flex flex-col flex-1 min-h-0 sm:max-h-[calc(100vh-56px)]">
     <!-- Header -->
     <header
@@ -143,30 +128,4 @@
       {/if}
     </div>
   </div>
-{/snippet}
-
-{#if player.spinOpen}
-  {#if device.isMobile}
-    <div
-      use:portal
-      in:fly={{ y: 36, duration: 200, easing: cubicOut }}
-      out:fly={{ y: 24, duration: 140, easing: cubicOut }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("spin.title")}
-      class="fixed inset-0 z-[90] flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-hidden"
-      style="padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);"
-    >
-      {@render spinContent()}
-    </div>
-  {:else}
-    <ModalSheet
-      open={player.spinOpen}
-      label={t("spin.title")}
-      maxWidth={740}
-      onClose={() => player.closeSpin()}
-    >
-      {@render spinContent()}
-    </ModalSheet>
-  {/if}
-{/if}
+</ModalSheet>

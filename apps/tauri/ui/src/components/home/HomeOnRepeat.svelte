@@ -1,11 +1,10 @@
 <script lang="ts">
-  import { Play } from "lucide-svelte";
   import { t } from "../../lib/i18n.svelte";
   import { topPlayedTracks } from "../../lib/listeningStats";
   import { contextMenu } from "../../lib/stores/contextMenu.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import Carousel from "../Carousel.svelte";
-  import CoverImage from "../CoverImage.svelte";
+  import MediaCard from "../ui/MediaCard.svelte";
 
   let entries = $derived.by(() => {
     const top = topPlayedTracks(player.listeningStats, 12);
@@ -20,45 +19,22 @@
       {#each entries as entry (entry.track.id)}
         {@const track = entry.track}
         {@const active = player.currentTrack?.id === track.id}
-        <button
-          type="button"
-          class="group p-2 rounded-2xl hover:bg-[var(--surface-hover)] text-left flex flex-col gap-2 transition-colors"
+        <MediaCard
+          variant="square"
+          title={track.title}
+          subtitle={track.artist}
+          imageUrl={player.trackCoverUrl(track, false)}
+          fallbackImageUrl={player.offlineCoverUrl(track.id)}
+          {active}
+          showPlayButton={true}
+          wrapTitleOnMobile={false}
           onclick={() => player.playSingleTrack(track, t("home.on_repeat"))}
           oncontextmenu={(e) => {
             contextMenu.openTrackMenu(e, track, {
               onPlay: () => player.playSingleTrack(track, t("home.on_repeat")),
             });
           }}
-        >
-          <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-[0_6px_18px_rgba(15,23,42,0.18)] border border-[var(--border)]">
-            <CoverImage
-              class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-              src={player.trackCoverUrl(track, false)}
-              fallbackSrc={player.offlineCoverUrl(track.id)}
-              alt={track.title}
-            />
-            <span
-              class="absolute bottom-2 right-2 w-9 h-9 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-white shadow-lg transition-[transform,opacity] {active
-                ? 'opacity-100 scale-100'
-                : 'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0'}"
-            >
-              <Play size={15} fill="currentColor" class="translate-x-[1px]" />
-            </span>
-          </div>
-
-          <div class="px-0.5 space-y-0.5 w-full">
-            <strong
-              class="block w-full text-[13.5px] md:text-[14px] font-bold truncate {active
-                ? 'text-[var(--accent-bright)]'
-                : ''}"
-            >
-              {track.title}
-            </strong>
-            <span class="block text-[12px] md:text-[12.5px] text-[var(--text-muted)] truncate w-full">
-              {track.artist}
-            </span>
-          </div>
-        </button>
+        />
       {/each}
     </Carousel>
   </div>

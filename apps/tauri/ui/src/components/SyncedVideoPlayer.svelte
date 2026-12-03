@@ -536,7 +536,7 @@
               <button
                 type="button"
                 class="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-white/15 transition-colors {isFav
-                  ? 'text-[var(--fav-coral)]'
+                  ? 'text-[var(--coral)]'
                   : 'text-white/80 hover:text-white'}"
                 title={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
                 onclick={() => player.currentTrack && player.toggleFavorite(player.currentTrack)}

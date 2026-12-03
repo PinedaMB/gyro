@@ -19,12 +19,15 @@
   <!-- Primary navigation -->
   <nav class="p-3 space-y-1" aria-label={t("a11y.main_nav")}>
     <button
+      type="button"
       class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'home'
         ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.home")}
+      aria-label={collapsed ? t("nav.home") : undefined}
+      aria-current={!isSettings && player.activeTab === "home" ? "page" : undefined}
       onclick={() => player.navigateTab("home")}
     >
       <Home size={19} class="shrink-0" />
@@ -34,12 +37,15 @@
     </button>
 
     <button
+      type="button"
       class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'explore'
         ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.explore")}
+      aria-label={collapsed ? t("nav.explore") : undefined}
+      aria-current={!isSettings && player.activeTab === "explore" ? "page" : undefined}
       onclick={() => player.navigateTab("explore")}
     >
       <Compass size={19} class="shrink-0" />
@@ -49,12 +55,15 @@
     </button>
 
     <button
+      type="button"
       class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'collection'
         ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.collection")}
+      aria-label={collapsed ? t("nav.collection") : undefined}
+      aria-current={!isSettings && player.activeTab === "collection" ? "page" : undefined}
       onclick={() => player.navigateTab("collection")}
     >
       <Library size={19} class="shrink-0" />
@@ -99,10 +108,12 @@
 
     <!-- Favorites quick shortcut -->
     <button
+      type="button"
       class="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed
         ? 'justify-center px-0'
         : ''}"
       title={t("collection.favorites")}
+      aria-label={collapsed ? t("collection.favorites") : undefined}
       onclick={() => {
         if (player.favorites.length > 0) {
           player.replaceQueueAndPlay(player.favorites, 0, t("collection.favorites"));
@@ -131,10 +142,12 @@
 
     {#each player.sortedUserPlaylists as pl (pl.id)}
       <button
+        type="button"
         class="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed
           ? 'justify-center px-0'
           : ''}"
         title={pl.name}
+        aria-label={collapsed ? pl.name : undefined}
         onclick={() => player.openLocalPlaylist(pl.id)}
       >
         <span

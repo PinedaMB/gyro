@@ -19,6 +19,8 @@
   import { api, isTauriRuntime } from "../../lib/api";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
+  import SettingRow from "../ui/SettingRow.svelte";
+  import ToggleSwitch from "../ui/ToggleSwitch.svelte";
   import SpinAvatar from "./SpinAvatar.svelte";
   import SpinQrCard from "./SpinQrCard.svelte";
 
@@ -200,57 +202,47 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
       <div class="space-y-3.5 flex flex-col">
         <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]">
-          <div class="p-3.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center shrink-0 text-[var(--accent-bright)]">
-                <Radio size={15} />
-              </span>
-              <div class="min-w-0">
-                <div class="text-[13.5px] font-semibold leading-snug">{t("spin.host_enable")}</div>
-                <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.host_enable_sub")}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={true}
-              aria-label={t("spin.host_enable")}
-              disabled={busy || player.spinStatus.local_active}
-            title={player.spinStatus.local_active ? t("spin.tab_locked_local") : undefined}
-              class="relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-50 bg-[var(--accent)]"
-              onclick={() => void toggleRemoteHost()}
-            >
-              <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform translate-x-5"></span>
-            </button>
-          </div>
+          <SettingRow
+            title={t("spin.host_enable")}
+            subtitle={t("spin.host_enable_sub")}
+            titleFor="spin-remote-host-active"
+            iconTone="accent"
+            dense={true}
+          >
+            {#snippet icon()}
+              <Radio size={15} />
+            {/snippet}
+            {#snippet control()}
+              <ToggleSwitch
+                id="spin-remote-host-active"
+                checked={true}
+                ariaLabel={t("spin.host_enable")}
+                disabled={busy || player.spinStatus.local_active}
+                title={player.spinStatus.local_active ? t("spin.tab_locked_local") : undefined}
+                onchange={() => void toggleRemoteHost()}
+              />
+            {/snippet}
+          </SettingRow>
 
-          <div class="p-3.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-muted)] shrink-0">
-                <SlidersHorizontal size={15} />
-              </span>
-              <div class="min-w-0">
-                <div class="text-[13.5px] font-semibold leading-snug">{t("spin.allow_controls")}</div>
-                <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.allow_controls_sub")}</div>
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={player.spinStatus.allow_controls}
-              aria-label={t("spin.allow_controls")}
-              class="relative w-11 h-6 rounded-full transition-colors shrink-0 {player.spinStatus.allow_controls
-                ? 'bg-[var(--accent)]'
-                : 'bg-[var(--control-track)]'}"
-              onclick={() => void toggleAllowControls()}
-            >
-              <span
-                class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {player.spinStatus.allow_controls
-                  ? 'translate-x-5'
-                  : ''}"
-              ></span>
-            </button>
-          </div>
+          <SettingRow
+            title={t("spin.allow_controls")}
+            subtitle={t("spin.allow_controls_sub")}
+            titleFor="spin-remote-allow-controls-active"
+            iconTone="muted"
+            dense={true}
+          >
+            {#snippet icon()}
+              <SlidersHorizontal size={15} />
+            {/snippet}
+            {#snippet control()}
+              <ToggleSwitch
+                id="spin-remote-allow-controls-active"
+                checked={player.spinStatus.allow_controls}
+                ariaLabel={t("spin.allow_controls")}
+                onchange={() => void toggleAllowControls()}
+              />
+            {/snippet}
+          </SettingRow>
 
           <div class="px-3.5 py-2.5 flex items-center justify-between text-[12px] gap-2">
             <span class="text-[var(--text-muted)] font-medium">{t("spin.status")}</span>
@@ -438,57 +430,47 @@
     <!-- IDLE: 2-column horizontal layout (Host card left, Join room card right) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
       <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] flex flex-col justify-between">
-        <div class="p-3.5 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center shrink-0 text-[var(--text-muted)]">
-              <Radio size={15} />
-            </span>
-            <div class="min-w-0">
-              <div class="text-[13.5px] font-semibold leading-snug">{t("spin.host_enable")}</div>
-              <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.host_enable_sub")}</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={false}
-            aria-label={t("spin.host_enable")}
-            disabled={busy || player.spinStatus.local_active}
-            title={player.spinStatus.local_active ? t("spin.tab_locked_local") : undefined}
-            class="relative w-11 h-6 rounded-full transition-colors shrink-0 disabled:opacity-50 bg-[var(--control-track)]"
-            onclick={() => void toggleRemoteHost()}
-          >
-            <span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform"></span>
-          </button>
-        </div>
+        <SettingRow
+          title={t("spin.host_enable")}
+          subtitle={t("spin.host_enable_sub")}
+          titleFor="spin-remote-host-idle"
+          iconTone="muted"
+          dense={true}
+        >
+          {#snippet icon()}
+            <Radio size={15} />
+          {/snippet}
+          {#snippet control()}
+            <ToggleSwitch
+              id="spin-remote-host-idle"
+              checked={false}
+              ariaLabel={t("spin.host_enable")}
+              disabled={busy || player.spinStatus.local_active}
+              title={player.spinStatus.local_active ? t("spin.tab_locked_local") : undefined}
+              onchange={() => void toggleRemoteHost()}
+            />
+          {/snippet}
+        </SettingRow>
 
-        <div class="p-3.5 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-8 h-8 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--text-muted)] shrink-0">
-              <SlidersHorizontal size={15} />
-            </span>
-            <div class="min-w-0">
-              <div class="text-[13.5px] font-semibold leading-snug">{t("spin.allow_controls")}</div>
-              <div class="text-[12px] text-[var(--text-muted)] leading-snug">{t("spin.allow_controls_sub")}</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={player.spinStatus.allow_controls}
-            aria-label={t("spin.allow_controls")}
-            class="relative w-11 h-6 rounded-full transition-colors shrink-0 {player.spinStatus.allow_controls
-              ? 'bg-[var(--accent)]'
-              : 'bg-[var(--control-track)]'}"
-            onclick={() => void toggleAllowControls()}
-          >
-            <span
-              class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform {player.spinStatus.allow_controls
-                ? 'translate-x-5'
-                : ''}"
-            ></span>
-          </button>
-        </div>
+        <SettingRow
+          title={t("spin.allow_controls")}
+          subtitle={t("spin.allow_controls_sub")}
+          titleFor="spin-remote-allow-controls-idle"
+          iconTone="muted"
+          dense={true}
+        >
+          {#snippet icon()}
+            <SlidersHorizontal size={15} />
+          {/snippet}
+          {#snippet control()}
+            <ToggleSwitch
+              id="spin-remote-allow-controls-idle"
+              checked={player.spinStatus.allow_controls}
+              ariaLabel={t("spin.allow_controls")}
+              onchange={() => void toggleAllowControls()}
+            />
+          {/snippet}
+        </SettingRow>
 
         <div class="px-3.5 py-2.5 flex items-center justify-between text-[12px] gap-2">
           <span class="text-[var(--text-muted)] font-medium">{t("spin.status")}</span>

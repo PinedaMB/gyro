@@ -17,9 +17,9 @@
   import { player } from "../lib/stores/player.svelte";
   import type { RelatedFeed, Track } from "../lib/types";
   import Carousel from "./Carousel.svelte";
-  import CoverImage from "./CoverImage.svelte";
   import OfflineState from "./OfflineState.svelte";
   import TrackRow from "./TrackRow.svelte";
+  import MediaCard from "./ui/MediaCard.svelte";
   import HomeContinueCard from "./home/HomeContinueCard.svelte";
   import HomeFeaturedHero from "./home/HomeFeaturedHero.svelte";
   import HomeOnRepeat from "./home/HomeOnRepeat.svelte";
@@ -390,27 +390,13 @@
               {/if}
               <Carousel title={t("home.because_you_listened", { title: seedTrack.title })}>
                 {#each relatedFeed.albums.slice(0, 12) as album (album.id)}
-                  <button
-                    type="button"
-                    class="group p-2 rounded-2xl hover:bg-[var(--surface-hover)] text-left flex flex-col gap-2 transition-colors"
+                  <MediaCard
+                    variant="square"
+                    title={album.title}
+                    subtitle={album.artist}
+                    imageUrl={album.cover_url}
                     onclick={() => player.openAlbum(album.id, album.title, album.cover_url)}
-                  >
-                    <div class="relative w-full rounded-xl overflow-clip shadow-[0_6px_18px_rgba(15,23,42,0.18)] border border-[var(--border)]">
-                      <CoverImage
-                        class="media-cover !rounded-none transition-transform duration-300 group-hover:scale-[1.03]"
-                        src={album.cover_url}
-                        alt=""
-                      />
-                    </div>
-                    <div class="px-0.5 space-y-0.5 w-full">
-                      <strong class="block w-full text-[14px] md:text-[14.5px] font-bold max-md:line-clamp-2 max-md:leading-snug max-md:whitespace-normal md:truncate">
-                        {album.title}
-                      </strong>
-                      <span class="block text-[12.5px] md:text-[13px] text-[var(--text-muted)] truncate w-full">
-                        {album.artist}
-                      </span>
-                    </div>
-                  </button>
+                  />
                 {/each}
               </Carousel>
             </div>
@@ -446,21 +432,12 @@
             <div class="home-below-fold mt-6">
               <Carousel title={t("related.artists")} minCardWidth={148}>
                 {#each relatedFeed.artists.slice(0, 10) as artist (artist.id)}
-                  <button
-                    type="button"
-                    class="group p-2.5 rounded-2xl hover:bg-[var(--surface-hover)] flex flex-col items-center text-center gap-2 transition-colors"
+                  <MediaCard
+                    variant="circle"
+                    title={artist.name}
+                    imageUrl={artist.avatar_url}
                     onclick={() => player.openArtist(artist.id, artist.name)}
-                  >
-                    <div class="w-full aspect-square rounded-full overflow-clip shadow-[0_6px_18px_rgba(15,23,42,0.18)] border border-[var(--border)]">
-                      <CoverImage
-                        class="w-full h-full transition-transform duration-300 group-hover:scale-[1.04]"
-                        src={artist.avatar_url}
-                        alt=""
-                        fallbackIcon="👤"
-                      />
-                    </div>
-                    <strong class="w-full text-[13.5px] font-bold truncate">{artist.name}</strong>
-                  </button>
+                  />
                 {/each}
               </Carousel>
             </div>
@@ -471,21 +448,12 @@
           <div class="home-below-fold mt-6">
             <Carousel title={t("collection.followed_artists")} minCardWidth={148}>
               {#each player.followedArtists as artist (artist.id)}
-                <button
-                  type="button"
-                  class="group p-2.5 rounded-2xl hover:bg-[var(--surface-hover)] flex flex-col items-center text-center gap-2 transition-colors"
+                <MediaCard
+                  variant="circle"
+                  title={artist.name}
+                  imageUrl={artist.avatar_url}
                   onclick={() => player.openArtist(artist.id, artist.name)}
-                >
-                  <div class="w-full aspect-square rounded-full overflow-clip shadow-[0_6px_18px_rgba(15,23,42,0.18)] border border-[var(--border)]">
-                    <CoverImage
-                      class="w-full h-full transition-transform duration-300 group-hover:scale-[1.04]"
-                      src={artist.avatar_url}
-                      alt=""
-                      fallbackIcon="👤"
-                    />
-                  </div>
-                  <strong class="w-full text-[13.5px] font-bold truncate">{artist.name}</strong>
-                </button>
+                />
               {/each}
             </Carousel>
           </div>
@@ -496,27 +464,13 @@
           <div class="home-below-fold mt-6">
             <Carousel title={t("home.new_releases")}>
               {#each newReleases as album (album.id)}
-                <button
-                  type="button"
-                  class="group p-2 rounded-2xl hover:bg-[var(--surface-hover)] text-left flex flex-col gap-2 transition-colors"
+                <MediaCard
+                  variant="square"
+                  title={album.title}
+                  subtitle={album.artist}
+                  imageUrl={album.cover_url}
                   onclick={() => player.openAlbum(album.id, album.title, album.cover_url)}
-                >
-                  <div class="relative w-full rounded-xl overflow-clip shadow-[0_6px_18px_rgba(15,23,42,0.18)] border border-[var(--border)]">
-                    <CoverImage
-                      class="media-cover !rounded-none transition-transform duration-300 group-hover:scale-[1.03]"
-                      src={album.cover_url}
-                      alt=""
-                    />
-                  </div>
-                  <div class="px-0.5 space-y-0.5 w-full">
-                    <strong class="block w-full text-[14px] md:text-[14.5px] font-bold max-md:line-clamp-2 max-md:leading-snug max-md:whitespace-normal md:truncate">
-                      {album.title}
-                    </strong>
-                    <span class="block text-[12.5px] md:text-[13px] text-[var(--text-muted)] truncate w-full">
-                      {album.artist}
-                    </span>
-                  </div>
-                </button>
+                />
               {/each}
             </Carousel>
           </div>

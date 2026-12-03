@@ -5,6 +5,8 @@
   import { t } from "../../lib/i18n.svelte";
   import { device } from "../../lib/stores/device.svelte";
   import { player } from "../../lib/stores/player.svelte";
+  import SectionCard from "../ui/SectionCard.svelte";
+  import SettingRow from "../ui/SettingRow.svelte";
 
   interface Props {
     cacheBytes: number;
@@ -88,33 +90,20 @@
   }
 </script>
 
-<section class="space-y-2.5">
-  <h2 class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1">
-    <HardDrive size={12} class="text-[var(--accent-bright)]" />
-    {t("settings.storage")}
-  </h2>
-  <div
-    class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden"
-    style="box-shadow: var(--card-shadow);"
+<SectionCard title={t("settings.storage")}>
+  {#snippet icon()}
+    <HardDrive size={12} />
+  {/snippet}
+
+  <SettingRow
+    title={t("settings.cache")}
+    subtitle={t("settings.cache_sub", { mb: cacheMb })}
+    subtitleNumeric={true}
   >
-    <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-      <div class="flex items-center gap-3 min-w-0 flex-1">
-        <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-          <HardDrive size={16} />
-        </span>
-        <div class="min-w-0 flex-1 space-y-1.5">
-          <div class="text-[14px] font-semibold leading-snug">{t("settings.cache")}</div>
-          <div class="text-[12px] text-[var(--text-muted)] numeric">
-            {t("settings.cache_sub", { mb: cacheMb })}
-          </div>
-          <div class="h-1.5 w-full max-w-[260px] rounded-full bg-[var(--control-track)] overflow-hidden">
-            <div
-              class="h-full rounded-full bg-[var(--accent-bright)] transition-[width] duration-300"
-              style="width: {cachePct}%"
-            ></div>
-          </div>
-        </div>
-      </div>
+    {#snippet icon()}
+      <HardDrive size={16} />
+    {/snippet}
+    {#snippet control()}
       <button
         type="button"
         class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400 shrink-0"
@@ -124,22 +113,30 @@
         <Trash2 size={13} />
         {t("settings.clear")}
       </button>
-    </div>
-
-    <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-      <div class="flex items-center gap-3 min-w-0 flex-1">
-        <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-          <Download size={16} />
-        </span>
-        <div class="min-w-0 flex-1">
-          <div class="text-[14px] font-semibold leading-snug">{t("settings.downloads")}</div>
-          <div class="text-[12px] text-[var(--text-muted)] numeric">
-            {downloadedCount === 0 && downloadsBytes === 0
-              ? t("settings.downloads_empty")
-              : `${downloadsMb} MB · ${downloadsSongLabel}`}
-          </div>
-        </div>
+    {/snippet}
+    {#snippet extra()}
+      <div class="sm:pl-12">
+        <progress
+          aria-label={t("settings.cache")}
+          value={Math.round(cachePct)}
+          max={100}
+          class="gyro-progress h-1.5 w-full max-w-[260px] block"
+        ></progress>
       </div>
+    {/snippet}
+  </SettingRow>
+
+  <SettingRow
+    title={t("settings.downloads")}
+    subtitle={downloadedCount === 0 && downloadsBytes === 0
+      ? t("settings.downloads_empty")
+      : `${downloadsMb} MB · ${downloadsSongLabel}`}
+    subtitleNumeric={true}
+  >
+    {#snippet icon()}
+      <Download size={16} />
+    {/snippet}
+    {#snippet control()}
       <button
         type="button"
         class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400 shrink-0"
@@ -149,22 +146,20 @@
         <Trash2 size={13} />
         {t("settings.clear")}
       </button>
-    </div>
+    {/snippet}
+  </SettingRow>
 
-    <div class="p-4 flex items-center justify-between gap-4 transition-colors hover:bg-[var(--surface-hover)]/35">
-      <div class="flex items-center gap-3 min-w-0">
-        <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-          <History size={16} />
-        </span>
-        <div class="min-w-0">
-          <div class="text-[14px] font-semibold leading-snug">{t("settings.search_history")}</div>
-          <div class="text-[12px] text-[var(--text-muted)] numeric">
-            {player.recentSearches.length === 1
-              ? t("settings.search_history_one")
-              : t("settings.search_history_many", { count: player.recentSearches.length })}
-          </div>
-        </div>
-      </div>
+  <SettingRow
+    title={t("settings.search_history")}
+    subtitle={player.recentSearches.length === 1
+      ? t("settings.search_history_one")
+      : t("settings.search_history_many", { count: player.recentSearches.length })}
+    subtitleNumeric={true}
+  >
+    {#snippet icon()}
+      <History size={16} />
+    {/snippet}
+    {#snippet control()}
       <button
         type="button"
         class="pill-btn shrink-0"
@@ -174,18 +169,18 @@
         <Trash2 size={13} />
         {t("settings.clear")}
       </button>
-    </div>
+    {/snippet}
+  </SettingRow>
 
-    <div class="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors hover:bg-[var(--surface-hover)]/35">
-      <div class="flex items-center gap-3 min-w-0 flex-1">
-        <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
-          <FolderArchive size={16} />
-        </span>
-        <div class="min-w-0 flex-1">
-          <div class="text-[14px] font-semibold leading-snug">{t("settings.backup")}</div>
-          <div class="text-[12px] text-[var(--text-muted)]">{t("settings.backup_sub")}</div>
-        </div>
-      </div>
+  <SettingRow
+    title={t("settings.backup")}
+    subtitle={t("settings.backup_sub")}
+    stackOnMobile={true}
+  >
+    {#snippet icon()}
+      <FolderArchive size={16} />
+    {/snippet}
+    {#snippet control()}
       <div class="flex items-center gap-2 w-full sm:w-auto shrink-0">
         <button type="button" class="pill-btn flex-1 sm:flex-none justify-center" onclick={exportLibrary}>
           <Download size={13} />
@@ -203,6 +198,6 @@
           onchange={(e) => void handleImportFile(e)}
         />
       </div>
-    </div>
-  </div>
-</section>
+    {/snippet}
+  </SettingRow>
+</SectionCard>

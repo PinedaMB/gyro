@@ -35,6 +35,7 @@
     class:active={player.spinOpen || spinLive}
     title={spinTitle}
     aria-label={spinTitle}
+    aria-pressed={player.spinOpen}
     onclick={() => player.toggleSpin()}
   >
     <SpinIcon size={19} spinning={spinLive} />
@@ -51,6 +52,8 @@
     class="icon-btn hidden sm:inline-flex"
     class:active={player.partyMode}
     title={t("header.party_mode")}
+    aria-label={t("header.party_mode")}
+    aria-pressed={player.partyMode}
     onclick={() => player.togglePartyMode()}
   >
     <PartyPopper size={18} />
@@ -62,6 +65,7 @@
     class:active={player.activeView.kind === "settings"}
     title={t("header.settings")}
     aria-label={t("header.settings")}
+    aria-current={player.activeView.kind === "settings" ? "page" : undefined}
     onclick={() => player.openSettings()}
   >
     <Settings size={18} />
@@ -72,6 +76,8 @@
     class="icon-btn hidden md:inline-flex"
     class:active={player.sidebarOpen}
     title={t("header.toggle_sidebar")}
+    aria-label={t("header.toggle_sidebar")}
+    aria-expanded={player.sidebarOpen}
     onclick={() => {
       player.togglePlayerSheet();
     }}
