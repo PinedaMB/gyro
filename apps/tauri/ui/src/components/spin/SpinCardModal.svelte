@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { getCardMood, type CardMoodId } from "../../lib/cardMoods";
   import { t } from "../../lib/i18n.svelte";
   import { type LyricsCardThemeId } from "../../lib/lyricsCard";
   import {
@@ -26,6 +27,7 @@
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   let theme = $state<LyricsCardThemeId>("cover");
   let aspect = $state<SpinCardAspect>("portrait");
+  let mood = $state<CardMoodId>("none");
 
   let coverThumbUrl = $derived(
     player.currentTrack
@@ -169,6 +171,8 @@
       extraCount: session.extraCount,
       liveBadge: t("spin.card_live_badge"),
       footerTag: t("spin.card_footer"),
+      mood,
+      moodLabel: mood !== "none" ? t(getCardMood(mood).labelKey) : undefined,
     });
   });
 
@@ -184,6 +188,7 @@
   aspects={ASPECTS}
   bind:aspect
   bind:theme
+  bind:mood
   bind:canvasEl
   canvasClass={aspect === "story"
     ? "max-h-[min(56dvh,460px)] md:max-h-[min(70dvh,560px)] w-auto max-w-full aspect-[9/16]"

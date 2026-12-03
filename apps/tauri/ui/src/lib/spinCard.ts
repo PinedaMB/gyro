@@ -1,4 +1,11 @@
 import {
+  drawMoodDepthLayer,
+  drawMoodFloatingCorner,
+  getCardMood,
+  loadMoodIcon,
+  type CardMoodId,
+} from "./cardMoods";
+import {
   drawRoundedRect,
   gaussianBlurCanvas,
   loadAppLogo,
@@ -31,6 +38,8 @@ export interface SpinCardOptions {
   extraCount?: number;
   liveBadge: string;
   footerTag: string;
+  mood?: CardMoodId;
+  moodLabel?: string;
 }
 
 const AVATAR_PALETTES: [string, string][] = [
@@ -93,9 +102,11 @@ export async function renderSpinCard(
   const remainingAvatars = Math.max(0, opts.participants.length - maxVisibleAvatars);
   const extraCount = remainingAvatars + Math.max(0, opts.extraCount ?? 0);
 
-  const [coverImg, logoImg, avatarImgs] = await Promise.all([
+  const moodDef = getCardMood(opts.mood);
+  const [coverImg, logoImg, moodImg, avatarImgs] = await Promise.all([
     opts.coverUrl ? loadCorsImage(opts.coverUrl) : Promise.resolve(null),
     loadAppLogo(),
+    loadMoodIcon(opts.mood),
     Promise.all(
       visibleParticipants.map((p) =>
         p.avatar && p.avatar.trim() ? loadCorsImage(p.avatar.trim()) : Promise.resolve(null),
@@ -199,6 +210,10 @@ export async function renderSpinCard(
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, width, height * 0.34);
 
+  if (moodImg) {
+    drawMoodDepthLayer(ctx, moodImg, moodDef, width, height, pal);
+  }
+
   // Layout metrics per aspect
   const isStory = opts.aspect === "story";
   const isSquare = opts.aspect === "square";
@@ -209,6 +224,18 @@ export async function renderSpinCard(
   const vinylPeek = Math.round(coverSize * 0.22);
   const coverY = badgeY + badgeH + (isStory ? 76 : isSquare ? 24 : 38);
   const footerLineY = height - (isSquare ? 112 : isStory ? 140 : 130);
+
+  if (moodImg) {
+    drawMoodFloatingCorner(
+      ctx,
+      moodImg,
+      moodDef,
+      width - pad - 64,
+      badgeY + badgeH / 2 + (isStory ? 18 : 10),
+      isSquare ? 124 : isStory ? 156 : 142,
+      pal,
+    );
+  }
 
   // 2. Subtle SPIN orbital rings centered behind the cover + vinyl stage
   const orbitCx = width / 2;

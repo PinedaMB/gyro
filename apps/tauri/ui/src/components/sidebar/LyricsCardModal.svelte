@@ -1,5 +1,6 @@
 <script lang="ts">
   import { AlignCenter, AlignLeft, AlignRight, Languages } from "lucide-svelte";
+  import { getCardMood, type CardMoodId } from "../../lib/cardMoods";
   import { t } from "../../lib/i18n.svelte";
   import {
     lyricsCardFilename,
@@ -28,6 +29,7 @@
   let canvasEl = $state<HTMLCanvasElement | null>(null);
   let theme = $state<LyricsCardThemeId>("cover");
   let aspect = $state<LyricsCardAspect>("portrait");
+  let mood = $state<CardMoodId>("none");
   let align = $state<LyricsCardAlign>("left");
   let includeTranslation = $state(true);
 
@@ -55,6 +57,8 @@
       ambientRgb: player.ambientRgb,
       theme,
       aspect,
+      mood,
+      moodLabel: mood !== "none" ? t(getCardMood(mood).labelKey) : undefined,
     });
   });
 </script>
@@ -65,6 +69,7 @@
   aspects={ASPECTS}
   bind:aspect
   bind:theme
+  bind:mood
   bind:canvasEl
   canvasClass={aspect === "portrait"
     ? "max-h-[min(54dvh,440px)] md:max-h-[min(70dvh,560px)] w-auto max-w-full aspect-[4/5]"

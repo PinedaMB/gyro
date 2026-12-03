@@ -1,8 +1,9 @@
 <script lang="ts" generics="AspectId extends string = string">
-  import { Check, Copy, Download, Share2 } from "lucide-svelte";
+  import { Ban, Check, Copy, Download, Share2 } from "lucide-svelte";
   import type { Snippet } from "svelte";
   import { fade } from "svelte/transition";
   import { copyCardPng, saveCardPng, shareCardPng } from "../../lib/cardExport";
+  import { CARD_MOODS, getCardMood, type CardMoodId } from "../../lib/cardMoods";
   import { t } from "../../lib/i18n.svelte";
   import {
     LYRICS_CARD_THEMES,
@@ -17,6 +18,7 @@
     aspects: readonly { id: AspectId; label: string }[];
     aspect: AspectId;
     theme: LyricsCardThemeId;
+    mood?: CardMoodId;
     canvasEl: HTMLCanvasElement | null;
     canvasClass?: string;
     coverThumbUrl?: string | null;
@@ -36,6 +38,7 @@
     aspects,
     aspect = $bindable(),
     theme = $bindable(),
+    mood = $bindable<CardMoodId>("none"),
     canvasEl = $bindable(null),
     canvasClass = "",
     coverThumbUrl = null,
@@ -187,6 +190,50 @@
                 onclick={() => (aspect = item.id)}
               >
                 {item.label}
+              </button>
+            {/each}
+          </div>
+        </div>
+
+        <!-- Mood selector -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
+            <span>{t("lyrics.card_mood")}</span>
+            {#if mood !== "none"}
+              <span class="normal-case tracking-normal font-semibold text-[var(--accent-bright)]">
+                {t(getCardMood(mood).labelKey)}
+              </span>
+            {/if}
+          </div>
+          <div
+            class="flex items-center gap-1.5 flex-wrap md:grid md:grid-cols-5"
+            role="radiogroup"
+            aria-label={t("lyrics.card_mood")}
+          >
+            {#each CARD_MOODS as item (item.id)}
+              {@const label = t(item.labelKey)}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={mood === item.id}
+                aria-label={label}
+                title={label}
+                class="w-10 h-10 md:w-auto rounded-xl border inline-flex items-center justify-center transition-[transform,border-color,background-color] active:scale-90 {mood === item.id
+                  ? 'bg-[var(--accent-soft)] border-[var(--accent-bright)] shadow-sm scale-[1.03]'
+                  : 'bg-[var(--surface)] border-[var(--border)] hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]'}"
+                onclick={() => (mood = item.id)}
+              >
+                {#if item.asset}
+                  <img
+                    src={item.asset}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    class="w-6 h-6 object-contain pointer-events-none select-none"
+                  />
+                {:else}
+                  <Ban size={15} class="text-[var(--text-muted)]" />
+                {/if}
               </button>
             {/each}
           </div>

@@ -1,3 +1,12 @@
+import {
+  drawMoodDepthLayer,
+  drawMoodFloatingCorner,
+  drawMoodFooterPill,
+  getCardMood,
+  loadMoodIcon,
+  type CardMoodId,
+} from "./cardMoods";
+
 export type LyricsCardThemeId =
   | "cover"
   | "blur"
@@ -19,6 +28,8 @@ export interface LyricsCardOptions {
   ambientRgb: [number, number, number] | null;
   theme: LyricsCardThemeId;
   aspect: LyricsCardAspect;
+  mood?: CardMoodId;
+  moodLabel?: string;
 }
 
 export interface CardPalette {
@@ -363,9 +374,11 @@ export async function renderLyricsCard(
     await document.fonts.ready.catch(() => {});
   }
   // Load external images BEFORE mutating canvas so concurrent renders never interleave
-  const [coverImg, logoImg] = await Promise.all([
+  const moodDef = getCardMood(opts.mood);
+  const [coverImg, logoImg, moodImg] = await Promise.all([
     opts.coverUrl ? loadCorsImage(opts.coverUrl) : Promise.resolve(null),
     loadAppLogo(),
+    loadMoodIcon(opts.mood),
   ]);
   if (seq !== activeRenderSeq) return;
 
@@ -474,6 +487,10 @@ export async function renderLyricsCard(
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, width, height * 0.36);
 
+  if (moodImg) {
+    drawMoodDepthLayer(ctx, moodImg, moodDef, width, height, pal);
+  }
+
   // Header: cover + vertically centered title & artist
   const pad = 72;
   const coverSize = 164;
@@ -516,8 +533,12 @@ export async function renderLyricsCard(
   }
 
   const metaX = pad + coverSize + 36;
-  const metaMaxW = width - metaX - pad;
+  const metaMaxW = width - metaX - pad - (moodImg ? 188 : 0);
   const headerCenterY = headerY + coverSize / 2;
+
+  if (moodImg) {
+    drawMoodFloatingCorner(ctx, moodImg, moodDef, width - pad - 76, headerCenterY, 156, pal);
+  }
 
   ctx.textBaseline = "middle";
   ctx.fillStyle = pal.text;
@@ -713,6 +734,10 @@ export async function renderLyricsCard(
   ctx.font = `800 36px ${fontFamily}`;
   ctx.fillText("Gyro", pad + (logoImg ? logoSize + 16 : 48), footerY + 1);
   ctx.globalAlpha = 1;
+
+  if (moodImg && opts.moodLabel) {
+    drawMoodFooterPill(ctx, opts.moodLabel, moodImg, width - pad, footerY, pal, fontFamily);
+  }
 }
 
 export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
