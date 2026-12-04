@@ -23,6 +23,33 @@ export interface ReleaseChangelog {
  */
 export const CHANGELOG: ReleaseChangelog[] = [
   {
+    version: "1.4.1",
+    items: [
+      {
+        category: "fixed",
+        title: {
+          es: "Reproducción continua en segundo plano en Android",
+          en: "Seamless background track transitions on Android",
+        },
+        description: {
+          es: "Se evitó que Chromium suspenda el WebView al pasar a segundo plano durante la reproducción, se mantiene activo el servicio en primer plano entre cambios de canción y se mejoraron los reintentos de reproducción para que la siguiente pista arranque sola sin quedarse pausada.",
+          en: "Prevented Chromium from hiding/suspending the WebView while music is playing in the background, kept the foreground service and wake lock active across track transitions, and improved playback retries so the next song starts automatically without stalling paused.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Etiqueta del anfitrión en la cola de modo SPIN",
+          en: "Host attribution in the SPIN queue",
+        },
+        description: {
+          es: "Ahora las canciones que agrega manualmente el anfitrión en modo SPIN también muestran «Por {nombre}» en la cola (tanto en la app como en la web de invitados Wi-Fi), sin aplicarse a las canciones añadidas automáticamente por autoplay o radio.",
+          en: "Songs manually added by the host in SPIN mode now display a “By {name}” badge in both the app queue and the Wi-Fi web guest queue, while automatically queued autoplay and radio tracks remain unlabeled.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.4.0",
     items: [
       {

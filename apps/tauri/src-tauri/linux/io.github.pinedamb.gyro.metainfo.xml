@@ -63,6 +63,11 @@
     <keyword>player</keyword>
   </keywords>
   <releases>
+    <release version="1.4.1" date="2026-12-04">
+      <description>
+        <p>Android background playback &amp; SPIN queue polish release: fixed Android track-to-track playback stalling in the background by keeping RustWebView visible to Chromium while PlaybackForegroundService is active, deferring foreground detach during transitions, ignoring spurious ended pause events, and improving audio buffering retries; and updated SPIN mode so songs manually added by the host also display "By {host}" badges in both the app queue and the Wi-Fi guest web queue (excluding autoplay and radio tracks).</p>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-03">
       <description>
         <p>60 FPS Lyrics Engine, Better Lyrics &amp; Share Studio release: rebuilt synced karaoke rendering with an imperative 60 FPS GPU-composited LyricLineItem engine and monotonic clock interpolation; added Better Lyrics TTML support with album matching, rich metadata (vocal agents, song parts, inline romanization, and translations), and automatic 3-way left/center/right alignment; upgraded animated covers to prefer direct MP4 streams via Better Lyrics artwork without loading hls.js; launched a redesigned 2-column Share Studio with standard rounded covers, native PNG saving, sharing, and clipboard copy; unified track rows with an active EqBars equalizer; refreshed header/sidebar navigation and modal scrolling; and improved updater error feedback and SPIN profile saving.</p>
