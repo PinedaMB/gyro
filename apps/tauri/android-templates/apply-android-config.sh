@@ -154,3 +154,42 @@ if updated != text:
     print("Updated Android app/build.gradle.kts to Java/Kotlin target 17.")
 PY
 fi
+
+# Patch RustWebView.kt so Chromium does not hide/suspend WebContents (and defer new <audio>.play()
+# calls on track transitions) while PlaybackForegroundService is actively playing in the background.
+RUST_WEBVIEW="${KOTLIN_DEST}/generated/RustWebView.kt"
+if [[ -f "${RUST_WEBVIEW}" ]]; then
+  python3 - "${RUST_WEBVIEW}" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+
+snippet = """
+    private var realWindowVisibility: Int = android.view.View.VISIBLE
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        realWindowVisibility = visibility
+        if (visibility != android.view.View.VISIBLE && PlaybackForegroundService.isPlaybackActive) {
+            super.onWindowVisibilityChanged(android.view.View.VISIBLE)
+            return
+        }
+        super.onWindowVisibilityChanged(visibility)
+    }
+
+    fun syncBackgroundVisibility() {
+        if (realWindowVisibility != android.view.View.VISIBLE && !PlaybackForegroundService.isPlaybackActive) {
+            super.onWindowVisibilityChanged(realWindowVisibility)
+        }
+    }
+"""
+
+if "syncBackgroundVisibility" not in text:
+    idx = text.rfind("}")
+    if idx != -1:
+        updated = text[:idx] + snippet + "\n" + text[idx:]
+        path.write_text(updated, encoding="utf-8")
+        print("Patched RustWebView.kt to keep WebView active during background playback.")
+PY
+fi

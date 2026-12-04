@@ -45,6 +45,7 @@ class PlaybackForegroundService : Service() {
     private var currentCoverUrl: String? = null
     private var currentCoverBitmap: Bitmap? = null
     private var noisyReceiverRegistered = false
+    private var pendingDetachRunnable: Runnable? = null
 
     private val becomingNoisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -72,7 +73,18 @@ class PlaybackForegroundService : Service() {
         var onMediaAction: ((String) -> Unit)? = null
 
         @Volatile
+        var onPlaybackDetached: (() -> Unit)? = null
+
+        @Volatile
         var isRunning: Boolean = false
+
+        /**
+         * True while audio is playing OR inside the short grace period after a pause
+         * (e.g. during track-to-track transitions). Used by RustWebView to prevent
+         * Chromium from hiding/suspending the WebView in the background.
+         */
+        @Volatile
+        var isPlaybackActive: Boolean = false
     }
 
     override fun onCreate() {
@@ -86,6 +98,8 @@ class PlaybackForegroundService : Service() {
         mediaSession = MediaSession(this, "GyroSession").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() {
+                    cancelPendingDetach()
+                    isPlaybackActive = true
                     onMediaAction?.invoke("play")
                 }
 
@@ -94,16 +108,22 @@ class PlaybackForegroundService : Service() {
                 }
 
                 override fun onStop() {
+                    cancelPendingDetach()
+                    isPlaybackActive = false
                     onMediaAction?.invoke("pause")
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
 
                 override fun onSkipToNext() {
+                    cancelPendingDetach()
+                    isPlaybackActive = true
                     onMediaAction?.invoke("next")
                 }
 
                 override fun onSkipToPrevious() {
+                    cancelPendingDetach()
+                    isPlaybackActive = true
                     onMediaAction?.invoke("prev")
                 }
 
@@ -129,14 +149,22 @@ class PlaybackForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_PREV -> {
+                cancelPendingDetach()
+                isPlaybackActive = true
                 onMediaAction?.invoke("prev")
                 return START_STICKY
             }
             ACTION_TOGGLE -> {
+                if (!currentPlaying) {
+                    cancelPendingDetach()
+                    isPlaybackActive = true
+                }
                 onMediaAction?.invoke("toggle")
                 return START_STICKY
             }
             ACTION_NEXT -> {
+                cancelPendingDetach()
+                isPlaybackActive = true
                 onMediaAction?.invoke("next")
                 return START_STICKY
             }
@@ -168,23 +196,45 @@ class PlaybackForegroundService : Service() {
         }
 
         // Always satisfy Android's startForeground() contract when started via startForegroundService,
-        // then detach immediately if paused so the notification remains dismissible without risking
-        // ForegroundServiceDidNotStartInTimeException.
+        // and immediately update the notification/MediaSession state so Play/Pause UI is instant.
         updateSessionAndNotification(startInForeground = true)
 
         if (currentPlaying) {
+            cancelPendingDetach()
+            isPlaybackActive = true
             if (wakeLock?.isHeld == false) {
                 wakeLock?.acquire(4 * 60 * 60 * 1000L)
             }
         } else {
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
-            }
-            // Detach foreground lock while paused so the user can dismiss the notification
-            stopForeground(STOP_FOREGROUND_DETACH)
+            // Keep wakeLock + foreground lock briefly in case a track transition or
+            // transient pause is in flight; if still paused after 4s, detach cleanly
+            // so the notification becomes dismissible and the WebView can sleep.
+            scheduleDetach()
         }
 
         return if (currentPlaying) START_STICKY else START_NOT_STICKY
+    }
+
+    private fun cancelPendingDetach() {
+        pendingDetachRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingDetachRunnable = null
+    }
+
+    private fun scheduleDetach() {
+        cancelPendingDetach()
+        val r = Runnable {
+            pendingDetachRunnable = null
+            if (!currentPlaying) {
+                isPlaybackActive = false
+                if (wakeLock?.isHeld == true) {
+                    wakeLock?.release()
+                }
+                stopForeground(STOP_FOREGROUND_DETACH)
+                onPlaybackDetached?.invoke()
+            }
+        }
+        pendingDetachRunnable = r
+        mainHandler.postDelayed(r, 4000L)
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -338,6 +388,8 @@ class PlaybackForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        cancelPendingDetach()
+        isPlaybackActive = false
         isRunning = false
         if (noisyReceiverRegistered) {
             try {

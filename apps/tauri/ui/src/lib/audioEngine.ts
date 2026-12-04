@@ -185,6 +185,10 @@ export class DualDeckAudioEngine {
     });
     audio.addEventListener("pause", () => {
       if (this.decks[index] === audio && index === this.activeIndex) {
+        // When a track reaches its end, browsers emit `pause` with `ended === true`
+        // right before `ended`. Ignore it so we don't briefly report a paused state
+        // before the next track transition starts.
+        if (audio.ended) return;
         this.setMediaSessionPlaybackState("paused");
         const pos = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
         const dur = Number.isFinite(audio.duration) ? audio.duration : 0;
@@ -423,24 +427,57 @@ export class DualDeckAudioEngine {
           } catch (firstErr) {
             if (this.opGen !== gen) return;
             // If WebView rejected play() before initial metadata/buffer arrived,
-            // wait briefly for canplay on this exact URL and retry once.
+            // wait for canplay/loadeddata on this exact URL and retry.
             if (incoming.src === url && incoming.readyState < 2) {
               await new Promise<void>((resolve) => {
                 const done = () => {
                   window.clearTimeout(timer);
                   incoming.removeEventListener("canplay", done);
+                  incoming.removeEventListener("loadeddata", done);
                   incoming.removeEventListener("error", done);
                   resolve();
                 };
-                const timer = window.setTimeout(done, 2500);
+                const timer = window.setTimeout(done, 8000);
                 incoming.addEventListener("canplay", done, { once: true });
+                incoming.addEventListener("loadeddata", done, { once: true });
                 incoming.addEventListener("error", done, { once: true });
               });
               if (this.opGen === gen && incoming.src === url && this.activeIndex === incomingIndex) {
+                if (this.audioCtx?.state === "suspended") {
+                  void this.audioCtx.resume().catch(() => {});
+                }
                 await incoming.play();
               }
             } else {
-              throw firstErr;
+              // Transient Android WebView / AudioFocus hiccup: retry once briefly
+              await new Promise<void>((r) => window.setTimeout(r, 150));
+              if (this.opGen === gen && incoming.src === url && this.activeIndex === incomingIndex) {
+                if (this.audioCtx?.state === "suspended") {
+                  void this.audioCtx.resume().catch(() => {});
+                }
+                await incoming.play();
+              } else {
+                throw firstErr;
+              }
+            }
+          }
+          // Guard against Android WebView resolving play() while silently staying paused
+          if (
+            this.opGen === gen &&
+            incoming.src === url &&
+            this.activeIndex === incomingIndex &&
+            incoming.paused &&
+            !incoming.ended
+          ) {
+            await new Promise<void>((r) => window.setTimeout(r, 150));
+            if (
+              this.opGen === gen &&
+              incoming.src === url &&
+              this.activeIndex === incomingIndex &&
+              incoming.paused &&
+              !incoming.ended
+            ) {
+              await incoming.play().catch(() => {});
             }
           }
         }
@@ -567,15 +604,17 @@ export class DualDeckAudioEngine {
     this.syncMediaSessionPosition(clamped, dur, deck.paused ? 0 : deck.playbackRate || 1);
   }
 
-  public stop(): void {
+  public stop(forTransition = false): void {
     ++this.opGen;
     this.loading = false;
     this.cancelFade();
     this.cancelPlayPauseFade();
-    this.resetDeck(0);
-    this.resetDeck(1);
-    this.setMediaSessionPlaybackState("none");
-    this.callbacks.onPlayStateChange(false);
+    this.resetDeck(0, forTransition);
+    this.resetDeck(1, forTransition);
+    if (!forTransition) {
+      this.setMediaSessionPlaybackState("none");
+      this.callbacks.onPlayStateChange(false);
+    }
     this.callbacks.onTimeUpdate(0, 0);
   }
 

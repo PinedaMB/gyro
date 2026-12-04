@@ -35,7 +35,7 @@ export interface AudioEngineBackend {
   play(): Promise<void>;
   pause(): void;
   togglePlay(): Promise<void>;
-  stop(): void;
+  stop(forTransition?: boolean): void;
   seek(secs: number): void;
   updateMediaSession(
     track: Track,
@@ -187,7 +187,7 @@ export class NativeRustAudioEngine implements AudioEngineBackend {
     }
   }
 
-  public stop(): void {
+  public stop(_forTransition = false): void {
     this.currentSrc = "";
     this.playing = false;
     this.lastPosSecs = 0;

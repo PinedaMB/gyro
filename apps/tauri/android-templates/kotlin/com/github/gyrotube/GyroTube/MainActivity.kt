@@ -139,10 +139,19 @@ class MainActivity : TauriActivity() {
         )
       }
     }
+
+    PlaybackForegroundService.onPlaybackDetached = {
+      runOnUiThread {
+        if (!playbackActive && !PlaybackForegroundService.isPlaybackActive) {
+          (activeWebView as? RustWebView)?.syncBackgroundVisibility()
+        }
+      }
+    }
   }
 
   override fun onResume() {
     super.onResume()
+    activeWebView?.resumeTimers()
     val pendingApk = pendingInstallApk
     if (pendingApk != null && pendingApk.exists()) {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
@@ -157,7 +166,16 @@ class MainActivity : TauriActivity() {
     // WryActivity.onPause() calls mWebView.onPause(), which suspends JS execution,
     // timers, and HTML5 <audio> `ended` events while backgrounded. Keep the WebView
     // active when music is playing so track-to-track transitions continue seamlessly.
-    if (playbackActive) {
+    if (playbackActive || PlaybackForegroundService.isPlaybackActive) {
+      activeWebView?.onResume()
+      activeWebView?.resumeTimers()
+    }
+  }
+
+  override fun onStop() {
+    super.onStop()
+    // Fully backgrounded: ensure WebView timers & JS stay alive while playing.
+    if (playbackActive || PlaybackForegroundService.isPlaybackActive) {
       activeWebView?.onResume()
       activeWebView?.resumeTimers()
     }
@@ -567,14 +585,21 @@ class MainActivity : TauriActivity() {
       durationMs: Long
     ) {
       playbackActive = playing
+      if (playing) {
+        PlaybackForegroundService.isPlaybackActive = true
+      }
       runOnUiThread {
         if (!hasTrack) {
+          PlaybackForegroundService.isPlaybackActive = false
           stopService(Intent(this@MainActivity, PlaybackForegroundService::class.java))
+          (activeWebView as? RustWebView)?.syncBackgroundVisibility()
           return@runOnUiThread
         }
         // Do not spin up PlaybackForegroundService when the app is idle/restored paused;
         // wait until playback actually starts so Android never enforces an idle FGS timeout.
         if (!playing && !PlaybackForegroundService.isRunning) {
+          PlaybackForegroundService.isPlaybackActive = false
+          (activeWebView as? RustWebView)?.syncBackgroundVisibility()
           return@runOnUiThread
         }
         val intent = Intent(this@MainActivity, PlaybackForegroundService::class.java).apply {
@@ -586,13 +611,20 @@ class MainActivity : TauriActivity() {
           putExtra(PlaybackForegroundService.EXTRA_DURATION_MS, durationMs.coerceAtLeast(0L))
         }
         try {
-          if (playing) {
+          if (playing && !PlaybackForegroundService.isRunning) {
             ContextCompat.startForegroundService(this@MainActivity, intent)
           } else {
             startService(intent)
           }
         } catch (_: Throwable) {
-          // Ignore OS background start restrictions if already backgrounded
+          // Fallback if startService is rejected while backgrounded
+          try {
+            if (playing) {
+              ContextCompat.startForegroundService(this@MainActivity, intent)
+            }
+          } catch (_: Throwable) {
+            // Ignore OS background start restrictions if already backgrounded
+          }
         }
         if (playing) {
           activeWebView?.onResume()

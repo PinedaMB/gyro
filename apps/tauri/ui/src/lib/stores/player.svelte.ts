@@ -375,6 +375,7 @@ class PlayerStore {
   private toastSeq = 0;
   private loadGen = 0;
   private inFlightTransitionGen: number | null = null;
+  private inFlightTransitionWantsPlay = false;
   private advancedFromGen = 0;
   private prefetchTimer: number | null = null;
   private lastLocalSpinUpdate = 0;
@@ -2858,8 +2859,9 @@ class PlayerStore {
     const track = this.queue[index];
     const gen = ++this.loadGen;
     this.inFlightTransitionGen = gen;
+    this.inFlightTransitionWantsPlay = !startPaused;
     if (!useCrossfade) {
-      this.engine.stop();
+      this.engine.stop(!startPaused);
     }
     this.currentIndex = index;
     this.syncAndroidForegroundService(!startPaused);
@@ -2916,7 +2918,10 @@ class PlayerStore {
     void this.persistSession();
 
     if (!isTauriRuntime()) {
-      if (this.inFlightTransitionGen === gen) this.inFlightTransitionGen = null;
+      if (this.inFlightTransitionGen === gen) {
+        this.inFlightTransitionGen = null;
+        this.inFlightTransitionWantsPlay = false;
+      }
       this.isLoadingAudio = false;
       this.lyricsLoading = false;
       return;
@@ -2961,7 +2966,10 @@ class PlayerStore {
         startPaused || waitForVideo,
       );
       if (this.loadGen !== gen) return;
-      if (this.inFlightTransitionGen === gen) this.inFlightTransitionGen = null;
+      if (this.inFlightTransitionGen === gen) {
+        this.inFlightTransitionGen = null;
+        this.inFlightTransitionWantsPlay = false;
+      }
       this.audioLoadedForGen = gen;
       if (startPaused) this.isLoadingAudio = false;
       void this.syncSpinSnapshot();
@@ -2995,10 +3003,14 @@ class PlayerStore {
         });
     } catch (err) {
       if (this.loadGen === gen) {
-        if (this.inFlightTransitionGen === gen) this.inFlightTransitionGen = null;
+        if (this.inFlightTransitionGen === gen) {
+          this.inFlightTransitionGen = null;
+          this.inFlightTransitionWantsPlay = false;
+        }
         this.clearVideoStartWait();
         this.clearVideoSyncPause(false);
         this.isLoadingAudio = false;
+        this.syncAndroidForegroundService(false);
         this.showToast(String(err));
       }
     }
@@ -3153,9 +3165,15 @@ class PlayerStore {
   }
 
   private async handleTrackEnded(): Promise<void> {
-    if (this.currentIndex == null) return;
+    if (this.currentIndex == null) {
+      this.syncAndroidForegroundService(false);
+      return;
+    }
     if (this.currentIndex + 1 < this.queue.length || this.repeat || this.autoplayRelated) {
       await this.next(false);
+    } else {
+      this.syncAndroidForegroundService(false);
+      void this.syncMprisState();
     }
   }
 
@@ -3395,7 +3413,7 @@ class PlayerStore {
     if (!bridge?.setPlaybackActive) return;
     const cur = this.currentTrack;
     // Keep the foreground service & WebView alive during track-to-track transitions
-    const keepPlaying = playing || this.inFlightTransitionGen !== null;
+    const keepPlaying = playing || (this.inFlightTransitionGen !== null && this.inFlightTransitionWantsPlay);
     const posMs = Math.max(0, Math.round(this.getExactPositionSecs() * 1000));
     const durSecs = this.durationSecs > 0 ? this.durationSecs : (cur?.duration_secs ?? 0);
     const durMs = Math.max(0, Math.round(durSecs * 1000));
