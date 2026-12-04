@@ -19,6 +19,8 @@ pub struct JamTrackInfo {
     pub duration_secs: Option<u32>,
     pub cover_url: Option<String>,
     pub is_current: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]

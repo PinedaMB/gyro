@@ -2624,6 +2624,7 @@ class PlayerStore {
         const insertAt = Math.min(this.currentIndex + 1, nextQueue.length);
         nextQueue.splice(insertAt, 0, picked);
         this.queue = nextQueue;
+        this.recordHostAddedTrack(picked.id);
         if (!this.shuffle) {
           this.unshuffledQueue = [...nextQueue];
         } else if (!this.unshuffledQueue.some((tr) => tr.id === picked.id)) {
@@ -2702,11 +2703,21 @@ class PlayerStore {
       .catch((err) => this.showToast(String(err)));
   }
 
+  private recordHostAddedTrack(trackId: string): void {
+    if (!this.isSpinHost) return;
+    const hostName = this.spinDisplayName.trim() || t("spin.host_badge");
+    this.spinTrackAddedBy = {
+      ...this.spinTrackAddedBy,
+      [trackId]: hostName,
+    };
+  }
+
   public playNext(track: Track): void {
     if (this.spinStatus.remote_role === "guest") {
       this.sendRemoteAddTrack(track);
       return;
     }
+    this.recordHostAddedTrack(track.id);
     if (this.currentIndex == null || this.queue.length === 0) {
       this.replaceQueueAndPlay([track], 0, track.title);
       return;
@@ -2727,6 +2738,7 @@ class PlayerStore {
     }
     this.queue = [...this.queue, track];
     if (!silent) {
+      this.recordHostAddedTrack(track.id);
       this.showToast(t("toast.added_to_queue", { title: track.title }));
     }
     if (this.currentIndex == null) {
@@ -2754,6 +2766,8 @@ class PlayerStore {
         return;
       }
       this.queue = [current, ...unique];
+      const addedByCurrent = this.spinTrackAddedBy[current.id];
+      this.spinTrackAddedBy = addedByCurrent ? { [current.id]: addedByCurrent } : {};
       this.unshuffledQueue = [...this.queue];
       this.currentIndex = 0;
       this.shuffle = false;
@@ -3158,6 +3172,11 @@ class PlayerStore {
     } else if (this.autoplayRelated && this.suggestedTracks.length > 0) {
       const nextTrack = this.suggestedTracks[0];
       this.suggestedTracks = this.suggestedTracks.slice(1);
+      if (this.spinTrackAddedBy[nextTrack.id]) {
+        const nextAddedBy = { ...this.spinTrackAddedBy };
+        delete nextAddedBy[nextTrack.id];
+        this.spinTrackAddedBy = nextAddedBy;
+      }
       this.queue = [...this.queue, nextTrack];
       this.unshuffledQueue = [...this.unshuffledQueue, nextTrack];
       await this.playIndex(this.queue.length - 1, useCrossfade);
