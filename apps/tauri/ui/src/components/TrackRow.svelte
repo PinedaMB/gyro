@@ -179,7 +179,7 @@
       {/if}
 
       {#if displayDuration != null}
-        <span class="md:hidden text-[12px] text-[var(--text-muted)] tabular-nums shrink-0 min-w-[34px] text-right">
+        <span class="md:hidden font-mono text-[11.5px] text-[var(--text-muted)] tabular-nums shrink-0 min-w-[34px] text-right">
           {formatDuration(displayDuration)}
         </span>
       {/if}

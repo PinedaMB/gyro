@@ -249,27 +249,66 @@
   {#if player.isOffline && downloadedTracks.length === 0}
     <OfflineState />
   {:else}
-    <div class="flex items-center justify-between gap-2 mb-4">
-      <div>
-        <h1 class="text-[28px] md:text-[32px] font-extrabold tracking-[-0.025em] leading-tight">
+    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-6 md:mb-8">
+      <div class="min-w-0">
+        <h1 class="text-[30px] md:text-[38px] font-bold tracking-[-0.025em] leading-[1.08]">
           {greeting}
         </h1>
-        <p class="text-[13.5px] md:text-[14px] text-[var(--text-muted)] mt-0.5">
+        <p class="text-[13.5px] md:text-[14px] text-[var(--text-muted)] mt-1">
           {t("home.subtitle")}
         </p>
       </div>
+
       {#if !player.isOffline}
-        <button
-          type="button"
-          class="hidden md:inline-flex pill-btn shrink-0"
-          onclick={() => {
-            player.clearSearch();
-            player.navigateTab("explore");
-          }}
+        <div
+          bind:this={chipsEl}
+          class="home-chips-scroll flex items-center gap-2 overflow-x-auto pb-0.5 -mx-4 px-4 md:mx-0 md:px-0 lg:justify-end"
+          role="group"
+          aria-label={t("home.subtitle")}
         >
-          <Compass size={15} aria-hidden="true" />
-          <span>{t("home.discover_more")}</span>
-        </button>
+          <button
+            type="button"
+            aria-pressed={activeFilter === "all"}
+            class="home-chip shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-95 {activeFilter === 'all'
+              ? 'bg-[var(--text)] text-[var(--bg)]'
+              : 'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+            onclick={() => (activeFilter = "all")}
+          >
+            {t("home.chip_all")}
+          </button>
+
+          {#if downloadedTracks.length > 0}
+            <button
+              type="button"
+              aria-pressed={activeFilter === "downloaded"}
+              class="home-chip shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-95 {activeFilter === 'downloaded'
+                ? 'bg-[var(--text)] text-[var(--bg)]'
+                : 'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+              onclick={() =>
+                (activeFilter = activeFilter === "downloaded" ? "all" : "downloaded")}
+            >
+              <Download size={13} aria-hidden="true" />
+              {t("home.chip_downloaded")}
+              <span class="text-[11px] opacity-75 font-mono tabular-nums">· {downloadedTracks.length}</span>
+            </button>
+          {/if}
+
+          {#each MOOD_CHIPS as mood (mood.id)}
+            {@const busy = loadingMoodId === mood.id}
+            <button
+              type="button"
+              aria-disabled={loadingMoodId !== null}
+              aria-busy={busy}
+              class="home-chip shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors active:scale-95 aria-disabled:opacity-60"
+              onclick={() => void launchMoodRadio(mood)}
+            >
+              {#if busy}
+                <Loader2 size={13} class="animate-spin text-[var(--accent-bright)]" aria-hidden="true" />
+              {/if}
+              {t(mood.labelKey)}
+            </button>
+          {/each}
+        </div>
       {/if}
     </div>
 
@@ -277,7 +316,7 @@
       <!-- Offline-capable Home when user has downloaded tracks -->
       <div
         role="status"
-        class="mb-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[var(--danger)]/10 border border-[var(--danger)]/25 text-[13px] font-semibold text-[var(--text)]"
+        class="mb-5 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[var(--danger)]/10 text-[13px] font-semibold text-[var(--text)]"
       >
         <WifiOff size={15} class="text-[var(--danger)] shrink-0" aria-hidden="true" />
         <span>{t("home.offline_banner")}</span>
@@ -287,59 +326,6 @@
 
       <HomeQuickPicks tracks={downloadedTracks} title={t("home.downloaded_ready")} />
     {:else}
-      <!-- Mood & intent filter chips -->
-      <div
-        bind:this={chipsEl}
-        class="home-chips-scroll flex items-center gap-2 overflow-x-auto pb-0.5 mb-4 md:mb-5 -mx-4 px-4 md:mx-0 md:px-0"
-      >
-        <button
-          type="button"
-          aria-pressed={activeFilter === "all"}
-          class="home-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors active:scale-95 {activeFilter === 'all'
-            ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-            : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
-          onclick={() => (activeFilter = "all")}
-        >
-          <Sparkles size={13} aria-hidden="true" />
-          {t("home.chip_all")}
-        </button>
-
-        {#if downloadedTracks.length > 0}
-          <button
-            type="button"
-            aria-pressed={activeFilter === "downloaded"}
-            class="home-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors active:scale-95 {activeFilter === 'downloaded'
-              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-              : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
-            onclick={() =>
-              (activeFilter = activeFilter === "downloaded" ? "all" : "downloaded")}
-          >
-            <Download size={13} aria-hidden="true" />
-            {t("home.chip_downloaded")}
-            <span class="text-[11px] opacity-75 numeric">· {downloadedTracks.length}</span>
-          </button>
-        {/if}
-
-        {#each MOOD_CHIPS as mood (mood.id)}
-          {@const Icon = mood.icon}
-          {@const busy = loadingMoodId === mood.id}
-          <button
-            type="button"
-            aria-disabled={loadingMoodId !== null}
-            aria-busy={busy}
-            class="home-chip shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold border bg-[var(--surface)] border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] transition-colors active:scale-95 aria-disabled:opacity-60"
-            onclick={() => void launchMoodRadio(mood)}
-          >
-            {#if busy}
-              <Loader2 size={13} class="animate-spin text-[var(--accent-bright)]" aria-hidden="true" />
-            {:else}
-              <Icon size={13} class="text-[var(--accent-bright)]" aria-hidden="true" />
-            {/if}
-            {t(mood.labelKey)}
-          </button>
-        {/each}
-      </div>
-
       {#if activeFilter === "downloaded"}
         <HomeContinueCard />
         {#if downloadedTracks.length > 0}
@@ -350,11 +336,22 @@
           </p>
         {/if}
       {:else if hasPersonalLibrary}
-        <HomeContinueCard />
+        <!-- Asymmetric Editorial 6+6 Top Stage (Pulse-inspired) -->
+        {#if player.currentTrack && quickPickTracks.length > 0}
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-7 items-stretch mb-8">
+            <div class="lg:col-span-6 flex">
+              <HomeContinueCard editorial={true} />
+            </div>
+            <div class="lg:col-span-6 flex">
+              <HomeQuickPicks tracks={quickPickTracks} editorial={true} />
+            </div>
+          </div>
+        {:else}
+          <HomeContinueCard />
+          <HomeQuickPicks tracks={quickPickTracks} />
+        {/if}
 
         <HomeShortcuts />
-
-        <HomeQuickPicks tracks={quickPickTracks} />
 
         <HomePersonalMixes />
 

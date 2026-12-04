@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Bookmark, BookmarkCheck, ListPlus, Radio, Shuffle } from "lucide-svelte";
+  import { ArrowLeft, Bookmark, BookmarkCheck, ListPlus, Play, Radio, Shuffle } from "lucide-svelte";
   import { api, isTauriRuntime } from "../../lib/api";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
@@ -85,6 +85,8 @@
   }
 </script>
 
+<!-- Mobile hero (< md): preserved intact -->
+<div class="md:hidden">
 <MediaDetailHero
   {title}
   eyebrow={artistLabel || null}
@@ -170,3 +172,116 @@
     {/if}
   {/snippet}
 </MediaDetailHero>
+</div>
+
+<!-- Desktop Editorial Album Hero (md+ · Pulse-inspired horizontal layout) -->
+<section class="hidden md:flex flex-col gap-5">
+  <div>
+    <button
+      type="button"
+      class="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+      onclick={() => player.goBack()}
+    >
+      <ArrowLeft size={16} />
+      <span>{t("nav.back")}</span>
+    </button>
+  </div>
+
+  <div class="flex items-end gap-8">
+    <div class="w-52 h-52 lg:w-56 lg:h-56 rounded-2xl overflow-hidden bg-[var(--surface-panel)] [box-shadow:var(--shadow-hero)] shrink-0">
+      <CoverImage
+        class="w-full h-full object-cover !rounded-2xl"
+        src={coverUrl}
+        fallbackSrc={tracks[0]?.cover_large_url ?? tracks[0]?.cover_url}
+        alt={title}
+        eager={true}
+      />
+    </div>
+
+    <div class="min-w-0 flex-1 flex flex-col gap-2.5 pb-1">
+      <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--accent-bright)]">
+        {isPlaylist ? t("album.badge_playlist") : t("album.badge_album")}
+      </span>
+
+      <h1 class="text-[32px] lg:text-[40px] font-bold tracking-[-0.025em] leading-[1.08] text-[var(--text)] text-balance">
+        {title}
+      </h1>
+
+      {#if loading && tracks.length === 0}
+        <div class="h-4 w-48 rounded bg-[var(--skeleton)] animate-pulse"></div>
+      {:else}
+        <p class="text-[14.5px] font-medium text-[var(--text-muted)] tabular-nums">
+          {artistLabel ? `${artistLabel} · ` : ""}{metaText}
+        </p>
+      {/if}
+
+      <div class="flex flex-wrap items-center gap-2.5 pt-2">
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-[13.5px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] transition-transform active:scale-95 disabled:opacity-40"
+          disabled={tracks.length === 0}
+          onclick={playAll}
+        >
+          <Play size={15} fill="currentColor" class="translate-x-[1px]" />
+          <span>{t("home.play")}</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors active:scale-95 disabled:opacity-40"
+          disabled={tracks.length === 0}
+          onclick={shuffleAll}
+        >
+          <Shuffle size={15} class="text-[var(--accent-bright)]" />
+          <span>{t("player.shuffle")}</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors active:scale-95 disabled:opacity-40"
+          disabled={tracks.length === 0}
+          title={t("queue.add")}
+          onclick={queueAll}
+        >
+          <ListPlus size={15} />
+          <span>{t("queue.add")}</span>
+        </button>
+
+        {#if isPlaylist}
+          <button
+            type="button"
+            class="w-10 h-10 rounded-full inline-flex items-center justify-center transition-colors active:scale-95 disabled:opacity-40 {isSavedToCollection
+              ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
+              : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
+            disabled={tracks.length === 0}
+            title={isSavedToCollection ? t("album.saved_playlist") : t("album.save_playlist")}
+            aria-label={isSavedToCollection ? t("album.saved_playlist") : t("album.save_playlist")}
+            aria-pressed={isSavedToCollection}
+            onclick={savePlaylistToCollection}
+          >
+            {#if isSavedToCollection}
+              <BookmarkCheck size={17} />
+            {:else}
+              <Bookmark size={17} />
+            {/if}
+          </button>
+
+          <button
+            type="button"
+            class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors active:scale-95 disabled:opacity-40"
+            disabled={startingRadio}
+            title={t("album.start_radio")}
+            aria-label={t("album.start_radio")}
+            onclick={() => void startPlaylistRadio()}
+          >
+            {#if startingRadio}
+              <span class="w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin"></span>
+            {:else}
+              <Radio size={17} />
+            {/if}
+          </button>
+        {/if}
+      </div>
+    </div>
+  </div>
+</section>

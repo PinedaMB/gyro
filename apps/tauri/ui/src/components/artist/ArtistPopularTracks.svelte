@@ -16,25 +16,33 @@
 </script>
 
 {#if visibleTracks.length > 0}
-  <section class="space-y-4">
-    <h2 class="text-[22px] font-extrabold tracking-[-0.02em]">
-      {t("artist.popular")}
-    </h2>
-
-    <div class="track-list">
-      {#each visibleTracks as track (track.id)}
-        <TrackRow {track} onPlay={() => player.playSingleTrack(track, artistName)} />
-      {/each}
+  <section class="flex flex-col gap-3 w-full">
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="section-title">
+        {t("artist.popular")}
+      </h2>
+      {#if tracks.length > 5 && onShowAll}
+        <button
+          type="button"
+          class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors"
+          onclick={onShowAll}
+        >
+          {t("artist.show_all", { count: tracks.length })}
+        </button>
+      {/if}
     </div>
 
-    {#if tracks.length > 5 && onShowAll}
-      <button
-        type="button"
-        class="inline-flex items-center justify-center px-4 py-1.5 rounded-full text-[13px] font-semibold border border-[var(--border-strong)] hover:bg-[var(--surface-hover)] transition-colors"
-        onclick={onShowAll}
-      >
-        {t("artist.show_all", { count: tracks.length })}
-      </button>
-    {/if}
+    <div
+      class="flex-1 rounded-2xl bg-[var(--surface-panel)] p-2.5 flex flex-col gap-0.5"
+      style="box-shadow: var(--card-shadow);"
+    >
+      {#each visibleTracks as track, idx (track.id)}
+        <TrackRow
+          {track}
+          number={idx + 1}
+          onPlay={() => player.playSingleTrack(track, artistName)}
+        />
+      {/each}
+    </div>
   </section>
 {/if}

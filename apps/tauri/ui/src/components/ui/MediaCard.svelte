@@ -45,14 +45,14 @@
 <button
   type="button"
   class={variant === "circle"
-    ? `group p-2.5 rounded-2xl hover:bg-[var(--surface-hover)] flex flex-col items-center text-center gap-2 transition-colors active:scale-[0.985] ${className}`
-    : `group p-2 rounded-2xl hover:bg-[var(--surface-hover)] text-left flex flex-col gap-2 transition-colors active:scale-[0.985] ${className}`}
+    ? `group p-2 rounded-2xl hover:bg-[var(--surface)] flex flex-col items-center text-center gap-2.5 transition-colors active:scale-[0.985] ${className}`
+    : `group p-1.5 rounded-2xl hover:bg-[var(--surface)] text-left flex flex-col gap-2.5 transition-colors active:scale-[0.985] ${className}`}
   {onclick}
   {oncontextmenu}
 >
   {#if variant === "circle"}
     <div
-      class="relative w-full aspect-square rounded-full overflow-hidden border border-[var(--border)] [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-square rounded-full overflow-hidden bg-[var(--surface)] [box-shadow:var(--shadow-card)]"
     >
       <CoverImage
         class="w-full h-full transition-transform duration-300 group-hover:scale-[1.04]"
@@ -73,7 +73,7 @@
     {/if}
   {:else if variant === "video"}
     <div
-      class="relative w-full aspect-video rounded-xl overflow-hidden bg-black/40 border border-[var(--border)] [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-video rounded-xl overflow-hidden bg-black/40 [box-shadow:var(--shadow-card)]"
     >
       <CoverImage
         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -124,7 +124,7 @@
     </div>
   {:else}
     <div
-      class="relative w-full aspect-square rounded-xl overflow-hidden border border-[var(--border)] [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-square rounded-xl overflow-hidden bg-[var(--surface)] [box-shadow:var(--shadow-card)]"
     >
       <CoverImage
         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"

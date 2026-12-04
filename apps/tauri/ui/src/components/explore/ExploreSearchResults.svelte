@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Play, SearchX } from "lucide-svelte";
+  import { ArrowLeft, ArrowRight, Play, SearchX } from "lucide-svelte";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import { formatSubscribers, type SearchResults } from "../../lib/types";
@@ -50,14 +50,15 @@
   });
 </script>
 
-<div bind:this={filterBarEl} class="flex flex-wrap gap-2 mb-5">
+<div bind:this={filterBarEl} class="flex flex-wrap items-center gap-2 mb-6">
   <button
     type="button"
-    class="hidden md:inline-flex px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] border border-[var(--border)] hover:bg-[var(--surface-hover)] transition-colors"
+    class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors active:scale-95"
     onclick={() => player.goBack()}
     title={t("nav.back")}
   >
-    ← {t("nav.back")}
+    <ArrowLeft size={14} aria-hidden="true" />
+    <span>{t("nav.back")}</span>
   </button>
   {#each [
     { id: "all", label: t("explore.all"), count: 0 },
@@ -69,9 +70,9 @@
     <button
       type="button"
       aria-pressed={filter === tab.id}
-      class="px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors {filter === tab.id
-        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-        : 'bg-[var(--surface)] border-[var(--border)] hover:bg-[var(--surface-hover)]'}"
+      class="px-4 py-1.5 rounded-full text-[13px] font-semibold tabular-nums transition-colors active:scale-95 {filter === tab.id
+        ? 'bg-[var(--text)] text-[var(--bg)]'
+        : 'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
       onclick={() => (filter = tab.id as FilterTab)}
     >
       {tab.label}{#if tab.count}&nbsp;· {tab.count}{/if}
@@ -127,13 +128,13 @@
 {/if}
 
 {#if filter === "all" && (topArtist || topFourSongs.length > 0)}
-  <div class="grid grid-cols-1 md:grid-cols-[300px_minmax(0,1fr)] gap-5 mb-6">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-8">
     {#if topArtist}
-      <section class="min-w-0">
-        <h2 class="m-0 mb-2.5 text-[17px] font-extrabold">{t("explore.top_result")}</h2>
+      <section class="{topFourSongs.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} min-w-0 flex flex-col gap-3">
+        <h2 class="section-title">{t("explore.top_result")}</h2>
         <div
-          class="p-[18px] rounded-2xl border border-[var(--border)] hover:border-[var(--accent-border)] hover:shadow-[0_10px_26px_rgba(0,0,0,0.28)] flex flex-col gap-3 cursor-pointer transition-all"
-          style="background: linear-gradient(145deg, var(--accent-soft), var(--surface) 60%);"
+          class="flex-1 p-5 rounded-2xl bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)] flex flex-col justify-between gap-5 cursor-pointer transition-colors"
+          style="background: linear-gradient(150deg, rgba(var(--ambient-rgb), calc(var(--ambient-card-a) * 0.55)), var(--surface-panel) 62%); box-shadow: var(--card-shadow);"
           role="button"
           tabindex="0"
           onclick={() => {
@@ -154,20 +155,35 @@
             }
           }}
         >
-          <CoverImage class="top-avatar" src={topArtist.avatar_url} alt="" fallbackIcon="👤" />
-          <h3 class="m-0 text-[22px] font-extrabold truncate">{topArtist.name}</h3>
-          <div class="flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2 text-[12px] min-w-0">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[var(--surface-hover)] shrink-0">
+          <div class="flex items-center gap-4">
+            <CoverImage
+              class="!w-20 !h-20 !rounded-full shrink-0 shadow-sm"
+              src={topArtist.avatar_url}
+              alt={topArtist.name}
+              fallbackIcon="👤"
+            />
+            <div class="min-w-0 flex-1 flex flex-col gap-1">
+              <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--accent-bright)]">
                 {t("explore.artist_pill")}
               </span>
+              <h3 class="m-0 text-[22px] font-bold tracking-[-0.02em] leading-tight truncate text-[var(--text)]">
+                {topArtist.name}
+              </h3>
               {#if topArtist.subscriber_count}
-                <span class="muted truncate">{formatSubscribers(topArtist.subscriber_count)}</span>
+                <p class="m-0 text-[13.5px] text-[var(--text-muted)] tabular-nums truncate">
+                  {formatSubscribers(topArtist.subscriber_count)}
+                </p>
               {/if}
             </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <span class="px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)] text-[var(--text-muted)]">
+              {player.qualityLabel}
+            </span>
             <button
               type="button"
-              class="play-circle !w-[42px] !h-[42px] shrink-0"
+              class="w-11 h-11 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] shadow-sm transition-transform hover:scale-105 active:scale-95 shrink-0"
               title={t("home.play")}
               aria-label={`${t("home.play")} ${topArtist.name}`}
               onclick={(e) => {
@@ -177,7 +193,7 @@
                 }
               }}
             >
-              <Play size={17} fill="currentColor" class="translate-x-[1px]" aria-hidden="true" />
+              <Play size={18} fill="currentColor" class="translate-x-[1px]" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -185,23 +201,28 @@
     {/if}
 
     {#if topFourSongs.length > 0}
-      <section class="min-w-0">
-        <div class="flex items-center justify-between mb-2.5">
-          <h2 class="m-0 text-[17px] font-extrabold">{t("explore.songs")}</h2>
+      <section class="{topArtist ? 'lg:col-span-7' : 'lg:col-span-12'} min-w-0 flex flex-col gap-3">
+        <div class="flex items-baseline justify-between gap-2">
+          <h2 class="section-title">{t("explore.songs")}</h2>
           {#if results.tracks.length > 4}
             <button
               type="button"
-              class="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--accent-bright)] hover:bg-[var(--accent-soft)] px-2.5 py-1 rounded-full transition-colors"
+              class="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--accent-bright)] hover:underline transition-colors"
               onclick={() => (filter = "songs")}
             >
-              {t("home.see_all")}
+              <span>{t("home.see_all")}</span>
+              <ArrowRight size={14} aria-hidden="true" />
             </button>
           {/if}
         </div>
-        <div class="track-list">
+        <div
+          class="flex-1 rounded-2xl bg-[var(--surface-panel)] p-2.5 flex flex-col justify-center gap-0.5"
+          style="box-shadow: var(--card-shadow);"
+        >
           {#each topFourSongs as track (track.id)}
             <TrackRow
               {track}
+              variant="compact"
               onPlay={() => {
                 player.recordRecentSearch({ kind: "track", key: `tr:${track.id}`, track });
                 player.replaceQueueAndPlay([track], 0, `Search: ${player.searchQuery}`);
@@ -271,9 +292,12 @@
 {/if}
 
 {#if filter === "songs" && results.tracks.length > 0}
-  <section class="mt-6 space-y-3">
+  <section class="mt-6 flex flex-col gap-3">
     <h2 class="section-title">{t("explore.songs")}</h2>
-    <div class="track-list">
+    <div
+      class="rounded-2xl bg-[var(--surface-panel)] p-2.5 flex flex-col gap-0.5"
+      style="box-shadow: var(--card-shadow);"
+    >
       {#each results.tracks as track (track.id)}
         <TrackRow
           {track}

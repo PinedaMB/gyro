@@ -424,7 +424,7 @@
                 {@const c = genreColor(g)}
                 <button
                   type="button"
-                  class="h-11 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-[transform,background-color,border-color,color,box-shadow] duration-150 active:scale-[0.98]"
+                  class="h-11 rounded-xl overflow-hidden bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)] flex items-center text-left transition-colors duration-150 active:scale-[0.98]"
                   style="box-shadow: var(--card-shadow);"
                   onclick={() => submit(g.name)}
                 >
@@ -436,7 +436,7 @@
           </section>
         {:else if player.recentSearches.length === 0}
           <div class="min-h-[42vh] flex flex-col items-center justify-center text-center gap-3 text-[var(--text-muted)]">
-            <span class="w-14 h-14 rounded-2xl bg-[var(--surface)] border border-[var(--border)] inline-flex items-center justify-center">
+            <span class="w-14 h-14 rounded-2xl bg-[var(--surface)] inline-flex items-center justify-center">
               <Search size={24} />
             </span>
             <p class="text-[14px] max-w-xs">{t("header.search_placeholder")}</p>

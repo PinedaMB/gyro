@@ -11,7 +11,7 @@
 
 <!-- Desktop / tablet left navigation sidebar -->
 <aside
-  class="hidden md:flex flex-col shrink-0 h-full border-r border-[var(--border)] bg-[var(--bg-sidebar)] select-none transition-[width] duration-200 ease-out overflow-hidden {collapsed
+  class="hidden md:flex flex-col shrink-0 h-full border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] select-none transition-[width] duration-200 ease-out overflow-hidden {collapsed
     ? 'w-[74px]'
     : 'w-[240px]'}"
   style="contain: layout paint;"
@@ -23,7 +23,7 @@
       class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'home'
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
+        ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.home")}
       aria-label={collapsed ? t("nav.home") : undefined}
@@ -41,7 +41,7 @@
       class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'explore'
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
+        ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.explore")}
       aria-label={collapsed ? t("nav.explore") : undefined}
@@ -59,7 +59,7 @@
       class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
         ? 'justify-center px-0'
         : ''} {!isSettings && player.activeTab === 'collection'
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
+        ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.collection")}
       aria-label={collapsed ? t("nav.collection") : undefined}
@@ -74,7 +74,7 @@
   </nav>
 
   <!-- Library shortcuts -->
-  <div class="mx-3 border-t border-[var(--border)]"></div>
+  <div class="mx-3 border-t border-[var(--border-hairline)]"></div>
 
   <div class="flex-1 min-h-0 overflow-y-auto scroll-y p-3 space-y-1">
     {#if !collapsed}

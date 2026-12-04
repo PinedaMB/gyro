@@ -186,14 +186,23 @@
   });
 
   function playerFly(node: Element) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return { duration: 0 };
     const phone = window.matchMedia("(width < 48rem)").matches;
-    const reducedMotion = phone && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return fly(node, {
-      x: phone ? 0 : 28,
-      y: phone ? "100%" : 0,
-      duration: reducedMotion ? 0 : 220,
+    if (phone) {
+      return fly(node, { x: 0, y: "100%", duration: 240, easing: cubicOut });
+    }
+    const docked = window.matchMedia("(width >= 64rem)").matches;
+    if (!docked) {
+      return fly(node, { x: "100%", y: 0, duration: 220, easing: cubicOut });
+    }
+    const targetWidth = (node as HTMLElement).offsetWidth || 360;
+    return {
+      duration: 240,
       easing: cubicOut,
-    });
+      css: (t: number) =>
+        `width: ${(t * targetWidth).toFixed(1)}px; opacity: ${Math.min(1, t * 1.35).toFixed(3)}; overflow: hidden;`,
+    };
   }
 
   let collectionMounted = $state(false);
@@ -229,6 +238,14 @@
         window.matchMedia("(prefers-color-scheme: dark)").matches;
       const isDark = mode === "dark" || (mode === "system" && prefersDark);
       bridge.setSystemBarsTheme(isDark ? "#1e1c26" : "#ffffff", isDark);
+    }
+  });
+
+  let sidebarPreloaded = false;
+  $effect(() => {
+    if (!sidebarPreloaded && player.currentTrack) {
+      sidebarPreloaded = true;
+      void import("./components/SidebarPlayer.svelte");
     }
   });
 
@@ -285,10 +302,11 @@
     <!-- Left navigation sidebar -->
     <NavSidebar />
 
-    <!-- Center scrollable main view (static ambient layer behind scrollport for GPU-composited scrolling) -->
-    <div class="flex-1 min-w-0 h-full relative overflow-hidden" style="contain: layout paint;">
-      <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
-      <main id="main-content" tabindex="-1" class="relative z-10 w-full h-full overflow-hidden focus:outline-none">
+    <!-- Center column: scrollable main view + docked bottom player & SPIN bar (never under NavSidebar) -->
+    <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden relative">
+      <div class="flex-1 min-h-0 relative overflow-hidden" style="contain: layout paint;">
+        <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
+        <main id="main-content" tabindex="-1" class="relative z-10 w-full h-full overflow-hidden focus:outline-none">
         {#if player.activeView.kind === "explore"}
           <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
             {#await import("./components/ExploreView.svelte") then { default: ExploreView }}
@@ -354,7 +372,10 @@
             {/await}
           </div>
         {/if}
-      </main>
+        </main>
+      </div>
+
+      <MiniPlayer />
     </div>
 
     <!-- Right player sidebar (docked on lg+, slide-over sheet on < lg; stays below HeaderBar on desktop) -->
@@ -379,8 +400,6 @@
       </div>
     {/if}
   </div>
-
-  <MiniPlayer />
 
   <SpinStatusBar />
 

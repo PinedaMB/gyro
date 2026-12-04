@@ -81,9 +81,10 @@
   );
 </script>
 
+<!-- Mobile full-bleed banner hero (< md): preserved intact for Android/mobile -->
 <section
-  class="relative w-full flex flex-col justify-between overflow-hidden {hasBanner
-    ? 'min-h-[410px] sm:min-h-[500px] md:min-h-[560px] lg:min-h-[620px]'
+  class="md:hidden relative w-full flex flex-col justify-between overflow-hidden {hasBanner
+    ? 'min-h-[410px] sm:min-h-[500px]'
     : 'min-h-[200px] sm:min-h-[240px]'}"
 >
   {#if details?.header_url}
@@ -238,6 +239,129 @@
             <UserPlus size={15} />
             {t("artist.follow")}
           {/if}
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Desktop Editorial Artist Hero (md+ · Pulse-inspired 5+7 split) -->
+<section class="hidden md:block w-full max-w-[1400px] mx-auto px-6 pt-5 pb-6">
+  <div class="mb-5">
+    <button
+      type="button"
+      class="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
+      onclick={() => player.goBack()}
+    >
+      <ArrowLeft size={16} />
+      <span>{t("nav.back")}</span>
+    </button>
+  </div>
+
+  <div class="grid grid-cols-12 gap-6 xl:gap-8 items-start">
+    {#if hasBanner && details?.header_url}
+      <div class="col-span-5 aspect-[4/3] lg:aspect-video rounded-2xl overflow-hidden bg-[var(--surface-panel)] shadow-md">
+        <img
+          class="w-full h-full object-cover object-[50%_20%] transition-opacity duration-500 {bannerLoaded
+            ? 'opacity-100'
+            : 'opacity-0'}"
+          src={details.header_url}
+          alt={details.name}
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          onload={() => (bannerLoaded = true)}
+        />
+      </div>
+    {/if}
+
+    <div class="{hasBanner ? 'col-span-7' : 'col-span-12'} flex flex-col gap-2.5 min-w-0">
+      <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--accent-bright)]">
+        {t("artist.popular").split(" ")[0] ? "Artista" : "Artist"}
+      </span>
+
+      <h1 class="text-[36px] xl:text-[44px] font-bold tracking-[-0.025em] leading-[1.08] text-[var(--text)] text-balance">
+        {details?.name ?? artistName}
+      </h1>
+
+      {#if details?.subscriber_count}
+        <p class="text-[14.5px] font-medium text-[var(--text-muted)] tabular-nums">
+          {formatSubscribers(details.subscriber_count)}
+        </p>
+      {/if}
+
+      {#if details?.description}
+        <div class="max-w-xl pt-0.5">
+          <p class="text-[13.5px] leading-relaxed text-[var(--text-muted)] {bioExpanded ? '' : 'line-clamp-2'}">
+            {details.description}
+          </p>
+          {#if details.description.length > 140}
+            <button
+              type="button"
+              class="mt-1 text-[11.5px] font-bold uppercase tracking-wider text-[var(--accent-bright)] hover:underline"
+              onclick={() => (bioExpanded = !bioExpanded)}
+            >
+              {bioExpanded ? t("artist.show_less") : t("artist.more")}
+            </button>
+          {/if}
+        </div>
+      {/if}
+
+      <div class="flex flex-wrap items-center gap-2 pt-2">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-4 xl:px-6 py-2 xl:py-2.5 rounded-full text-[12.5px] xl:text-[13.5px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] transition-transform active:scale-95 disabled:opacity-40"
+          disabled={!details?.tracks.length}
+          onclick={() => details && player.replaceQueueAndPlay(details.tracks, 0, details.name)}
+        >
+          <Play size={14} fill="currentColor" class="translate-x-[1px]" />
+          <span>{t("artist.play")}</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 xl:px-5 py-2 xl:py-2.5 rounded-full text-[12.5px] xl:text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors active:scale-95 disabled:opacity-40"
+          disabled={!details?.tracks.length}
+          onclick={shufflePlay}
+        >
+          <Shuffle size={14} class="text-[var(--accent-bright)]" />
+          <span>{t("artist.shuffle")}</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 xl:px-5 py-2 xl:py-2.5 rounded-full text-[12.5px] xl:text-[13px] font-semibold transition-colors active:scale-95 {following
+            ? 'bg-[var(--text)] text-[var(--bg)]'
+            : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
+          onclick={() =>
+            player.toggleFollowArtist({
+              id: artistId,
+              name: details?.name ?? artistName,
+              avatar_url: details?.header_url ?? null,
+              subscriber_count: details?.subscriber_count ?? null,
+            })}
+        >
+          {#if following}
+            <UserCheck size={14} />
+            <span>{t("artist.following")}</span>
+          {:else}
+            <UserPlus size={14} />
+            <span>{t("artist.follow")}</span>
+          {/if}
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 xl:px-5 py-2 xl:py-2.5 rounded-full text-[12.5px] xl:text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors active:scale-95 disabled:opacity-40"
+          disabled={!details?.tracks.length || startingMix}
+          onclick={() => void startArtistMix()}
+        >
+          {#if startingMix}
+            <span class="w-3.5 h-3.5 rounded-full border-2 border-current/30 border-t-current animate-spin"></span>
+          {:else}
+            <Radio size={14} class="text-[var(--accent-bright)]" />
+          {/if}
+          <span>{t("artist.mix")}</span>
         </button>
       </div>
     </div>

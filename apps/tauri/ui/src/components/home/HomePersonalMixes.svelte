@@ -95,61 +95,68 @@
 </script>
 
 {#if mixes.length > 0}
-  <section class="mt-6 flex flex-col gap-3">
+  <section class="mt-8 flex flex-col gap-3">
     <h2 class="section-title">{t("home.made_for_you")}</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-      {#each mixes as mix (mix.key)}
+    <div
+      class="grid gap-3.5 {mixes.length <= 2
+        ? 'grid-cols-1 sm:grid-cols-2'
+        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}"
+    >
+      {#each mixes as mix, idx (mix.key)}
         {@const bgUrl = mix.seed.cover_large_url || mix.seed.cover_url}
+        {@const isFeatured = idx === 0}
         <button
           type="button"
           disabled={loadingKey !== null}
-          class="group relative overflow-hidden rounded-2xl p-4 border border-[var(--border-strong)] hover:border-[var(--accent-border)] text-left flex flex-col justify-between min-h-[136px] bg-[#16151d] text-white shadow-[0_6px_20px_rgba(15,23,42,0.12)] transition-all duration-200 hover:-translate-y-0.5"
+          class="group relative overflow-hidden rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-4 bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)] transition-all duration-200 hover:-translate-y-0.5"
+          style="box-shadow: var(--card-shadow);"
           onclick={() => void startMix(mix)}
         >
-          {#if bgUrl}
-            <img
-              src={bgUrl}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              referrerpolicy="no-referrer"
-              class="absolute inset-0 w-full h-full object-cover opacity-35 scale-105 group-hover:scale-110 transition-transform duration-500 pointer-events-none"
-            />
-          {/if}
-          <div
-            class="absolute inset-0 pointer-events-none"
-            style="background: linear-gradient(145deg, {mix.color}cc 0%, {mix.color}55 45%, rgba(16, 15, 22, 0.92) 100%);"
-          ></div>
-          <div
-            class="absolute inset-0 pointer-events-none"
-            style="background: linear-gradient(180deg, rgba(12,12,18,0.12) 0%, rgba(12,12,18,0.45) 55%, rgba(12,12,18,0.82) 100%);"
-          ></div>
-
-          <div class="relative z-10 flex items-center justify-between gap-2">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider bg-black/45 text-white border border-white/15">
-              {#if mix.icon === "heart"}
-                <Heart size={11} fill="currentColor" />
+          <div class="flex items-start justify-between gap-3">
+            <div class="w-14 h-14 rounded-xl overflow-hidden bg-[var(--surface)] shadow-sm shrink-0 flex items-center justify-center">
+              {#if bgUrl}
+                <img
+                  src={bgUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                  class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              {:else if mix.icon === "heart"}
+                <Heart size={20} class="text-[var(--accent-bright)]" fill="currentColor" />
               {:else if mix.icon === "radio"}
-                <Radio size={11} />
+                <Radio size={20} class="text-[var(--accent-bright)]" />
               {:else}
-                <Sparkles size={11} />
+                <Sparkles size={20} class="text-[var(--accent-bright)]" />
               {/if}
-              Mix
-            </span>
-            <span class="w-9 h-9 rounded-full inline-flex items-center justify-center bg-black/45 group-hover:bg-[var(--accent)] border border-white/20 text-white shadow-md transition-colors">
+            </div>
+
+            <span
+              class="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 shadow-sm transition-transform duration-150 group-hover:scale-105 active:scale-95 {isFeatured
+                ? 'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]'
+                : 'bg-[var(--text)] text-[var(--bg)]'}"
+            >
               {#if loadingKey === mix.key}
-                <span class="w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+                <span class="w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin"></span>
               {:else}
-                <Play size={15} fill="currentColor" class="translate-x-[1px]" />
+                <Play size={16} fill="currentColor" class="translate-x-[1px]" />
               {/if}
             </span>
           </div>
 
-          <div class="relative z-10 mt-3">
-            <strong class="block text-[17px] font-extrabold tracking-tight leading-snug text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)] truncate">
+          <div class="min-w-0">
+            <span
+              class="block text-[10.5px] font-bold uppercase tracking-[0.09em] {isFeatured
+                ? 'text-[var(--accent-bright)]'
+                : 'text-[var(--text-muted)]'}"
+            >
+              Mix
+            </span>
+            <strong class="block text-[15.5px] font-bold tracking-[-0.015em] leading-snug text-[var(--text)] truncate mt-0.5">
               {mix.title}
             </strong>
-            <span class="block text-[12px] text-white/85 truncate mt-0.5">
+            <span class="block text-[12.5px] text-[var(--text-muted)] line-clamp-2 leading-snug mt-0.5">
               {mix.subtitle}
             </span>
           </div>

@@ -38,6 +38,8 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --bg-sidebar: #17151d;
   --card-bg: rgba(255, 255, 255, 0.048);
+  --surface-panel: color-mix(in srgb, var(--bg-sidebar) 76%, var(--bg));
+  --border-hairline: color-mix(in srgb, var(--border) 55%, transparent);
   --card-shadow: none;
   --surface: rgba(255, 255, 255, 0.048);
   --surface-hover: rgba(255, 255, 255, 0.09);
@@ -86,6 +88,8 @@
   --bg-elevated: #ffffff;
   --bg-sidebar: #eef1f4;
   --card-bg: #ffffff;
+  --surface-panel: #ffffff;
+  --border-hairline: rgba(15, 23, 42, 0.06);
   --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.04);
   --surface: rgba(15, 23, 42, 0.038);
   --surface-hover: rgba(15, 23, 42, 0.075);

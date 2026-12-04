@@ -244,7 +244,7 @@
             : "transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;"}
         >
           <AnimatedCover
-            class="cover-large !w-[264px] !h-[264px] !rounded-2xl border border-[var(--border)] shadow-[0_22px_50px_rgba(15,23,42,0.28)] transition-transform duration-300 hover:scale-[1.015]"
+            class="cover-large !w-[264px] !h-[264px] !rounded-2xl shadow-[0_22px_50px_rgba(15,23,42,0.34)] transition-transform duration-300 hover:scale-[1.015]"
             src={player.trackCoverUrl(player.currentTrack, true)}
             fallbackSrc={player.currentTrack ? (player.offlineCoverUrl(player.currentTrack.id) ?? player.currentTrack.cover_url) : null}
             videoUrl={player.animatedCoverTallUrl ? null : player.animatedCoverSquareUrl}
@@ -313,7 +313,7 @@
         {#if player.currentTrack.album_id && !player.isOffline}
           <button
             type="button"
-            class="group inline-flex items-center justify-center gap-1.5 max-w-full px-3 py-1 rounded-full text-[12px] font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:border-[var(--accent-border)] hover:text-[var(--accent-bright)] transition-colors"
+            class="group inline-flex items-center justify-center gap-1.5 max-w-full px-3 py-1 rounded-full text-[12px] font-medium bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)] transition-colors"
             title={t("player.album_prefix", { album: player.currentTrack.album })}
             onclick={() => {
               const tr = player.currentTrack;
@@ -329,7 +329,7 @@
             />
           </button>
         {:else}
-          <span class="inline-flex items-center justify-center gap-1.5 max-w-full px-3 py-1 rounded-full text-[12px] font-medium bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]">
+          <span class="inline-flex items-center justify-center gap-1.5 max-w-full px-3 py-1 rounded-full text-[12px] font-medium bg-[var(--surface)] text-[var(--text-muted)]">
             <Disc3 size={12} class="shrink-0 opacity-75" />
             <span class="truncate">{player.currentTrack.album}</span>
           </span>
@@ -373,9 +373,9 @@
           player.seek(target);
         }}
       />
-      <div class="flex items-center justify-between text-[12px] text-[var(--text-muted)] numeric">
+      <div class="flex items-center justify-between font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
         <span>{formatDuration(displayPos)}</span>
-        <span class="px-3 py-0.5 rounded-full text-[11px] font-bold bg-[var(--accent-soft)] text-[var(--accent-bright)]">
+        <span class="font-sans px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface)] text-[var(--accent-bright)]">
           {player.qualityLabel}
         </span>
         <span>{formatDuration(player.durationSecs)}</span>
@@ -390,7 +390,7 @@
     {/if}
 
     <!-- Transport controls -->
-    <div class="w-full flex items-center justify-center gap-4 pt-1 pb-1">
+    <div class="w-full max-w-[280px] flex items-center justify-between pt-1 pb-1">
       <button
         type="button"
         disabled={player.isSpinGuest}
@@ -423,7 +423,7 @@
 
       <button
         type="button"
-        class="play-circle !w-[56px] !h-[56px] shrink-0 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
+        class="play-circle !w-[58px] !h-[58px] shrink-0 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
         disabled={!player.currentTrack || controlsLocked}
         aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
         title={controlsLocked ? lockedTitle : t("player.play_pause")}

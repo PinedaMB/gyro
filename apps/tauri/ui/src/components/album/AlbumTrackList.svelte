@@ -51,7 +51,7 @@
     {#if tracks.length > 6}
       <div class="flex items-center justify-end">
         <div
-          class="flex items-center gap-2 w-full sm:w-[260px] h-8 px-3 rounded-full bg-[var(--surface)] border border-[var(--border)] focus-within:border-[var(--accent-border)] transition-colors"
+          class="flex items-center gap-2 w-full sm:w-[260px] h-9 px-3.5 rounded-full bg-[var(--surface)] focus-within:bg-[var(--surface-hover)] transition-colors"
         >
           <Search size={13} class="text-[var(--text-muted)] shrink-0" />
           <input
@@ -77,7 +77,10 @@
     {#if filteredEntries.length === 0}
       <p class="text-[13px] text-[var(--text-muted)] py-10 text-center">{t("filter.no_matches")}</p>
     {:else}
-      <div class="track-list">
+      <div
+        class="rounded-2xl bg-[var(--surface-panel)] p-2 sm:p-2.5 flex flex-col gap-0.5"
+        style="box-shadow: var(--card-shadow);"
+      >
         {#each filteredEntries as { track, originalIndex } (track.id + ":" + originalIndex)}
           <TrackRow
             {track}

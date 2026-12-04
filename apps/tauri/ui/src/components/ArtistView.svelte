@@ -23,6 +23,7 @@
   import ArtistDiscography from "./artist/ArtistDiscography.svelte";
   import ArtistHero from "./artist/ArtistHero.svelte";
   import ArtistPopularTracks from "./artist/ArtistPopularTracks.svelte";
+  import CoverImage from "./CoverImage.svelte";
   import OfflineState from "./OfflineState.svelte";
 
   let { artistId, artistName }: { artistId: string; artistName: string } = $props();
@@ -41,6 +42,8 @@
         (targetName.length > 0 && tr.artist.toLowerCase().includes(targetName)),
     );
   });
+
+  let latestRelease = $derived(details?.albums?.[0] ?? details?.singles?.[0] ?? null);
 
   function scrollPaneTop(behavior: ScrollBehavior = "auto") {
     rootEl?.closest(".scroll-y")?.scrollTo({ top: 0, behavior });
@@ -107,7 +110,10 @@
 
     <div class="w-full max-w-[1400px] mx-auto px-6 space-y-8">
       {#if savedByArtist.length > 0}
-        <div class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
+        <div
+          class="flex items-center justify-between gap-4 px-4 py-3 rounded-2xl bg-[var(--surface-panel)]"
+          style="box-shadow: var(--card-shadow);"
+        >
           <div class="flex items-center gap-3 min-w-0">
             <span class="w-10 h-10 rounded-xl bg-[var(--coral)]/18 text-[var(--coral)] flex items-center justify-center shrink-0">
               <Heart size={18} fill="currentColor" />
@@ -168,11 +174,76 @@
           </div>
         </div>
       {:else if details}
-        <ArtistPopularTracks
-          artistName={details.name}
-          tracks={details.tracks}
-          onShowAll={openAllSongs}
-        />
+        {#if latestRelease}
+          {@const isAlbumRelease = Boolean(details.albums?.[0])}
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-7 items-stretch">
+            <div class="lg:col-span-7 flex">
+              <ArtistPopularTracks
+                artistName={details.name}
+                tracks={details.tracks}
+                onShowAll={openAllSongs}
+              />
+            </div>
+
+            <section class="lg:col-span-5 flex flex-col gap-3">
+              <h2 class="section-title">{t("artist.latest_release")}</h2>
+              <article
+                class="flex-1 rounded-2xl bg-[var(--surface-panel)] p-6 flex flex-col justify-between gap-6"
+                style="background: linear-gradient(150deg, rgba(var(--ambient-rgb), calc(var(--ambient-card-a) * 0.55)), var(--surface-panel) 62%); box-shadow: var(--card-shadow);"
+              >
+                <div class="flex items-center gap-5">
+                  <button
+                    type="button"
+                    class="group shrink-0 rounded-2xl overflow-hidden shadow-md focus-visible:outline-2 focus-visible:outline-[var(--accent-bright)]"
+                    onclick={() =>
+                      latestRelease &&
+                      player.openAlbum(latestRelease.id, latestRelease.title, latestRelease.cover_url)}
+                  >
+                    <CoverImage
+                      class="!w-32 !h-32 xl:!w-36 xl:!h-36 !rounded-2xl transition-transform duration-300 group-hover:scale-[1.03]"
+                      src={latestRelease.cover_url}
+                      alt={latestRelease.title}
+                      targetPx={320}
+                    />
+                  </button>
+                  <div class="min-w-0 flex-1 flex flex-col gap-1.5">
+                    <span class="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent-bright)] tabular-nums">
+                      {isAlbumRelease ? t("album.badge_album") : t("artist.singles")}{latestRelease.year ? ` · ${latestRelease.year}` : ""}
+                    </span>
+                    <h3 class="text-[20px] xl:text-[22px] font-bold tracking-[-0.02em] leading-snug line-clamp-2 text-[var(--text)]">
+                      {latestRelease.title}
+                    </h3>
+                    <p class="text-[13.5px] text-[var(--text-muted)] truncate">
+                      {details.name}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-hairline)]">
+                  <span class="text-[12px] font-medium text-[var(--text-muted)]">
+                    {latestRelease.year ?? details.name}
+                  </span>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] transition-transform active:scale-95"
+                    onclick={() =>
+                      latestRelease &&
+                      player.openAlbum(latestRelease.id, latestRelease.title, latestRelease.cover_url)}
+                  >
+                    <Play size={14} fill="currentColor" class="translate-x-[1px]" />
+                    <span>{t("artist.play")}</span>
+                  </button>
+                </div>
+              </article>
+            </section>
+          </div>
+        {:else}
+          <ArtistPopularTracks
+            artistName={details.name}
+            tracks={details.tracks}
+            onShowAll={openAllSongs}
+          />
+        {/if}
         <ArtistDiscography {details} />
       {/if}
     </div>
