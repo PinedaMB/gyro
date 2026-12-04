@@ -39,6 +39,7 @@ class MainActivity : TauriActivity() {
   override val handleBackNavigation: Boolean = false
 
   private var activeWebView: WebView? = null
+  private var webViewContainer: PlaybackKeepAliveContainer? = null
   @Volatile
   private var playbackActive: Boolean = false
   @Volatile
@@ -117,6 +118,8 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     activeWebView = webView
+    wrapWebViewForBackgroundPlayback(webView)
+    webView.post { wrapWebViewForBackgroundPlayback(webView) }
     // Allow async HTML5 <audio>.play() after Tauri IPC resolves the stream URL,
     // and allow loading http://127.0.0.1:<port>/stream/... from https://tauri.localhost.
     webView.settings.mediaPlaybackRequiresUserGesture = false
@@ -143,10 +146,57 @@ class MainActivity : TauriActivity() {
     PlaybackForegroundService.onPlaybackDetached = {
       runOnUiThread {
         if (!playbackActive && !PlaybackForegroundService.isPlaybackActive) {
-          (activeWebView as? RustWebView)?.syncBackgroundVisibility()
+          webViewContainer?.syncBackgroundVisibility()
         }
       }
     }
+  }
+
+  private class PlaybackKeepAliveContainer(context: android.content.Context) :
+    android.widget.FrameLayout(context) {
+    private var realWindowVisibility: Int = View.VISIBLE
+
+    override fun dispatchWindowVisibilityChanged(visibility: Int) {
+      realWindowVisibility = visibility
+      if (visibility != View.VISIBLE && PlaybackForegroundService.isPlaybackActive) {
+        super.dispatchWindowVisibilityChanged(View.VISIBLE)
+        return
+      }
+      super.dispatchWindowVisibilityChanged(visibility)
+    }
+
+    fun syncBackgroundVisibility() {
+      if (realWindowVisibility != View.VISIBLE && !PlaybackForegroundService.isPlaybackActive) {
+        super.dispatchWindowVisibilityChanged(realWindowVisibility)
+      }
+    }
+  }
+
+  private fun wrapWebViewForBackgroundPlayback(webView: WebView) {
+    val existing = webView.parent as? PlaybackKeepAliveContainer
+    if (existing != null) {
+      webViewContainer = existing
+      return
+    }
+    val parent = webView.parent as? android.view.ViewGroup ?: return
+    val index = parent.indexOfChild(webView)
+    if (index < 0) return
+    val lp = webView.layoutParams
+      ?: android.view.ViewGroup.LayoutParams(
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    val container = PlaybackKeepAliveContainer(this)
+    parent.removeViewAt(index)
+    container.addView(
+      webView,
+      android.widget.FrameLayout.LayoutParams(
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    )
+    parent.addView(container, index, lp)
+    webViewContainer = container
   }
 
   override fun onResume() {
@@ -592,14 +642,14 @@ class MainActivity : TauriActivity() {
         if (!hasTrack) {
           PlaybackForegroundService.isPlaybackActive = false
           stopService(Intent(this@MainActivity, PlaybackForegroundService::class.java))
-          (activeWebView as? RustWebView)?.syncBackgroundVisibility()
+          webViewContainer?.syncBackgroundVisibility()
           return@runOnUiThread
         }
         // Do not spin up PlaybackForegroundService when the app is idle/restored paused;
         // wait until playback actually starts so Android never enforces an idle FGS timeout.
         if (!playing && !PlaybackForegroundService.isRunning) {
           PlaybackForegroundService.isPlaybackActive = false
-          (activeWebView as? RustWebView)?.syncBackgroundVisibility()
+          webViewContainer?.syncBackgroundVisibility()
           return@runOnUiThread
         }
         val intent = Intent(this@MainActivity, PlaybackForegroundService::class.java).apply {
