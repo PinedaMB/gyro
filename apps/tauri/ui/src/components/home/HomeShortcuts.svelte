@@ -38,7 +38,7 @@
 </script>
 
 {#if items.length > 0}
-  <section class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 mb-6 max-md:mb-5">
+  <section class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 mb-5 md:mb-6">
     {#each items as item, idx (item.kind === "favorites" ? "fav" : item.kind === "playlist" ? item.playlist.id : `tr:${item.track.id}:${idx}`)}
       {#if item.kind === "favorites"}
         <div

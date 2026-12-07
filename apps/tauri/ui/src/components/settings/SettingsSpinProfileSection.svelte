@@ -109,7 +109,7 @@
         <div class="text-[12px] text-[var(--text-muted)] leading-snug">
           {t("settings.spin_profile_sub")}
         </div>
-        <div class="text-[11px] text-[var(--text-muted)]/75 mt-0.5">
+        <div class="text-2xs text-[var(--text-muted)]/75 mt-0.5">
           {t("settings.spin_avatar_hint")}
         </div>
       </div>

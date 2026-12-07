@@ -256,7 +256,7 @@
         {#if hostParticipants.length > 0}
           <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5 flex-1">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <div class="flex items-center gap-2 text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <Users size={12.5} />
                 <span>{t("spin.participants", { count: hostParticipants.length })}</span>
               </div>
@@ -273,7 +273,7 @@
                 </div>
               {/if}
             </div>
-            <div class="space-y-1.5 md:max-h-[216px] md:overflow-y-auto md:scroll-y md:pr-1">
+            <div class="space-y-1.5 md:max-h-[216px] md:md:scroll-y md:pr-1">
               {#each filteredHostParticipants as person (person.id)}
                 <div class="flex items-center justify-between gap-2.5 py-0.5">
                   <div class="flex items-center gap-2.5 min-w-0">
@@ -381,7 +381,7 @@
 
       <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          <div class="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
             <Users size={12.5} />
             <span>{t("spin.participants", { count: player.spinRemoteConn.participants.length })}</span>
           </div>
@@ -399,7 +399,7 @@
           {/if}
         </div>
         {#if player.spinRemoteConn.participants.length > 0}
-          <div class="space-y-1.5 md:max-h-[256px] md:overflow-y-auto md:scroll-y md:pr-1">
+          <div class="space-y-1.5 md:max-h-[256px] md:md:scroll-y md:pr-1">
             {#each filteredGuestParticipants as person (person.id)}
               <div class="flex items-center justify-between gap-2 py-0.5">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -524,7 +524,7 @@
 
         {#if player.spinRecentRooms.length > 0}
           <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
-            <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            <div class="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <Clock size={11} />
               <span>{t("spin.recent_rooms")}</span>
             </div>

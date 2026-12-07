@@ -244,7 +244,7 @@
             : "transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;"}
         >
           <AnimatedCover
-            class="cover-large w-[264px] h-[264px] rounded-2xl shadow-[0_22px_50px_rgba(15,23,42,0.34)] transition-transform duration-300 hover:scale-[1.015]"
+            class="cover-large w-[min(264px,100%)] aspect-square h-auto rounded-2xl shadow-hero transition-transform duration-300 hover:scale-[1.015]"
             src={player.trackCoverUrl(player.currentTrack, true)}
             fallbackSrc={player.currentTrack ? (player.offlineCoverUrl(player.currentTrack.id) ?? player.currentTrack.cover_url) : null}
             videoUrl={player.animatedCoverTallUrl ? null : player.animatedCoverSquareUrl}
@@ -375,7 +375,7 @@
       />
       <div class="flex items-center justify-between font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
         <span>{formatDuration(displayPos)}</span>
-        <span class="font-sans px-3 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface)] text-[var(--accent-bright)]">
+        <span class="font-sans px-3 py-0.5 rounded-full text-2xs font-semibold bg-[var(--surface)] text-[var(--accent-bright)]">
           {player.qualityLabel}
         </span>
         <span>{formatDuration(player.durationSecs)}</span>

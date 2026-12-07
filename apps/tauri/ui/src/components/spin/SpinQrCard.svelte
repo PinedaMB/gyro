@@ -75,7 +75,7 @@
   class="rounded-2xl bg-[var(--surface)] border border-[var(--accent-border)]/35 p-4 flex flex-col items-center justify-center gap-3.5 {extraClass}"
   style="background-image: radial-gradient(ellipse at 50% 0%, rgba(var(--ambient-rgb), 0.09) 0%, transparent 65%);"
 >
-  <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
+  <span class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
     {kicker}
   </span>
 

@@ -346,7 +346,7 @@
         {#key player.currentTrack?.id ?? "none"}
           <div in:scale={{ start: 0.94, duration: 280, easing: cubicOut }}>
             <AnimatedCover
-              class="w-[292px] h-[292px] rounded-3xl object-cover border border-[var(--border-strong)] shadow-modal"
+              class="w-[min(292px,calc(100vw-48px))] aspect-square rounded-3xl object-cover border border-[var(--border-strong)] shadow-modal"
               src={player.currentTrack?.cover_large_url}
               fallbackSrc={player.currentTrack?.cover_url}
               videoUrl={!device.isMobile ? (player.animatedCover?.square_url ?? null) : null}
@@ -499,13 +499,13 @@
           </span>
           {#if player.lyrics.type === "Synced"}
             <span
-              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] lg:text-[11px] font-bold bg-[var(--accent-soft)] text-[var(--accent-bright)]"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] lg:text-2xs font-bold bg-[var(--accent-soft)] text-[var(--accent-bright)]"
             >
               <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)]"></span>
               {t("lyrics.synced")}
             </span>
           {:else if player.lyrics.type === "Plain"}
-            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] lg:text-[11px] font-semibold bg-[var(--surface)] text-[var(--text-muted)]">
+            <span class="px-2.5 py-0.5 rounded-full text-[10.5px] lg:text-2xs font-semibold bg-[var(--surface)] text-[var(--text-muted)]">
               {t("lyrics.static")}
             </span>
           {/if}
@@ -636,7 +636,7 @@
               {#each stanza as item, lIdx (`${sIdx}:${lIdx}`)}
                 {#if item.isHeader}
                   <div class="party-static-align-wrap flex pt-1 pb-0.5 select-none">
-                    <span class="inline-flex items-center px-3 py-0.5 rounded-full text-[11px] lg:text-[12px] font-extrabold uppercase tracking-[0.11em] bg-[var(--accent-soft)]/80 text-[var(--accent-bright)] border border-[var(--accent-border)]/40">
+                    <span class="inline-flex items-center px-3 py-0.5 rounded-full text-2xs lg:text-[12px] font-extrabold uppercase tracking-[0.11em] bg-[var(--accent-soft)]/80 text-[var(--accent-bright)] border border-[var(--accent-border)]/40">
                       {item.text}
                     </span>
                   </div>

@@ -216,7 +216,7 @@
       <div class="min-w-0">
         {#if activeMobileCategory}
           <div class="md:hidden">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] leading-none">
+            <div class="text-2xs font-semibold uppercase tracking-wider text-[var(--text-muted)] leading-none">
               {t("settings.title")}
             </div>
             <h1 class="text-[21px] font-extrabold tracking-[-0.02em] leading-tight truncate mt-0.5">
@@ -236,7 +236,7 @@
 
     <button
       type="button"
-      class="px-2.5 py-1 rounded-full text-[11px] font-bold numeric shrink-0 transition-colors {updater.status === 'available'
+      class="px-2.5 py-1 rounded-full text-2xs font-bold numeric shrink-0 transition-colors {updater.status === 'available'
         ? 'bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-bright)]'
         : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]'}"
       onclick={() => {
@@ -391,7 +391,7 @@
                   <span class="w-1.5 h-1.5 rounded-full bg-[var(--gold-bright)] shrink-0"></span>
                 {/if}
               </div>
-              <div class="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+              <div class="text-2xs text-[var(--text-muted)] truncate mt-0.5">
                 {cat.summary}
               </div>
             </div>

@@ -119,7 +119,7 @@
               <Heart size={18} fill="currentColor" />
             </span>
             <div class="min-w-0">
-              <div class="text-[11px] font-bold uppercase tracking-[0.07em] text-[var(--accent-bright)]">
+              <div class="text-2xs font-bold uppercase tracking-[0.07em] text-[var(--accent-bright)]">
                 {t("artist.in_library")}
               </div>
               <div class="text-[14px] font-semibold truncate">
@@ -207,7 +207,7 @@
                     />
                   </button>
                   <div class="min-w-0 flex-1 flex flex-col gap-1.5">
-                    <span class="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent-bright)] tabular-nums">
+                    <span class="text-2xs font-bold uppercase tracking-[0.08em] text-[var(--accent-bright)] tabular-nums">
                       {isAlbumRelease ? t("album.badge_album") : t("artist.singles")}{latestRelease.year ? ` · ${latestRelease.year}` : ""}
                     </span>
                     <h3 class="text-[20px] xl:text-[22px] font-bold tracking-[-0.02em] leading-snug line-clamp-2 text-[var(--text)]">

@@ -208,7 +208,7 @@
     <button
       type="button"
       aria-current={player.sidebarTab === "player" ? "page" : undefined}
-      class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors {player.sidebarTab === 'player'
+      class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-semibold transition-colors {player.sidebarTab === 'player'
         ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       onclick={() => (player.sidebarTab = "player")}
@@ -220,7 +220,7 @@
       type="button"
       aria-current={player.sidebarTab === "lyrics" ? "page" : undefined}
       disabled={player.videoMode}
-      class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors {player.sidebarTab === 'lyrics'
+      class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-semibold transition-colors {player.sidebarTab === 'lyrics'
         ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       onclick={() => !player.videoMode && (player.sidebarTab = "lyrics")}
@@ -231,7 +231,7 @@
     <button
       type="button"
       aria-current={player.sidebarTab === "queue" ? "page" : undefined}
-      class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors {player.sidebarTab === 'queue'
+      class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-semibold transition-colors {player.sidebarTab === 'queue'
         ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       onclick={() => (player.sidebarTab = "queue")}
@@ -242,7 +242,7 @@
     <button
       type="button"
       aria-current={player.sidebarTab === "related" ? "page" : undefined}
-      class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-[11px] font-semibold transition-colors {player.sidebarTab === 'related'
+      class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl text-2xs font-semibold transition-colors {player.sidebarTab === 'related'
         ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
         : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       onclick={() => (player.sidebarTab = "related")}

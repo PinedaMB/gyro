@@ -282,7 +282,7 @@
     {/if}
 
     <div class="{hasBanner ? 'col-span-7' : 'col-span-12'} flex flex-col gap-2.5 min-w-0">
-      <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--accent-bright)]">
+      <span class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--accent-bright)]">
         {t("artist.popular").split(" ")[0] ? "Artista" : "Artist"}
       </span>
 

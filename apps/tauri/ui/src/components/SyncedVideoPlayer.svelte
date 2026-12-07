@@ -471,7 +471,7 @@
           {/if}
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-black/60 text-white/90 border border-white/15 numeric">
+          <span class="px-2.5 py-1 rounded-md text-2xs font-bold bg-black/60 text-white/90 border border-white/15 numeric">
             {player.videoStream.quality_label}
           </span>
           <button

@@ -52,7 +52,7 @@
 >
   {#if variant === "circle"}
     <div
-      class="relative w-full aspect-square rounded-full overflow-hidden bg-[var(--surface)] [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-square rounded-full overflow-hidden bg-[var(--surface)] shadow-card"
     >
       <CoverImage
         class="w-full h-full transition-transform duration-300 group-hover:scale-[1.04]"
@@ -73,7 +73,7 @@
     {/if}
   {:else if variant === "video"}
     <div
-      class="relative w-full aspect-video rounded-xl overflow-hidden bg-black/40 [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-video rounded-xl overflow-hidden bg-black/40 shadow-card"
     >
       <CoverImage
         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -111,7 +111,7 @@
     <div class="px-0.5 space-y-0.5 min-w-0 w-full">
       <strong
         class="block w-full text-[13.5px] md:text-[14px] font-bold {wrapTitleOnMobile
-          ? 'max-md:line-clamp-2 max-md:leading-snug max-md:whitespace-normal md:truncate'
+          ? 'line-clamp-2 leading-snug whitespace-normal md:line-clamp-none md:leading-normal md:truncate'
           : 'truncate'} {active ? 'text-[var(--accent-bright)]' : ''}"
       >
         {title}
@@ -124,7 +124,7 @@
     </div>
   {:else}
     <div
-      class="relative w-full aspect-square rounded-xl overflow-hidden bg-[var(--surface)] [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-square rounded-xl overflow-hidden bg-[var(--surface)] shadow-card"
     >
       <CoverImage
         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -161,7 +161,7 @@
     <div class="px-0.5 space-y-0.5 min-w-0 w-full">
       <strong
         class="block w-full text-[13.5px] md:text-[14px] font-bold {wrapTitleOnMobile
-          ? 'max-md:line-clamp-2 max-md:leading-snug max-md:whitespace-normal md:truncate'
+          ? 'line-clamp-2 leading-snug whitespace-normal md:line-clamp-none md:leading-normal md:truncate'
           : 'truncate'} {active ? 'text-[var(--accent-bright)]' : ''}"
       >
         {title}

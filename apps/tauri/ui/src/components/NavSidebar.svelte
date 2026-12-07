@@ -131,7 +131,7 @@
       {#if !collapsed}
         <span class="min-w-0 flex-1">
           <span class="block text-[13px] font-semibold truncate">{t("collection.favorites")}</span>
-          <span class="block text-[11px] text-[var(--text-muted)] numeric">
+          <span class="block text-2xs text-[var(--text-muted)] numeric">
             {player.favorites.length === 1
               ? t("collection.song_one")
               : t("collection.song_many", { count: player.favorites.length })}
@@ -163,7 +163,7 @@
         {#if !collapsed}
           <span class="min-w-0 flex-1">
             <span class="block text-[13px] font-semibold truncate">{pl.name}</span>
-            <span class="block text-[11px] text-[var(--text-muted)] numeric">
+            <span class="block text-2xs text-[var(--text-muted)] numeric">
               {pl.tracks.length === 1
                 ? t("collection.song_one")
                 : t("collection.song_many", { count: pl.tracks.length })}

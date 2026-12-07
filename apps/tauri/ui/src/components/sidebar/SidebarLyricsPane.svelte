@@ -503,7 +503,7 @@
       >
         {#if !selecting}
           <div class="sb-static-align-wrap flex">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--surface)]/75 border border-[var(--border)] text-[var(--text-muted)] select-none">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[var(--surface)]/75 border border-[var(--border)] text-[var(--text-muted)] select-none">
               <AlignLeft size={11} class="text-[var(--accent-bright)] opacity-85" />
               {t("lyrics.unsynced_notice")}
             </span>

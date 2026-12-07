@@ -304,10 +304,10 @@
     <div
       id={pickerId}
       transition:fly={{ y: -6, duration: 150, easing: cubicOut }}
-      class="absolute right-2 top-full mt-1 z-40 w-[236px] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_18px_44px_rgba(0,0,0,0.6)] p-1.5 select-none"
+      class="absolute right-2 top-full mt-1 z-[var(--z-menu)] w-[236px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover p-1.5 select-none"
     >
       <div class="flex items-center justify-between px-2.5 pt-1 pb-1.5 mb-1 border-b border-[var(--border)]">
-        <span class="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+        <span class="text-2xs font-bold uppercase tracking-[0.06em] text-[var(--text-muted)]">
           {t("collection.add_to_playlist").replace(/:$/, "")}
         </span>
         <button
@@ -321,7 +321,7 @@
       </div>
 
       {#if player.userPlaylists.length > 0}
-        <div class="max-h-44 overflow-y-auto scroll-y space-y-0.5 mb-1">
+        <div class="max-h-44 scroll-y space-y-0.5 mb-1">
           {#each player.userPlaylists as playlist (playlist.id)}
             {@const alreadyIn = playlist.tracks.some((tr) => tr.id === track.id)}
             <button

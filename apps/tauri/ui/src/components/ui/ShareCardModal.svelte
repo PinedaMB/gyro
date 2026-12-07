@@ -143,7 +143,7 @@
     <div class="flex items-center justify-center rounded-2xl bg-[var(--bg)]/50 border border-[var(--border)]/70 p-3 sm:p-4 md:p-5 min-h-[260px]">
       <canvas
         bind:this={canvasEl}
-        class="rounded-2xl [box-shadow:var(--shadow-hero)] {canvasClass}"
+        class="rounded-2xl shadow-hero {canvasClass}"
       ></canvas>
     </div>
 

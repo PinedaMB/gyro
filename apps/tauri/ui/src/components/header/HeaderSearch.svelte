@@ -276,7 +276,7 @@
   {#if popoverOpen && hasPopoverContent}
     <div
       transition:fly={{ y: -6, duration: 160, easing: cubicOut }}
-      class="absolute inset-x-3 top-[calc(100%+4px)] md:inset-x-0 md:top-[calc(100%+8px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_20px_48px_rgba(0,0,0,0.55)] overflow-hidden py-1.5 z-50"
+      class="absolute inset-x-3 top-[calc(100%+4px)] md:inset-x-0 md:top-[calc(100%+8px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover overflow-hidden py-1.5 z-[var(--z-popover)]"
       role="listbox"
     >
       <div
@@ -300,7 +300,7 @@
 
       <div
         bind:this={listboxEl}
-        class="px-1.5 space-y-0.5 max-h-[min(420px,55dvh)] md:max-h-[420px] overflow-y-auto overscroll-contain scroll-y"
+        class="px-1.5 space-y-0.5 max-h-[min(420px,55dvh)] md:max-h-[420px] overscroll-contain scroll-y"
       >
         {#if showingHistory}
           {#each player.recentSearches as entry, i (entry.key)}
@@ -336,7 +336,7 @@
                   />
                   <div class="min-w-0 flex-1">
                     <div class="text-[13px] font-bold truncate">{entry.artist.name}</div>
-                    <div class="text-[11px] text-[var(--text-muted)]">{t("explore.artist_pill")}</div>
+                    <div class="text-2xs text-[var(--text-muted)]">{t("explore.artist_pill")}</div>
                   </div>
                 </button>
               {:else if entry.kind === "track"}
@@ -353,7 +353,7 @@
                   />
                   <div class="min-w-0 flex-1">
                     <div class="text-[13px] font-bold truncate">{entry.track.title}</div>
-                    <div class="text-[11px] text-[var(--text-muted)] truncate">{entry.track.artist}</div>
+                    <div class="text-2xs text-[var(--text-muted)] truncate">{entry.track.artist}</div>
                   </div>
                 </button>
               {:else}
@@ -370,7 +370,7 @@
                   />
                   <div class="min-w-0 flex-1">
                     <div class="text-[13px] font-bold truncate">{entry.album.title}</div>
-                    <div class="text-[11px] text-[var(--text-muted)] truncate">
+                    <div class="text-2xs text-[var(--text-muted)] truncate">
                       {t("album.badge_album")}{entry.album.artist ? ` · ${entry.album.artist}` : ""}
                     </div>
                   </div>
@@ -456,7 +456,7 @@
               />
               <div class="min-w-0 flex-1">
                 <div class="text-[13px] font-bold truncate">{artist.name}</div>
-                <div class="text-[11px] text-[var(--text-muted)]">{t("explore.artist_pill")}</div>
+                <div class="text-2xs text-[var(--text-muted)]">{t("explore.artist_pill")}</div>
               </div>
             </button>
           {/each}
@@ -481,7 +481,7 @@
               />
               <div class="min-w-0 flex-1">
                 <div class="text-[13px] font-bold truncate">{track.title}</div>
-                <div class="text-[11px] text-[var(--text-muted)] truncate">{track.artist}</div>
+                <div class="text-2xs text-[var(--text-muted)] truncate">{track.artist}</div>
               </div>
               <Play
                 size={14}
@@ -513,7 +513,7 @@
               />
               <div class="min-w-0 flex-1">
                 <div class="text-[13px] font-bold truncate">{album.title}</div>
-                <div class="text-[11px] text-[var(--text-muted)] truncate">
+                <div class="text-2xs text-[var(--text-muted)] truncate">
                   {t("album.badge_album")}{album.artist ? ` · ${album.artist}` : ""}
                 </div>
               </div>

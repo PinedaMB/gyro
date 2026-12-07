@@ -136,7 +136,7 @@
 
       {#if player.isSpinGuest && player.spinRemoteConn.status === "connected"}
         <span
-          class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 bg-[var(--surface)] text-[var(--text-muted)]"
+          class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold shrink-0 bg-[var(--surface)] text-[var(--text-muted)]"
         >
           {#if player.spinRemoteConn.allowControls}
             <Unlock size={11} class="text-[var(--accent-bright)]" />

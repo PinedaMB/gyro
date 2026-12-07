@@ -74,7 +74,7 @@
             </button>
 
             <div class="min-w-0 flex-1 pt-1 flex flex-col gap-1">
-              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--accent-bright)]">
+              <span class="inline-flex items-center gap-1.5 text-2xs font-bold uppercase tracking-[0.08em] text-[var(--accent-bright)]">
                 {#if player.isPlaying}
                   <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)] animate-pulse"></span>
                 {/if}
@@ -185,7 +185,7 @@
             {/if}
           </span>
           {#if player.durationSecs > 0}
-            <span class="text-[11px] text-[var(--text-muted)] numeric">
+            <span class="text-2xs text-[var(--text-muted)] numeric">
               {formatDuration(displayPos)} / {formatDuration(player.durationSecs)}
             </span>
           {/if}

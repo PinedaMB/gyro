@@ -17,7 +17,7 @@
   <button
     type="button"
     aria-current={homeActive ? "page" : undefined}
-    class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-[11px] font-semibold transition-colors {homeActive
+    class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-2xs font-semibold transition-colors {homeActive
       ? 'text-[var(--accent-bright)]'
       : 'text-[var(--text-muted)]'}"
     onclick={() => player.navigateTab("home")}
@@ -36,7 +36,7 @@
   <button
     type="button"
     aria-current={exploreActive ? "page" : undefined}
-    class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-[11px] font-semibold transition-colors {exploreActive
+    class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-2xs font-semibold transition-colors {exploreActive
       ? 'text-[var(--accent-bright)]'
       : 'text-[var(--text-muted)]'}"
     onclick={() => player.navigateTab("explore")}
@@ -55,7 +55,7 @@
   <button
     type="button"
     aria-current={collectionActive ? "page" : undefined}
-    class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-[11px] font-semibold transition-colors {collectionActive
+    class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-2xs font-semibold transition-colors {collectionActive
       ? 'text-[var(--accent-bright)]'
       : 'text-[var(--text-muted)]'}"
     onclick={() => player.navigateTab("collection")}

@@ -429,7 +429,7 @@
           <ListMusic size={14} class="text-[var(--accent-bright)] shrink-0" />
           <span class="truncate">{t("lyrics.source_label")}</span>
         </span>
-        <span class="flex items-center gap-1 text-[11px] text-[var(--text-muted)] shrink-0">
+        <span class="flex items-center gap-1 text-2xs text-[var(--text-muted)] shrink-0">
           {#if player.lyricsSourcesLoading}
             <Loader2 size={12} class="animate-spin" />
           {:else}
@@ -601,7 +601,7 @@
         {@const active = player.lyricsFontSize === fs.id}
         <button
           type="button"
-          class="w-8 h-6 rounded-[7px] text-[11px] font-bold inline-flex items-center justify-center transition-colors {active
+          class="w-8 h-6 rounded-[7px] text-2xs font-bold inline-flex items-center justify-center transition-colors {active
             ? 'bg-[var(--accent)] text-white'
             : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => player.setLyricsFontSize(fs.id)}
@@ -698,7 +698,7 @@
     {:else if open}
       <div
         transition:scale={{ start: 0.95, duration: 130, easing: cubicOut }}
-        class="absolute right-0 top-9 z-30 w-[280px] max-h-[72vh] overflow-y-auto p-2 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_16px_40px_rgba(0,0,0,0.55)] space-y-1.5 origin-top-right"
+        class="absolute right-0 top-9 z-[var(--z-popover)] w-[280px] max-w-[calc(100vw-24px)] max-h-[72vh] scroll-y p-2 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover space-y-1.5 origin-top-right"
       >
         {@render desktopOptionsContent()}
       </div>

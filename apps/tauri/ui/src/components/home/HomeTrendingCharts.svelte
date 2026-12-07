@@ -22,7 +22,7 @@
 
 {#if chartTracks.length > 0}
   <section class="mt-6 flex flex-col gap-3" id="trending-hits">
-    <div class="flex items-center justify-between gap-3 max-md:flex-wrap max-md:gap-y-2">
+    <div class="flex flex-wrap md:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
       <h2 class="section-title">{t("home.trending_hits")}</h2>
       <SegmentedControl
         options={chartOptions}

@@ -83,7 +83,7 @@
               {t("whats_new.title")}
             </h2>
             <span
-              class="px-2 py-0.5 rounded-full text-[11px] font-bold numeric bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/40"
+              class="px-2 py-0.5 rounded-full text-2xs font-bold numeric bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/40"
             >
               v{currentRelease?.version ?? currentNorm}
             </span>
@@ -105,7 +105,7 @@
     </header>
 
     <!-- Body -->
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain px-4 sm:px-6 py-4 space-y-4">
+    <div class="flex-1 min-h-0 scroll-y overscroll-contain px-4 sm:px-6 py-4 space-y-4">
       {#if currentRelease}
         <ul class="space-y-3.5">
           {#each currentRelease.items as item, idx (idx)}

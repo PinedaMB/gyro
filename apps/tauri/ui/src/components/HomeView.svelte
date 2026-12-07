@@ -289,7 +289,7 @@
             >
               <Download size={13} aria-hidden="true" />
               {t("home.chip_downloaded")}
-              <span class="text-[11px] opacity-75 font-mono tabular-nums">· {downloadedTracks.length}</span>
+              <span class="text-2xs opacity-75 font-mono tabular-nums">· {downloadedTracks.length}</span>
             </button>
           {/if}
 

@@ -106,7 +106,7 @@
   aria-label={sg("search.aria")}
 >
   <div class="flex items-center justify-between gap-2 mb-3.5">
-    <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
+    <span class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
       {sg("search.header")}
     </span>
     {#if searching}

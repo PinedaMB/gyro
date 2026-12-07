@@ -155,7 +155,7 @@
   {#if openPopover === "volume"}
     <div
       transition:fly={{ y: 8, duration: 170, easing: cubicOut }}
-      class="absolute bottom-12 left-1/2 -translate-x-1/2 w-[272px] p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] [box-shadow:var(--shadow-popover)] z-30 space-y-2.5"
+      class="absolute bottom-12 left-1/2 -translate-x-1/2 w-[272px] max-w-[calc(100vw-24px)] p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover z-[var(--z-popover)] space-y-2.5"
     >
       <div class="flex items-center justify-between text-[12px]">
         <span class="font-semibold text-[var(--text-muted)]">{t("player.volume")}</span>
@@ -196,7 +196,7 @@
   {:else if openPopover === "timer"}
     <div
       transition:fly={{ y: 8, duration: 170, easing: cubicOut }}
-      class="absolute bottom-12 left-1/2 -translate-x-1/2 w-[272px] p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] [box-shadow:var(--shadow-popover)] z-30 space-y-2.5"
+      class="absolute bottom-12 left-1/2 -translate-x-1/2 w-[272px] max-w-[calc(100vw-24px)] p-3.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover z-[var(--z-popover)] space-y-2.5"
     >
       <div class="flex items-center justify-between text-[12px]">
         <span class="font-semibold text-[var(--text-muted)]">{t("player.sleep_timer")}</span>

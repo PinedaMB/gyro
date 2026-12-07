@@ -159,7 +159,7 @@
               <div class="space-y-0.5">
                 <div class="text-[var(--danger-text)]">{t("updater.error")}</div>
                 {#if updater.errorMessage}
-                  <div class="text-[11px] text-[var(--text-muted)] break-words">
+                  <div class="text-2xs text-[var(--text-muted)] break-words">
                     {updater.errorMessage}
                   </div>
                 {/if}
@@ -368,7 +368,7 @@
 
     <!-- Dedication typography -->
     <div class="relative mt-3.5 space-y-1.5">
-      <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
+      <p class="text-2xs font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
         Para
       </p>
       <p class="text-[20px] font-black tracking-tight inline-flex items-center justify-center gap-1.5 leading-tight">

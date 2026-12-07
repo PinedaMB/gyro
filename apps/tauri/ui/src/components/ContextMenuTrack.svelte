@@ -73,7 +73,7 @@
     <div class="{device.isMobile ? 'text-[14.5px]' : 'text-[12.5px]'} font-bold truncate leading-tight">
       {track.title}
     </div>
-    <div class="{device.isMobile ? 'text-[12px]' : 'text-[11px]'} text-[var(--text-muted)] truncate mt-0.5">
+    <div class="{device.isMobile ? 'text-[12px]' : 'text-2xs'} text-[var(--text-muted)] truncate mt-0.5">
       {track.artist}{track.album ? ` · ${track.album}` : ""}
     </div>
   </div>
@@ -119,7 +119,7 @@
       }}
     >
       <Play size={17} fill="currentColor" class="translate-x-[1px]" />
-      <span class="text-[11px] font-semibold truncate max-w-full">{t("home.play")}</span>
+      <span class="text-2xs font-semibold truncate max-w-full">{t("home.play")}</span>
     </button>
     <button
       type="button"
@@ -131,7 +131,7 @@
       }}
     >
       <ListStart size={17} />
-      <span class="text-[11px] font-semibold truncate max-w-full">{t("party.up_next")}</span>
+      <span class="text-2xs font-semibold truncate max-w-full">{t("party.up_next")}</span>
     </button>
     <button
       type="button"
@@ -143,7 +143,7 @@
       }}
     >
       <ListPlus size={17} />
-      <span class="text-[11px] font-semibold truncate max-w-full">{t("player.tab_queue")}</span>
+      <span class="text-2xs font-semibold truncate max-w-full">{t("player.tab_queue")}</span>
     </button>
     <button
       type="button"
@@ -152,7 +152,7 @@
       onclick={() => void startTrackRadio(track)}
     >
       <Radio size={17} />
-      <span class="text-[11px] font-semibold truncate max-w-full">Radio</span>
+      <span class="text-2xs font-semibold truncate max-w-full">Radio</span>
     </button>
   </div>
 {:else}
@@ -246,7 +246,7 @@
 {#if showPlaylists}
   <div
     transition:fly={{ y: -4, duration: 130, easing: cubicOut }}
-    class="mx-1 my-1.5 p-1.5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-0.5 max-h-40 overflow-y-auto scroll-y"
+    class="mx-1 my-1.5 p-1.5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-0.5 max-h-40 scroll-y"
   >
     {#each player.userPlaylists as pl (pl.id)}
       {@const alreadyIn = pl.tracks.some((tr) => tr.id === track.id)}

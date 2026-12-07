@@ -163,7 +163,7 @@
               fallbackIcon="👤"
             />
             <div class="min-w-0 flex-1 flex flex-col gap-1">
-              <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--accent-bright)]">
+              <span class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--accent-bright)]">
                 {t("explore.artist_pill")}
               </span>
               <h3 class="m-0 text-[22px] font-bold tracking-[-0.02em] leading-tight truncate text-[var(--text)]">

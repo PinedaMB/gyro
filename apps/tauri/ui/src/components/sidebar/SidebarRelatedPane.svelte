@@ -107,7 +107,7 @@
             >
               <CoverImage class="w-full aspect-square rounded-[8px]" src={album.cover_url} alt={album.title} />
               <span class="text-[12px] font-semibold truncate w-full">{album.title}</span>
-              <span class="text-[11px] text-[var(--text-muted)] truncate w-full">{album.artist}</span>
+              <span class="text-2xs text-[var(--text-muted)] truncate w-full">{album.artist}</span>
             </button>
           {/each}
         </div>

@@ -20,7 +20,7 @@
     />
     <div class="min-w-0 flex flex-col gap-1.5">
       <span
-        class="self-start text-[11px] font-extrabold tracking-[0.08em] px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-bright)]"
+        class="self-start text-2xs font-extrabold tracking-[0.08em] px-2.5 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-bright)]"
       >
         {t("home.featured")}
       </span>

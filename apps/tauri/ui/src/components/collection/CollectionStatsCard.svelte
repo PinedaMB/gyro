@@ -122,7 +122,7 @@
         <!-- Quick stat pills -->
         <div class="grid grid-cols-2 gap-2.5 pt-2">
           <div class="p-3 rounded-xl bg-[var(--bg)]/50 border border-[var(--border)]">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+            <div class="text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
               <Clock size={12} />
               {t("stats.total_time")}
             </div>
@@ -131,7 +131,7 @@
             </div>
           </div>
           <div class="p-3 rounded-xl bg-[var(--bg)]/50 border border-[var(--border)]">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
+            <div class="text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
               <Sparkles size={12} />
               {t("stats.total_plays")}
             </div>
@@ -144,7 +144,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           {#if topTracks.length > 0}
             <div class="space-y-1.5">
-              <h4 class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <h4 class="text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {t("stats.top_tracks")}
               </h4>
               <div class="space-y-1">
@@ -164,9 +164,9 @@
                     />
                     <div class="min-w-0 flex-1">
                       <div class="text-[12.5px] font-bold truncate">{entry.track.title}</div>
-                      <div class="text-[11px] text-[var(--text-muted)] truncate">{entry.track.artist}</div>
+                      <div class="text-2xs text-[var(--text-muted)] truncate">{entry.track.artist}</div>
                     </div>
-                    <span class="text-[11px] font-semibold text-[var(--text-muted)] numeric shrink-0 group-hover:hidden">
+                    <span class="text-2xs font-semibold text-[var(--text-muted)] numeric shrink-0 group-hover:hidden">
                       {t("stats.plays_count", { count: entry.plays })}
                     </span>
                     <Play size={14} fill="currentColor" class="hidden group-hover:block text-[var(--accent-bright)] shrink-0 mr-1" />
@@ -178,7 +178,7 @@
 
           {#if topArtists.length > 0}
             <div class="space-y-1.5">
-              <h4 class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+              <h4 class="text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {t("stats.top_artists")}
               </h4>
               <div class="space-y-1">
@@ -199,7 +199,7 @@
                       fallbackIcon="👤"
                     />
                     <span class="text-[13px] font-bold truncate flex-1">{artist.name}</span>
-                    <span class="text-[11px] font-semibold text-[var(--text-muted)] numeric shrink-0">
+                    <span class="text-2xs font-semibold text-[var(--text-muted)] numeric shrink-0">
                       {t("stats.plays_count", { count: artist.plays })}
                     </span>
                   </button>

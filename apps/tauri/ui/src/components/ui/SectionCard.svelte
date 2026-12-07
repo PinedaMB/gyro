@@ -24,7 +24,7 @@
 
 <section bind:this={rootEl} class="space-y-2.5 {className}">
   <h2
-    class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1"
+    class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] flex items-center gap-1.5 px-1"
   >
     {#if icon}
       <span class="text-[var(--accent-bright)] inline-flex items-center shrink-0" aria-hidden="true">

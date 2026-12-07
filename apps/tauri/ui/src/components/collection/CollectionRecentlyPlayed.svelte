@@ -99,7 +99,7 @@
       {#each groupedRecent as group (group.key)}
         <div class="space-y-1.5">
           {#if groupedRecent.length > 1 || group.key !== "today"}
-            <h3 class="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] px-1">
+            <h3 class="text-2xs font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] px-1">
               {group.label}
             </h3>
           {/if}

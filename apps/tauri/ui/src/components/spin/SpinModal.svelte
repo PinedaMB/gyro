@@ -111,7 +111,7 @@
     </header>
 
     <!-- Body -->
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-y px-4 py-4 sm:p-5 space-y-4">
+    <div class="flex-1 min-h-0 scroll-y px-4 py-4 sm:p-5 space-y-4">
       <div class="max-w-[420px] md:max-w-[380px] mx-auto w-full">
         <SegmentedControl
           options={tabOptions}

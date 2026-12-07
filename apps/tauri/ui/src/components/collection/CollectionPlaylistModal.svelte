@@ -196,7 +196,7 @@
       </button>
     </div>
 
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain px-5 py-4 sm:px-6 sm:py-5 flex flex-col gap-4 sm:gap-5">
+    <div class="flex-1 min-h-0 scroll-y overscroll-contain px-5 py-4 sm:px-6 sm:py-5 flex flex-col gap-4 sm:gap-5">
 
     {#if !editing && !player.isOffline}
       <div class="flex justify-start">
@@ -255,7 +255,7 @@
         <div class="flex items-center gap-2 mt-1.5">
           <button
             type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
             onclick={() => coverInputEl?.click()}
           >
             <ImagePlus size={11} />
@@ -264,7 +264,7 @@
           {#if formCover}
             <button
               type="button"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold text-red-400 hover:bg-red-500/15 transition-colors"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold text-red-400 hover:bg-red-500/15 transition-colors"
               onclick={() => (formCover = null)}
             >
               <Trash2 size={11} />
@@ -285,7 +285,7 @@
               {t("url.import_label")}
             </span>
             {#if parsedImport}
-              <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent-bright)]">
+              <span class="inline-flex items-center gap-1 text-2xs font-bold text-[var(--accent-bright)]">
                 <Check size={12} strokeWidth={3} />
                 {t("url.import_valid")}
               </span>
@@ -332,7 +332,7 @@
         <span class="text-[var(--text-muted)]">{t("collection.modal_color")}</span>
         <button
           type="button"
-          class="px-2.5 py-0.5 rounded-full text-[11px] font-bold transition-colors {formColor === null
+          class="px-2.5 py-0.5 rounded-full text-2xs font-bold transition-colors {formColor === null
             ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
             : 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => (formColor = null)}
