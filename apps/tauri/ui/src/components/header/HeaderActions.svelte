@@ -34,10 +34,7 @@
     <button
       type="button"
       disabled={player.isOffline && !spinLive}
-      class="relative inline-flex items-center justify-center gap-1.5 h-9 md:h-8 px-2.5 md:px-3 rounded-full text-[12.5px] font-semibold border transition-[transform,background-color,border-color,color] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed {player.spinOpen ||
-      spinLive
-        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-        : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)]'}"
+      class="relative inline-flex items-center justify-center gap-1.5 h-9 md:h-8 px-2.5 md:px-3 rounded-full text-[12.5px] font-semibold transition-[transform,background-color,border-color,color] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed {player.spinOpen || spinLive ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
       title={spinTitle}
       aria-label={spinTitle}
       aria-pressed={player.spinOpen}
@@ -55,15 +52,13 @@
     <button
       type="button"
       disabled={player.videoMode}
-      class="hidden md:inline-flex items-center justify-center gap-1.5 h-8 px-2.5 lg:px-3 rounded-full text-[12.5px] font-semibold border transition-[transform,background-color,border-color,color] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed {player.partyMode
-        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-        : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)]'}"
+      class="hidden md:inline-flex items-center justify-center gap-1.5 h-8 px-2.5 lg:px-3 rounded-full text-[12.5px] font-semibold transition-[transform,background-color,border-color,color] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed {player.partyMode ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
       title={t("header.party_mode")}
       aria-label={t("header.party_mode")}
       aria-pressed={player.partyMode}
       onclick={() => player.togglePartyMode()}
     >
-      <PartyPopper size={14} class={player.partyMode ? "" : "text-[var(--accent-bright)]"} />
+      <PartyPopper size={14} class={player.partyMode ?"":"text-[var(--accent-bright)]"} />
       <span class="hidden lg:inline">{t("header.party_short")}</span>
     </button>
   </div>
@@ -85,9 +80,7 @@
 
   <button
     type="button"
-    class="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-[transform,background-color,border-color,color] active:scale-95 {player.sidebarOpen
-      ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]/60 text-[var(--accent-bright)]'
-      : 'bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+    class="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg transition-[transform,background-color,border-color,color] active:scale-95 {player.sidebarOpen ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
     title={t("header.toggle_sidebar")}
     aria-label={t("header.toggle_sidebar")}
     aria-expanded={player.sidebarOpen}

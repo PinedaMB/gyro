@@ -125,20 +125,12 @@
 
 <div
   bind:this={rootEl}
-  class="relative {variant === 'field' ? 'block w-full' : 'inline-block'} {className}"
+  class="relative {variant ==='field'?'block w-full':'inline-block'} {className}"
 >
   <button
     bind:this={triggerEl}
     type="button"
-    class={variant === "field"
-      ? `w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[var(--bg)]/65 hover:bg-[var(--surface-hover)] border transition-colors text-left ${
-          open ? "border-[var(--accent-border)]" : "border-[var(--border)] hover:border-[var(--border-strong)]"
-        }`
-      : `inline-flex items-center gap-2 h-8.5 px-3 rounded-full text-[12.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border transition-colors active:scale-[0.98] ${
-          open
-            ? "border-[var(--accent-border)] text-[var(--text)]"
-            : "border-[var(--border)] hover:border-[var(--border-strong)] text-[var(--text)]"
-        }`}
+    class={variant ==="field"? `w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[var(--bg)]/65 hover:bg-[var(--surface-hover)] transition-colors text-left ${ open ?"":""}` : `inline-flex items-center gap-2 h-8.5 px-3 rounded-full text-[12.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-colors active:scale-[0.98] ${ open ?"text-[var(--text)]":"text-[var(--text)]"}`}
     aria-haspopup="listbox"
     aria-expanded={open}
     aria-controls={open ? listboxId : undefined}
@@ -154,15 +146,13 @@
           {@render leading()}
         </span>
       {/if}
-      <span class="truncate {variant === 'field' ? 'flex-1 text-[13px]' : 'max-w-[130px]'}">
+      <span class="truncate {variant ==='field'?'flex-1 text-[13px]':'max-w-[130px]'}">
         {selectedLabel}
       </span>
     {/if}
     <ChevronDown
       size={variant === "field" ? 15 : 14}
-      class="text-[var(--text-muted)] shrink-0 transition-transform duration-150 {open
-        ? 'rotate-180'
-        : ''}"
+      class="text-[var(--text-muted)] shrink-0 transition-transform duration-150 {open ?'rotate-180':''}"
     />
   </button>
 
@@ -173,14 +163,7 @@
       role="listbox"
       aria-label={ariaLabel}
       tabindex="-1"
-      class="absolute z-[var(--z-popover)] max-h-72 scroll-y bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover p-1.5 {effectiveAlign ===
-      'stretch'
-        ? 'left-0 right-0 rounded-xl space-y-0.5'
-        : effectiveAlign === 'left'
-          ? 'left-0 w-48 rounded-2xl'
-          : 'right-0 w-48 rounded-2xl'} {openUpward
-        ? 'bottom-[calc(100%+6px)]'
-        : 'top-[calc(100%+6px)]'}"
+      class="absolute z-[var(--z-popover)] max-h-72 scroll-y bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover p-1.5 {effectiveAlign ==='stretch'?'left-0 right-0 rounded-xl space-y-0.5': effectiveAlign ==='left'?'left-0 w-48 rounded-2xl':'right-0 w-48 rounded-2xl'} {openUpward ?'bottom-[calc(100%+6px)]':'top-[calc(100%+6px)]'}"
       onkeydown={handleListKeydown}
     >
       {#each options as opt, i (opt.value)}
@@ -192,12 +175,7 @@
           role="option"
           aria-selected={active}
           tabindex={i === activeIdx ? 0 : -1}
-          class="w-full flex items-center justify-between gap-2 text-left transition-colors {variant ===
-          'field'
-            ? 'px-2.5 py-2 rounded-lg text-[12.5px]'
-            : 'px-3 py-2 rounded-xl text-[13px]'} {active
-            ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] font-semibold'
-            : 'text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+          class="w-full flex items-center justify-between gap-2 text-left transition-colors {variant ==='field'?'px-2.5 py-2 rounded-lg text-[12.5px]':'px-3 py-2 rounded-xl text-[13px]'} {active ?'bg-[var(--accent-soft)] text-[var(--accent-bright)] font-semibold':'text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
           onfocus={() => (activeIdx = i)}
           onclick={() => select(opt)}
         >

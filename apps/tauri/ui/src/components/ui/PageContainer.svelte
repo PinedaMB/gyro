@@ -29,8 +29,8 @@
 
   const paddingClass = $derived(
     padding === "detail"
-      ? "px-4 sm:px-8 pt-[calc(0.75rem+var(--safe-top))] sm:pt-5"
-      : "px-3.5 pt-3.5 md:px-7 md:pt-5",
+      ? "px-5 sm:px-8 pt-[calc(0.75rem+var(--safe-top))] sm:pt-6"
+      : "px-5 pt-4 md:px-8 md:pt-6",
   );
 
   const bottomClass = $derived(

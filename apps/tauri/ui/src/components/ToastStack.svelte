@@ -11,21 +11,18 @@
 
   let { bottomClass }: Props = $props();
 
-  function toneClasses(kind: ToastKind): { border: string; icon: string } {
+  function toneClasses(kind: ToastKind): { icon: string } {
     if (kind === "error") {
       return {
-        border: "border-[var(--danger)]/45",
         icon: "bg-[var(--danger)]/15 text-[var(--danger-text)]",
       };
     }
     if (kind === "success") {
       return {
-        border: "border-[var(--accent-border)]/55",
         icon: "bg-[var(--accent-soft)] text-[var(--accent-bright)]",
       };
     }
     return {
-      border: "border-[var(--border-strong)]",
       icon: "bg-[var(--surface)] text-[var(--text-muted)]",
     };
   }
@@ -42,7 +39,7 @@
       in:fly={{ y: 12, duration: 180, easing: cubicOut }}
       out:fade={{ duration: 130 }}
       role={toast.kind === "error" ? "alert" : "status"}
-      class="pointer-events-auto flex items-center gap-2.5 pl-2.5 pr-2 py-2 rounded-2xl bg-[var(--bg-elevated)] border {tone.border} shadow-popover text-[var(--text)]"
+      class="pointer-events-auto flex items-center gap-2.5 pl-2.5 pr-2 py-2 rounded-2xl bg-[var(--bg-elevated)] shadow-popover text-[var(--text)]"
     >
       <span
         class="w-6 h-6 rounded-xl inline-flex items-center justify-center shrink-0 {tone.icon}"

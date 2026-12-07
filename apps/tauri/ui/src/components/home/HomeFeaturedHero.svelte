@@ -10,7 +10,7 @@
 
 <section class="mt-5 md:mt-6">
   <div
-    class="flex items-center gap-3 p-3 md:gap-6 md:py-5 md:px-6 rounded-[18px] border border-[var(--border)] shadow-[var(--card-shadow)] md:shadow-hero"
+    class="flex items-center gap-3 p-3 md:gap-6 md:py-5 md:px-6 rounded-[18px] shadow-[var(--card-shadow)] md:shadow-hero"
     style="background: linear-gradient(135deg, rgba(var(--ambient-rgb), var(--ambient-card-a)), var(--card-bg) 68%);"
   >
     <CoverImage

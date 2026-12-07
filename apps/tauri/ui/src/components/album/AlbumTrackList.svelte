@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Search, X } from "lucide-svelte";
+  import { Clock, Search, X } from "lucide-svelte";
   import TrackRow from "../TrackRow.svelte";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
@@ -7,11 +7,12 @@
 
   interface Props {
     title: string;
+    isPlaylist?: boolean;
     tracks: Track[];
     loading: boolean;
   }
 
-  let { title, tracks, loading }: Props = $props();
+  let { title, isPlaylist = false, tracks, loading }: Props = $props();
   let filterText = $state("");
 
   let filteredEntries = $derived.by(() => {
@@ -31,11 +32,19 @@
     }
     return out;
   });
+
+  let trackCountLabel = $derived(
+    filterText.trim()
+      ? `${filteredEntries.length} / ${tracks.length}`
+      : tracks.length === 1
+        ? t("collection.song_one")
+        : t("collection.song_many", { count: tracks.length }),
+  );
 </script>
 
 <section class="min-w-0 flex flex-col gap-3">
   {#if loading}
-    <div class="divide-y divide-[var(--border)] animate-pulse" aria-busy="true">
+    <div class="rounded-2xl bg-[var(--surface-panel)] p-2.5 divide-y divide-[var(--border-hairline)] animate-pulse" aria-busy="true">
       {#each [0, 1, 2, 3, 4, 5, 6, 7] as _}
         <div class="flex items-center gap-4 py-3.5 px-3">
           <div class="w-6 h-4 rounded bg-[var(--skeleton-soft)]"></div>
@@ -49,9 +58,12 @@
     </div>
   {:else if tracks.length > 0}
     {#if tracks.length > 6}
-      <div class="flex items-center justify-end">
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)] px-1 numeric">
+          {trackCountLabel}
+        </span>
         <div
-          class="flex items-center gap-2 w-full sm:w-[260px] h-9 px-3.5 rounded-full bg-[var(--surface)] focus-within:bg-[var(--surface-hover)] transition-colors"
+          class="flex items-center gap-2 w-full sm:w-[260px] h-9 px-3.5 rounded-full bg-[var(--surface)] border border-transparent focus-within:border-[var(--accent-border)] focus-within:bg-[var(--surface-hover)] transition-colors"
         >
           <Search size={13} class="text-[var(--text-muted)] shrink-0" />
           <input
@@ -77,17 +89,28 @@
     {#if filteredEntries.length === 0}
       <p class="text-[13px] text-[var(--text-muted)] py-10 text-center">{t("filter.no_matches")}</p>
     {:else}
-      <div
-        class="rounded-2xl bg-[var(--surface-panel)] p-2 sm:p-2.5 flex flex-col gap-0.5"
-        style="box-shadow: var(--card-shadow);"
-      >
-        {#each filteredEntries as { track, originalIndex } (track.id + ":" + originalIndex)}
-          <TrackRow
-            {track}
-            number={originalIndex + 1}
-            onPlay={() => player.replaceQueueAndPlay(tracks, originalIndex, title)}
-          />
-        {/each}
+      <div class="rounded-2xl bg-[var(--surface-panel)] shadow-card p-2 sm:p-2.5 flex flex-col gap-0.5">
+        <div
+          class="hidden md:flex items-center gap-3 px-3 pb-2 mb-1 border-b border-[var(--border-hairline)] text-2xs font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]"
+          aria-hidden="true"
+        >
+          <span class="w-6 text-center shrink-0">#</span>
+          <span class="flex-1 min-w-0 pl-1">{t("collection.sort_title")}</span>
+          <span class="pr-2 shrink-0 inline-flex items-center">
+            <Clock size={13} />
+          </span>
+        </div>
+
+        <div class="track-list">
+          {#each filteredEntries as { track, originalIndex } (track.id + ":" + originalIndex)}
+            <TrackRow
+              {track}
+              number={originalIndex + 1}
+              showAlbum={isPlaylist}
+              onPlay={() => player.replaceQueueAndPlay(tracks, originalIndex, title)}
+            />
+          {/each}
+        </div>
       </div>
     {/if}
   {:else}

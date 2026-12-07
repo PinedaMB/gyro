@@ -58,29 +58,30 @@
 
   <div
     transition:miniDock
-    role="region"
-    aria-label={t("player.tab_player")}
-    oncontextmenu={(e) => contextMenu.openTrackMenu(e, track)}
-    class="relative z-30 shrink-0 w-full overflow-hidden bg-[var(--bg-elevated)] md:bg-[var(--bg-sidebar)]/95 md:backdrop-blur-md border-t border-[var(--border)] md:border-[var(--border-hairline)]"
-    style="background-image: linear-gradient(95deg, rgba(var(--ambient-rgb), var(--ambient-mini-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-mini-b)) 42%, transparent 100%);"
+    class="relative z-30 shrink-0 w-full px-3 pb-2 pt-1 md:p-0"
   >
-    <!-- Mobile thin top progress bar -->
     <div
-      class="md:hidden pointer-events-none absolute left-0 right-0 top-0 h-[2.5px] bg-[var(--control-track)] overflow-hidden"
-      aria-hidden="true"
+      role="region"
+      aria-label={t("player.tab_player")}
+      oncontextmenu={(e) => contextMenu.openTrackMenu(e, track)}
+      class="relative w-full overflow-hidden rounded-[22px] bg-[var(--bg-sidebar)]/95 backdrop-blur-md shadow-popover md:rounded-none md:border-t md:border-[var(--border-hairline)] md:shadow-none"
+      style="background-image: linear-gradient(95deg, rgba(var(--ambient-rgb), var(--ambient-mini-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-mini-b)) 42%, transparent 100%);"
     >
+      <div
+        class="md:hidden pointer-events-none absolute inset-x-5 bottom-[5px] h-[3px] rounded-full bg-[var(--control-track)]/60 overflow-hidden"
+        aria-hidden="true"
+      >
       {#if player.isLoadingAudio}
-        <div class="h-full w-1/3 bg-[var(--accent-bright)] rounded-full animate-pulse opacity-85"></div>
+        <div class="h-full w-1/3 bg-[var(--accent)] rounded-full animate-pulse opacity-85"></div>
       {:else}
         <div
-          class="h-full w-full bg-[var(--accent-bright)] origin-left transition-transform duration-200 ease-linear"
-          style="transform: scaleX({progressRatio});"
+          class="h-full rounded-full bg-[var(--accent)] shadow-[0_0_8px_rgba(var(--accent-rgb),0.45)] transition-[width] duration-200 ease-linear"
+          style="width: {Math.max(0, Math.min(100, progressRatio * 100))}%;"
         ></div>
       {/if}
     </div>
 
-    <!-- Mobile layout (< md): unchanged compact bar -->
-    <div class="flex md:hidden items-center gap-2 sm:gap-3 px-3 sm:px-3.5 py-2.5">
+    <div class="flex md:hidden items-center gap-2 sm:gap-3 px-3 sm:px-3.5 pt-2.5 pb-3.5">
       <button
         type="button"
         class="group flex-1 min-w-0 flex items-center gap-3 text-left rounded-xl -my-1 py-1 pr-1 hover:bg-[var(--surface)] transition-colors"
@@ -127,18 +128,18 @@
 
         <button
           type="button"
-          class="icon-btn w-9 h-9 hidden sm:inline-flex {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+          class="icon-btn w-9 h-9 hidden sm:inline-flex {controlsLocked ?'opacity-40 cursor-not-allowed':''}"
           disabled={controlsLocked}
           title={controlsLocked ? lockedTitle : t("player.previous")}
           aria-label={controlsLocked ? lockedTitle : t("player.previous")}
           onclick={() => void player.prev()}
         >
-          <SkipBack size={17} fill="currentColor" class={player.spinPendingAction === "prev" ? "animate-pulse" : ""} />
+          <SkipBack size={17} fill="currentColor" class={player.spinPendingAction ==="prev"?"animate-pulse":""} />
         </button>
 
         <button
           type="button"
-          class="play-circle w-10 h-10 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
+          class="play-circle w-10 h-10 {controlsLocked ?'opacity-45 cursor-not-allowed':''}"
           disabled={player.isLoadingAudio || controlsLocked}
           aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
           title={controlsLocked ? lockedTitle : t("player.play_pause")}
@@ -156,13 +157,13 @@
 
         <button
           type="button"
-          class="icon-btn w-9 h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+          class="icon-btn w-9 h-9 {controlsLocked ?'opacity-40 cursor-not-allowed':''}"
           disabled={controlsLocked}
           title={controlsLocked ? lockedTitle : t("player.next")}
           aria-label={controlsLocked ? lockedTitle : t("player.next")}
           onclick={() => void player.next()}
         >
-          <SkipForward size={17} fill="currentColor" class={player.spinPendingAction === "next" ? "animate-pulse" : ""} />
+          <SkipForward size={17} fill="currentColor" class={player.spinPendingAction ==="next"?"animate-pulse":""} />
         </button>
       </div>
     </div>
@@ -220,7 +221,7 @@
         <div class="flex items-center gap-3">
           <button
             type="button"
-            class="icon-btn w-8 h-8 {player.shuffle ? 'text-[var(--accent-bright)]' : ''} {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+            class="icon-btn w-8 h-8 {player.shuffle ?'text-[var(--accent-bright)]':''} {controlsLocked ?'opacity-40 cursor-not-allowed':''}"
             disabled={controlsLocked}
             aria-pressed={player.shuffle}
             title={t("player.shuffle")}
@@ -232,18 +233,18 @@
 
           <button
             type="button"
-            class="icon-btn w-8 h-8 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+            class="icon-btn w-8 h-8 {controlsLocked ?'opacity-40 cursor-not-allowed':''}"
             disabled={controlsLocked}
             title={controlsLocked ? lockedTitle : t("player.previous")}
             aria-label={controlsLocked ? lockedTitle : t("player.previous")}
             onclick={() => void player.prev()}
           >
-            <SkipBack size={17} fill="currentColor" class={player.spinPendingAction === "prev" ? "animate-pulse" : ""} />
+            <SkipBack size={17} fill="currentColor" class={player.spinPendingAction ==="prev"?"animate-pulse":""} />
           </button>
 
           <button
             type="button"
-            class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--text)] text-[var(--bg)] hover:scale-105 active:scale-95 transition-transform {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
+            class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--text)] text-[var(--bg)] hover:scale-105 active:scale-95 transition-transform {controlsLocked ?'opacity-45 cursor-not-allowed':''}"
             disabled={player.isLoadingAudio || controlsLocked}
             aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
             title={controlsLocked ? lockedTitle : t("player.play_pause")}
@@ -261,18 +262,18 @@
 
           <button
             type="button"
-            class="icon-btn w-8 h-8 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+            class="icon-btn w-8 h-8 {controlsLocked ?'opacity-40 cursor-not-allowed':''}"
             disabled={controlsLocked}
             title={controlsLocked ? lockedTitle : t("player.next")}
             aria-label={controlsLocked ? lockedTitle : t("player.next")}
             onclick={() => void player.next()}
           >
-            <SkipForward size={17} fill="currentColor" class={player.spinPendingAction === "next" ? "animate-pulse" : ""} />
+            <SkipForward size={17} fill="currentColor" class={player.spinPendingAction ==="next"?"animate-pulse":""} />
           </button>
 
           <button
             type="button"
-            class="icon-btn w-8 h-8 {player.repeat ? 'text-[var(--accent-bright)]' : ''} {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+            class="icon-btn w-8 h-8 {player.repeat ?'text-[var(--accent-bright)]':''} {controlsLocked ?'opacity-40 cursor-not-allowed':''}"
             disabled={controlsLocked}
             aria-pressed={player.repeat}
             title={t("player.repeat")}
@@ -289,7 +290,7 @@
           </span>
           <button
             type="button"
-            class="group relative flex-1 h-3 flex items-center cursor-pointer {controlsLocked ? 'pointer-events-none opacity-60' : ''}"
+            class="group relative flex-1 h-3 flex items-center cursor-pointer {controlsLocked ?'pointer-events-none opacity-60':''}"
             aria-label={t("player.tab_player")}
             onclick={handleProgressClick}
           >
@@ -332,6 +333,7 @@
           <ListMusic size={17} />
         </button>
       </div>
+    </div>
     </div>
   </div>
 {/if}

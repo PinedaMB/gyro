@@ -73,7 +73,7 @@
           {#each feed.artists.slice(0, 6) as artist (artist.id)}
             <button
               type="button"
-              class="flex items-center gap-2.5 p-2 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-left transition-colors"
+              class="flex items-center gap-2.5 p-2 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-left transition-colors"
               onclick={() => {
                 player.openArtist(artist.id, artist.name);
               }}
@@ -100,7 +100,7 @@
           {#each feed.albums.slice(0, 6) as album (album.id)}
             <button
               type="button"
-              class="p-2 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-left flex flex-col gap-1.5 transition-colors"
+              class="p-2 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-left flex flex-col gap-1.5 transition-colors"
               onclick={() => {
                 player.openAlbum(album.id, album.title, album.cover_url);
               }}

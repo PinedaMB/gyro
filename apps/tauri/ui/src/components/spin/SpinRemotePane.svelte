@@ -148,7 +148,7 @@
 
 <div class="space-y-3.5">
   <!-- Compact SPIN Profile card -->
-  <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+  <div class="rounded-2xl bg-[var(--surface)] px-3.5 py-2.5 flex items-center justify-between gap-3">
     {#if hasProfile}
       <div class="flex items-center gap-2.5 min-w-0">
         <SpinAvatar
@@ -201,7 +201,7 @@
     <!-- HOSTING: 2-column horizontal layout (Controls + Participants left, QR right) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
       <div class="space-y-3.5 flex flex-col">
-        <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)]">
+        <div class="rounded-2xl bg-[var(--surface)] divide-y divide-[var(--border)]">
           <SettingRow
             title={t("spin.host_enable")}
             subtitle={t("spin.host_enable_sub")}
@@ -254,14 +254,14 @@
         </div>
 
         {#if hostParticipants.length > 0}
-          <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5 flex-1">
+          <div class="rounded-2xl bg-[var(--surface)] p-3.5 space-y-2.5 flex-1">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 <Users size={12.5} />
                 <span>{t("spin.participants", { count: hostParticipants.length })}</span>
               </div>
               {#if hostParticipants.length >= 6}
-                <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--bg)]/60 border border-[var(--border)] w-36">
+                <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--bg)]/60 w-36">
                   <Search size={11} class="text-[var(--text-muted)] shrink-0" />
                   <input
                     type="search"
@@ -285,7 +285,7 @@
                     />
                     <span class="text-[13px] font-semibold truncate">{person.name}</span>
                     {#if person.is_host}
-                      <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--gold-soft)] text-[var(--gold-bright)] border border-[var(--gold-border)]/40 shrink-0">
+                      <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--gold-soft)] text-[var(--gold-bright)] shrink-0">
                         {t("spin.host_badge")}
                       </span>
                     {/if}
@@ -322,7 +322,7 @@
   {:else if isGuest}
     <!-- GUEST: 2-column horizontal layout (Room state left, Participants right) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
-      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 flex flex-col justify-between gap-3.5">
+      <div class="rounded-2xl bg-[var(--surface)] p-3.5 flex flex-col justify-between gap-3.5">
         <div class="flex items-center gap-3 min-w-0">
           <SpinAvatar
             src={player.spinRemoteConn.hostAvatar}
@@ -370,7 +370,7 @@
           {/if}
           <button
             type="button"
-            class="pill-btn flex-1 justify-center py-2 hover:text-red-400 hover:border-red-500/40"
+            class="pill-btn flex-1 justify-center py-2 hover:text-red-400"
             onclick={() => void player.disconnectSpinRemote()}
           >
             <LogOut size={13} />
@@ -379,14 +379,14 @@
         </div>
       </div>
 
-      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 space-y-2.5">
+      <div class="rounded-2xl bg-[var(--surface)] p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
             <Users size={12.5} />
             <span>{t("spin.participants", { count: player.spinRemoteConn.participants.length })}</span>
           </div>
           {#if player.spinRemoteConn.participants.length >= 6}
-            <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--bg)]/60 border border-[var(--border)] w-36">
+            <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[var(--bg)]/60 w-36">
               <Search size={11} class="text-[var(--text-muted)] shrink-0" />
               <input
                 type="search"
@@ -412,7 +412,7 @@
                   <span class="text-[13px] font-semibold truncate">{person.name}</span>
                 </div>
                 {#if person.is_host}
-                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--gold-soft)] text-[var(--gold-bright)] border border-[var(--gold-border)]/40 shrink-0">
+                  <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-[var(--gold-soft)] text-[var(--gold-bright)] shrink-0">
                     {t("spin.host_badge")}
                   </span>
                 {/if}
@@ -429,7 +429,7 @@
   {:else}
     <!-- IDLE: 2-column horizontal layout (Host card left, Join room card right) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
-      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] flex flex-col justify-between">
+      <div class="rounded-2xl bg-[var(--surface)] divide-y divide-[var(--border)] flex flex-col justify-between">
         <SettingRow
           title={t("spin.host_enable")}
           subtitle={t("spin.host_enable_sub")}
@@ -479,7 +479,7 @@
       </div>
 
       <form
-        class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-3.5 flex flex-col justify-between gap-3"
+        class="rounded-2xl bg-[var(--surface)] p-3.5 flex flex-col justify-between gap-3"
         onsubmit={(e) => {
           e.preventDefault();
           void handleJoin();
@@ -492,7 +492,7 @@
           </div>
 
           <div class="flex items-center gap-1.5">
-            <div class="flex-1 min-w-0 flex items-center rounded-xl bg-[var(--bg)]/65 border border-[var(--border)] focus-within:border-[var(--accent-border)] transition-colors pr-1">
+            <div class="flex-1 min-w-0 flex items-center rounded-xl bg-[var(--bg)]/65 border border-transparent focus-within:border-[var(--accent-border)] transition-colors pr-1">
               <input
                 class="flex-1 min-w-0 px-3 py-2 bg-transparent text-[13px] placeholder:text-[var(--text-muted)]/65 outline-none"
                 type="text"
@@ -523,7 +523,7 @@
         </div>
 
         {#if player.spinRecentRooms.length > 0}
-          <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
+          <div class="pt-2 border-t border-[var(--border-hairline)] space-y-1.5">
             <div class="flex items-center gap-1.5 text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
               <Clock size={11} />
               <span>{t("spin.recent_rooms")}</span>

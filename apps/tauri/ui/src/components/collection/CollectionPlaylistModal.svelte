@@ -187,7 +187,7 @@
   {onClose}
 >
   <form class="flex flex-col flex-1 min-h-0" onsubmit={handleSubmit}>
-    <div class="shrink-0 flex items-center justify-between gap-2 px-5 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border)]">
+    <div class="shrink-0 flex items-center justify-between gap-2 px-5 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border-hairline)]">
       <h3 class="text-[18px] font-extrabold tracking-tight">
         {editing ? t("collection.modal_edit") : t("collection.modal_new")}
       </h3>
@@ -211,7 +211,7 @@
 
     <!-- Live preview card -->
     <div
-      class="flex items-center gap-3.5 p-3.5 rounded-2xl border border-[var(--border)] transition-all duration-200"
+      class="flex items-center gap-3.5 p-3.5 rounded-2xl transition-all duration-200"
       style="background: linear-gradient(135deg, {previewColor}32, var(--surface) 72%);"
     >
       <button
@@ -255,7 +255,7 @@
         <div class="flex items-center gap-2 mt-1.5">
           <button
             type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] transition-colors"
             onclick={() => coverInputEl?.click()}
           >
             <ImagePlus size={11} />
@@ -297,7 +297,7 @@
             placeholder={t("url.import_placeholder")}
             disabled={importing}
             required
-            class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] outline-none text-[13.5px] transition-all"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-transparent focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] outline-none text-[13.5px] transition-all"
           />
         </label>
       {/if}
@@ -309,7 +309,7 @@
           bind:value={formName}
           placeholder={t("collection.modal_name_ph")}
           required={editing != null || mode === "create"}
-          class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] outline-none text-[13.5px] transition-all"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-transparent focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] outline-none text-[13.5px] transition-all"
         />
       </label>
 
@@ -320,7 +320,7 @@
             type="text"
             bind:value={formDesc}
             placeholder={t("collection.modal_desc_ph")}
-            class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] outline-none text-[13.5px] transition-all"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-transparent focus:border-[var(--accent-border)] focus:ring-2 focus:ring-[var(--accent-soft)] outline-none text-[13.5px] transition-all"
           />
         </label>
       {/if}
@@ -332,9 +332,7 @@
         <span class="text-[var(--text-muted)]">{t("collection.modal_color")}</span>
         <button
           type="button"
-          class="px-2.5 py-0.5 rounded-full text-2xs font-bold transition-colors {formColor === null
-            ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-            : 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="px-2.5 py-0.5 rounded-full text-2xs font-bold transition-colors {formColor === null ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => (formColor = null)}
         >
           {t("collection.modal_auto")}
@@ -344,9 +342,7 @@
         {#each SWATCHES as hex}
           <button
             type="button"
-            class="w-7 h-7 rounded-full inline-flex items-center justify-center text-white transition-transform hover:scale-105 {formColor === hex
-              ? 'ring-2 ring-white ring-offset-2 ring-offset-[var(--bg-elevated)] scale-105'
-              : ''}"
+            class="w-7 h-7 rounded-full inline-flex items-center justify-center text-white transition-transform hover:scale-105 {formColor === hex ?'ring-2 ring-white ring-offset-2 ring-offset-[var(--bg-elevated)] scale-105':''}"
             style="background: {hex};"
             aria-label={hex}
             onclick={() => (formColor = hex)}
@@ -366,9 +362,7 @@
         {#each PLAYLIST_ICON_IDS as ic}
           <button
             type="button"
-            class="h-10 rounded-xl inline-flex items-center justify-center border transition-all {formIcon === ic
-              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-              : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'}"
+            class="h-10 rounded-xl inline-flex items-center justify-center transition-all {formIcon === ic ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--text)]'}"
             aria-label={ic}
             onclick={() => (formIcon = ic)}
           >
@@ -380,7 +374,7 @@
 
     </div>
 
-    <div class="shrink-0 flex items-center justify-end gap-2 px-5 pt-3 pb-[calc(0.95rem+var(--safe-bottom))] sm:px-6 sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-elevated)]">
+    <div class="shrink-0 flex items-center justify-end gap-2 px-5 pt-3 pb-[calc(0.95rem+var(--safe-bottom))] sm:px-6 sm:py-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
       <button type="button" class="pill-btn" disabled={importing} onclick={onClose}>
         {t("collection.modal_cancel")}
       </button>

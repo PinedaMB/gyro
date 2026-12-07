@@ -110,7 +110,7 @@
 <div class="w-full min-h-full flex flex-col">
   <!-- Mobile dedicated YouTube Music-style search bar -->
   <div
-    class="md:hidden sticky top-0 z-20 flex items-center gap-2 px-3 pt-[calc(0.5rem+var(--safe-top))] pb-2.5 bg-[var(--bg-elevated)] border-b border-[var(--border)]"
+    class="md:hidden sticky top-0 z-20 flex items-center gap-2 px-3 pt-[calc(0.5rem+var(--safe-top))] pb-2.5 bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)]"
   >
     <button
       type="button"
@@ -123,7 +123,7 @@
     </button>
 
     <div
-      class="flex-1 min-w-0 flex items-center gap-2 h-10 px-3.5 rounded-full bg-[var(--surface)] border border-[var(--border)] focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)] transition-[transform,background-color,border-color,color,box-shadow]"
+      class="flex-1 min-w-0 flex items-center gap-2 h-10 px-3.5 rounded-full bg-[var(--surface)] border border-transparent focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)] transition-[transform,background-color,border-color,color,box-shadow]"
     >
       <Search size={15} class="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
       <input
@@ -220,7 +220,7 @@
 
           {#if hasRichEntities}
             {#if suggestions.terms.length > 0}
-              <div class="my-2 mx-2.5 border-t border-[var(--border)]"></div>
+              <div class="my-2 mx-2.5 border-t border-[var(--border-hairline)]"></div>
             {/if}
 
             {#each suggestions.artists as artist (artist.id)}
@@ -234,7 +234,7 @@
                 }}
               >
                 <CoverImage
-                  class="w-10 h-10 rounded-full shrink-0 border border-[var(--border)]"
+                  class="w-10 h-10 rounded-full shrink-0"
                   src={artist.avatar_url}
                   alt={artist.name}
                   fallbackIcon="👤"
@@ -347,7 +347,7 @@
                       }}
                     >
                       <CoverImage
-                        class="w-10 h-10 rounded-full shrink-0 border border-[var(--border)]"
+                        class="w-10 h-10 rounded-full shrink-0"
                         src={entry.artist.avatar_url}
                         alt={entry.artist.name}
                         fallbackIcon="👤"

@@ -111,9 +111,7 @@
 
               <button
                 type="button"
-                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-[12.5px] font-semibold transition-colors active:scale-95 {player.shuffle
-                  ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                  : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
+                class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-[12.5px] font-semibold transition-colors active:scale-95 {player.shuffle ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
                 aria-pressed={player.shuffle}
                 title={t("player.shuffle")}
                 onclick={() => player.toggleShuffle()}
@@ -201,7 +199,7 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
-          class="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text)] transition-colors active:scale-95"
+          class="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors active:scale-95"
           title={t("header.party_mode")}
           onclick={() => player.openPartyMode()}
         >
@@ -212,9 +210,7 @@
         {#if !player.isOffline || spinLive}
           <button
             type="button"
-            class="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-[12px] font-semibold border transition-colors active:scale-95 {spinLive
-              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-              : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] text-[var(--text)]'}"
+            class="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-[12px] font-semibold transition-colors active:scale-95 {spinLive ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
             title={t("header.spin_mode")}
             onclick={() => (player.spinOpen = true)}
           >

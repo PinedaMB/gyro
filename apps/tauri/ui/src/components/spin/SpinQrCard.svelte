@@ -72,7 +72,7 @@
 </script>
 
 <div
-  class="rounded-2xl bg-[var(--surface)] border border-[var(--accent-border)]/35 p-4 flex flex-col items-center justify-center gap-3.5 {extraClass}"
+  class="rounded-2xl bg-[var(--surface)] p-4 flex flex-col items-center justify-center gap-3.5 {extraClass}"
   style="background-image: radial-gradient(ellipse at 50% 0%, rgba(var(--ambient-rgb), 0.09) 0%, transparent 65%);"
 >
   <span class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
@@ -92,16 +92,14 @@
   {/if}
 
   <div
-    class="w-full flex items-center gap-1.5 bg-[var(--bg)]/70 border border-[var(--border)] rounded-xl pl-3 pr-1.5 py-1.5"
+    class="w-full flex items-center gap-1.5 bg-[var(--bg)]/70 rounded-xl pl-3 pr-1.5 py-1.5"
   >
     <code class="flex-1 min-w-0 font-mono text-[11.5px] text-[var(--text)]/90 truncate select-all">
       {value}
     </code>
     <button
       type="button"
-      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-semibold shrink-0 transition-[transform,background-color,border-color,color] active:scale-95 {copied
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]'
-        : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)]'}"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] font-semibold shrink-0 transition-[transform,background-color,border-color,color] active:scale-95 {copied ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
       onclick={() => void handleCopy()}
     >
       {#if copied}
@@ -115,7 +113,7 @@
     {#if shareUrl}
       <button
         type="button"
-        class="inline-flex items-center justify-center w-8 h-8 rounded-lg shrink-0 bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)] transition-[transform,background-color,border-color] active:scale-95"
+        class="inline-flex items-center justify-center w-8 h-8 rounded-lg shrink-0 bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-[transform,background-color,border-color] active:scale-95"
         title={t("spin.share")}
         aria-label={t("spin.share")}
         onclick={() => void handleShare()}

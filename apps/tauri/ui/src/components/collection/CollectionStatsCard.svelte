@@ -73,7 +73,7 @@
 </script>
 
 {#if hasStats}
-  <section class="mt-7 rounded-2xl bg-[var(--surface)] border border-[var(--border)] overflow-hidden">
+  <section class="mt-7 rounded-2xl bg-[var(--surface-panel)] shadow-card overflow-hidden">
     <div class="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
       <button
         type="button"
@@ -98,7 +98,7 @@
       <div class="flex items-center justify-end gap-2 shrink-0 pl-12 sm:pl-0">
         <button
           type="button"
-          class="px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
+          class="px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-colors"
           onclick={() => (expanded = !expanded)}
         >
           {expanded ? t("artist.show_less") : t("artist.more")}
@@ -106,7 +106,7 @@
         {#if expanded}
           <button
             type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--bg)]/60 hover:bg-red-500/20 hover:text-red-400 border border-[var(--border)] transition-colors"
+            class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-red-500/20 hover:text-red-400 transition-colors"
             title={t("stats.reset")}
             onclick={() => player.resetListeningStats()}
           >
@@ -118,24 +118,23 @@
     </div>
 
     {#if expanded}
-      <div class="px-4 pb-4 pt-1 border-t border-[var(--border)] space-y-4">
-        <!-- Quick stat pills -->
-        <div class="grid grid-cols-2 gap-2.5 pt-2">
-          <div class="p-3 rounded-xl bg-[var(--bg)]/50 border border-[var(--border)]">
+      <div class="px-4 pb-4 pt-2 border-t border-[var(--border-hairline)] space-y-4">
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <div class="p-3.5 rounded-xl bg-[var(--bg-sidebar)]">
             <div class="text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
               <Clock size={12} />
               {t("stats.total_time")}
             </div>
-            <div class="text-[20px] font-black tracking-tight numeric mt-1">
+            <div class="font-display text-[20px] font-bold tracking-tight numeric mt-1">
               {formatListeningTime(player.listeningStats.totalSeconds, isSpanish)}
             </div>
           </div>
-          <div class="p-3 rounded-xl bg-[var(--bg)]/50 border border-[var(--border)]">
+          <div class="p-3.5 rounded-xl bg-[var(--bg-sidebar)]">
             <div class="text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
               <Sparkles size={12} />
               {t("stats.total_plays")}
             </div>
-            <div class="text-[20px] font-black tracking-tight numeric mt-1">
+            <div class="font-display text-[20px] font-bold tracking-tight numeric mt-1">
               {player.listeningStats.totalPlays}
             </div>
           </div>
@@ -147,14 +146,14 @@
               <h4 class="text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {t("stats.top_tracks")}
               </h4>
-              <div class="space-y-1">
+              <div class="space-y-1.5">
                 {#each topTracks as entry, idx (entry.track.id)}
                   <button
                     type="button"
-                    class="w-full flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[var(--surface-hover)] text-left transition-colors group"
+                    class="w-full flex items-center gap-2.5 p-2 rounded-xl bg-[var(--bg-sidebar)]/80 hover:bg-[var(--surface-hover)] text-left transition-colors group"
                     onclick={() => player.playSingleTrack(entry.track, t("stats.title"))}
                   >
-                    <span class="w-4 text-center text-[11.5px] font-bold text-[var(--text-muted)] numeric">
+                    <span class="w-4 text-center font-mono text-[11.5px] font-semibold text-[var(--accent-bright)] numeric">
                       {idx + 1}
                     </span>
                     <CoverImage
@@ -166,7 +165,7 @@
                       <div class="text-[12.5px] font-bold truncate">{entry.track.title}</div>
                       <div class="text-2xs text-[var(--text-muted)] truncate">{entry.track.artist}</div>
                     </div>
-                    <span class="text-2xs font-semibold text-[var(--text-muted)] numeric shrink-0 group-hover:hidden">
+                    <span class="font-mono text-2xs font-medium text-[var(--text-muted)] numeric shrink-0 group-hover:hidden">
                       {t("stats.plays_count", { count: entry.plays })}
                     </span>
                     <Play size={14} fill="currentColor" class="hidden group-hover:block text-[var(--accent-bright)] shrink-0 mr-1" />
@@ -181,25 +180,25 @@
               <h4 class="text-2xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                 {t("stats.top_artists")}
               </h4>
-              <div class="space-y-1">
+              <div class="space-y-1.5">
                 {#each topArtists as artist, idx (artist.name)}
                   <button
                     type="button"
                     disabled={player.isOffline}
-                    class="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-[var(--surface-hover)] text-left transition-colors disabled:opacity-50"
+                    class="w-full flex items-center gap-2.5 p-2 rounded-xl bg-[var(--bg-sidebar)]/80 hover:bg-[var(--surface-hover)] text-left transition-colors disabled:opacity-50"
                     onclick={() => void player.openArtistByNameOrId(artist.id, artist.name)}
                   >
-                    <span class="w-4 text-center text-[11.5px] font-bold text-[var(--text-muted)] numeric">
+                    <span class="w-4 text-center font-mono text-[11.5px] font-semibold text-[var(--accent-bright)] numeric">
                       {idx + 1}
                     </span>
                     <CoverImage
-                      class="w-9 h-9 rounded-full shrink-0 border border-[var(--border)]"
+                      class="w-9 h-9 rounded-full shrink-0"
                       src={artistFallbackCover(artist)}
                       alt={artist.name}
                       fallbackIcon="👤"
                     />
                     <span class="text-[13px] font-bold truncate flex-1">{artist.name}</span>
-                    <span class="text-2xs font-semibold text-[var(--text-muted)] numeric shrink-0">
+                    <span class="font-mono text-2xs font-medium text-[var(--text-muted)] numeric shrink-0">
                       {t("stats.plays_count", { count: artist.plays })}
                     </span>
                   </button>

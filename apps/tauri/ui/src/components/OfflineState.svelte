@@ -14,23 +14,19 @@
 
 <div
   role="status"
-  class="w-full flex flex-col items-center justify-center text-center {compact
-    ? 'flex-1 py-12 px-4 gap-3'
-    : 'min-h-[calc(100dvh-12rem)] py-12 px-6 gap-4'}"
+  class="w-full flex flex-col items-center justify-center text-center {compact ?'flex-1 py-12 px-4 gap-3':'min-h-[calc(100dvh-12rem)] py-12 px-6 gap-4'}"
 >
   <span
-    class="{compact
-      ? 'w-11 h-11'
-      : 'w-16 h-16'} rounded-2xl bg-[var(--danger)]/12 border border-[var(--danger)]/25 text-[var(--danger)] inline-flex items-center justify-center shadow-[0_8px_28px_rgba(225,29,72,0.12)]"
+    class="{compact ?'w-11 h-11':'w-16 h-16'} rounded-2xl bg-[var(--danger)]/12 border border-[var(--danger)]/25 text-[var(--danger)] inline-flex items-center justify-center shadow-[0_8px_28px_rgba(225,29,72,0.12)]"
   >
     <WifiOff size={compact ? 20 : 28} />
   </span>
 
   <div class="space-y-1.5 max-w-sm">
-    <h2 class="{compact ? 'text-[15px]' : 'text-[22px]'} font-extrabold tracking-tight">
+    <h2 class="{compact ?'text-[15px]':'text-[22px]'} font-extrabold tracking-tight">
       {t("network.offline_title")}
     </h2>
-    <p class="{compact ? 'text-[12.5px]' : 'text-[14px]'} text-[var(--text-muted)] leading-relaxed">
+    <p class="{compact ?'text-[12.5px]':'text-[14px]'} text-[var(--text-muted)] leading-relaxed">
       {message ?? t("network.offline_desc")}
     </p>
   </div>

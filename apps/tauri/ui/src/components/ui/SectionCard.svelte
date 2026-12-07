@@ -34,10 +34,7 @@
     <span>{title}</span>
   </h2>
   <div
-    class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] {overflowHidden
-      ? 'overflow-hidden'
-      : ''} {cardClass}"
-    style="box-shadow: var(--card-shadow);"
+    class="rounded-2xl bg-[var(--surface-panel)] divide-y divide-[var(--border-hairline)] shadow-card {overflowHidden ?'overflow-hidden':''} {cardClass}"
   >
     {@render children()}
   </div>

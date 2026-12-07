@@ -34,7 +34,7 @@
 
   const variantClass = $derived(
     variant === "surface"
-      ? "bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-hover)]"
+      ? "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]"
       : variant === "overlay"
         ? "bg-black/45 backdrop-blur-md border border-white/15 text-white hover:bg-black/65"
         : variant === "accent"
@@ -57,7 +57,7 @@
 <button
   {...rest}
   {type}
-  class="inline-flex items-center justify-center shrink-0 rounded-full transition-all duration-150 active:scale-95 {sizeClass} {variantClass} {stateClass} {className}"
+  class="inline-flex items-center justify-center shrink-0 rounded-full transition-all duration-[120ms] ease-out active:scale-[0.97] {sizeClass} {variantClass} {stateClass} {className}"
 >
   {@render children()}
 </button>

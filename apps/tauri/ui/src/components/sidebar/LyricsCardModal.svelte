@@ -82,7 +82,7 @@
   {#snippet extraControls()}
     <div class="flex items-center justify-between gap-2">
       <div
-        class="inline-flex items-center rounded-full p-0.5 bg-[var(--surface)] border border-[var(--border)]"
+        class="inline-flex items-center rounded-full p-0.5 bg-[var(--surface)]"
         role="radiogroup"
         aria-label="Alignment"
       >
@@ -91,9 +91,7 @@
           role="radio"
           aria-checked={align === "left"}
           aria-label="Left"
-          class="w-8 h-7 rounded-full inline-flex items-center justify-center transition-colors {align === 'left'
-            ? 'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="w-8 h-7 rounded-full inline-flex items-center justify-center transition-colors {align ==='left'?'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => (align = "left")}
         >
           <AlignLeft size={13} />
@@ -103,9 +101,7 @@
           role="radio"
           aria-checked={align === "center"}
           aria-label="Center"
-          class="w-8 h-7 rounded-full inline-flex items-center justify-center transition-colors {align === 'center'
-            ? 'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="w-8 h-7 rounded-full inline-flex items-center justify-center transition-colors {align ==='center'?'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => (align = "center")}
         >
           <AlignCenter size={13} />
@@ -115,9 +111,7 @@
           role="radio"
           aria-checked={align === "right"}
           aria-label="Right"
-          class="w-8 h-7 rounded-full inline-flex items-center justify-center transition-colors {align === 'right'
-            ? 'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="w-8 h-7 rounded-full inline-flex items-center justify-center transition-colors {align ==='right'?'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => (align = "right")}
         >
           <AlignRight size={13} />
@@ -128,9 +122,7 @@
         <button
           type="button"
           aria-pressed={includeTranslation}
-          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold border transition-colors {includeTranslation
-            ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-            : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors {includeTranslation ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => (includeTranslation = !includeTranslation)}
         >
           <Languages size={13} />

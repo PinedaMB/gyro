@@ -70,9 +70,7 @@
     <button
       type="button"
       aria-pressed={filter === tab.id}
-      class="px-4 py-1.5 rounded-full text-[13px] font-semibold tabular-nums transition-colors active:scale-95 {filter === tab.id
-        ? 'bg-[var(--text)] text-[var(--bg)]'
-        : 'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+      class="px-4 py-1.5 rounded-full text-[13px] font-semibold tabular-nums transition-colors active:scale-95 {filter === tab.id ?'bg-[var(--text)] text-[var(--bg)]':'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
       onclick={() => (filter = tab.id as FilterTab)}
     >
       {tab.label}{#if tab.count}&nbsp;· {tab.count}{/if}
@@ -86,7 +84,7 @@
     class="min-h-[46vh] flex flex-col items-center justify-center text-center gap-3.5 py-12 px-6"
   >
     <span
-      class="w-14 h-14 rounded-2xl bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] inline-flex items-center justify-center"
+      class="w-14 h-14 rounded-2xl bg-[var(--surface)] text-[var(--text-muted)] inline-flex items-center justify-center"
       aria-hidden="true"
     >
       <SearchX size={24} />
@@ -130,7 +128,7 @@
 {#if filter === "all" && (topArtist || topFourSongs.length > 0)}
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch mb-8">
     {#if topArtist}
-      <section class="{topFourSongs.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} min-w-0 flex flex-col gap-3">
+      <section class="{topFourSongs.length > 0 ?'lg:col-span-5':'lg:col-span-12'} min-w-0 flex flex-col gap-3">
         <h2 class="section-title">{t("explore.top_result")}</h2>
         <div
           class="flex-1 p-5 rounded-2xl bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)] flex flex-col justify-between gap-5 cursor-pointer transition-colors"
@@ -201,7 +199,7 @@
     {/if}
 
     {#if topFourSongs.length > 0}
-      <section class="{topArtist ? 'lg:col-span-7' : 'lg:col-span-12'} min-w-0 flex flex-col gap-3">
+      <section class="{topArtist ?'lg:col-span-7':'lg:col-span-12'} min-w-0 flex flex-col gap-3">
         <div class="flex items-baseline justify-between gap-2">
           <h2 class="section-title">{t("explore.songs")}</h2>
           {#if results.tracks.length > 4}

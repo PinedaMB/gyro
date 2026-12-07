@@ -36,9 +36,7 @@
 <header
   data-tauri-drag-region={isDesktopTauri ? "" : undefined}
   onmousedown={handleHeaderMouseDown}
-  class="{hideOnMobile
-    ? 'hidden md:grid'
-    : 'flex md:grid'} relative min-h-[calc(3.5rem+var(--safe-top))] md:min-h-0 md:h-14 pt-[calc(0.5rem+var(--safe-top))] pb-2 md:py-0 shrink-0 z-30 justify-between md:grid-cols-[minmax(max-content,1fr)_minmax(0,500px)_minmax(max-content,1fr)] items-center gap-2.5 md:gap-3 px-3.5 md:px-4 bg-[var(--bg)]/88 backdrop-blur-md border-b border-[var(--border-hairline)] select-none"
+  class="{hideOnMobile ?'hidden md:grid':'flex md:grid'} relative min-h-[calc(3.5rem+var(--safe-top))] md:min-h-0 md:h-14 pt-[calc(0.5rem+var(--safe-top))] pb-2 md:py-0 shrink-0 z-30 justify-between md:grid-cols-[minmax(max-content,1fr)_minmax(0,500px)_minmax(max-content,1fr)] items-center gap-2.5 md:gap-3 px-3.5 md:px-4 bg-[var(--bg)]/88 backdrop-blur-md border-b border-[var(--border-hairline)] select-none"
 >
   <HeaderBrand />
   <div class="hidden md:block flex-1 min-w-0 md:w-full">

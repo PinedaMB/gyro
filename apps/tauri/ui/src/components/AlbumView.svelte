@@ -110,7 +110,7 @@
 
   let glowStyle = $derived(
     albumRgb
-      ? `background-image: radial-gradient(ellipse 75% 48% at 24% 26%, rgba(${albumRgb[0]}, ${albumRgb[1]}, ${albumRgb[2]}, 0.22) 0%, rgba(${albumRgb[0]}, ${albumRgb[1]}, ${albumRgb[2]}, 0.07) 48%, transparent 78%);`
+      ? `background-image: radial-gradient(ellipse 85% 52% at 18% 18%, rgba(${albumRgb[0]}, ${albumRgb[1]}, ${albumRgb[2]}, 0.26) 0%, rgba(${albumRgb[0]}, ${albumRgb[1]}, ${albumRgb[2]}, 0.09) 46%, transparent 76%);`
       : "",
   );
 </script>
@@ -121,8 +121,8 @@
       <OfflineState />
     </PageContainer>
   {:else}
-    <PageContainer size="default" padding="detail" bottomSpace="detail">
-      <div class="flex flex-col gap-8">
+    <PageContainer size="wide" padding="detail" bottomSpace="detail">
+      <div class="flex flex-col gap-7">
         <AlbumSidebarHero
           {id}
           title={resolvedTitle}
@@ -134,6 +134,7 @@
 
         <AlbumTrackList
           title={resolvedTitle}
+          {isPlaylist}
           {tracks}
           {loading}
         />

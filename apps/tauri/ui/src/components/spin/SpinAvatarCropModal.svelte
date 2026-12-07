@@ -254,7 +254,7 @@
 
 <ModalSheet {open} label={t("settings.spin_crop_title")} maxWidth={420} {onClose}>
   <div class="flex flex-col">
-    <header class="flex items-center justify-between gap-3 px-4 pt-2 pb-3 sm:px-5 sm:py-4 border-b border-[var(--border)]">
+    <header class="flex items-center justify-between gap-3 px-4 pt-2 pb-3 sm:px-5 sm:py-4 border-b border-[var(--border-hairline)]">
       <div>
         <h2 class="text-[16px] font-extrabold tracking-tight leading-tight">
           {t("settings.spin_crop_title")}
@@ -279,9 +279,7 @@
       <div class="flex flex-col items-center gap-3">
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          class="relative overflow-hidden rounded-2xl bg-[#ffffff] border border-[var(--border-strong)] select-none touch-none {dragging
-            ? 'cursor-grabbing'
-            : 'cursor-grab'}"
+          class="relative overflow-hidden rounded-2xl bg-[#ffffff] border border-[var(--border-strong)] select-none touch-none {dragging ?'cursor-grabbing':'cursor-grab'}"
           style="width: {VIEWPORT}px; height: {VIEWPORT}px; touch-action: none;"
           onpointerdown={handlePointerDown}
           onpointermove={handlePointerMove}
@@ -295,7 +293,7 @@
               src={objectUrl}
               alt=""
               draggable="false"
-              class="absolute max-w-none pointer-events-none select-none {ready ? 'opacity-100' : 'opacity-0'}"
+              class="absolute max-w-none pointer-events-none select-none {ready ?'opacity-100':'opacity-0'}"
               style="left: {imgLeft}px; top: {imgTop}px; width: {dispW}px; height: {dispH}px;"
               onload={() => {
                 if (!imgEl) return;
@@ -363,7 +361,7 @@
 
       <!-- Small sizes live mipmapped preview -->
       {#if ready}
-        <div class="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <div class="rounded-xl bg-[var(--surface)] px-3.5 py-2.5 flex items-center justify-between gap-3">
           <span class="text-[11.5px] font-semibold text-[var(--text-muted)]">
             {t("settings.spin_crop_preview")}
           </span>

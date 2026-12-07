@@ -63,7 +63,7 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
     <!-- Favorites card -->
     <div
-      class="group flex items-center gap-3.5 p-3.5 rounded-2xl border border-[var(--border)] hover:border-[var(--border-strong)] cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
+      class="group flex items-center gap-3.5 p-3.5 rounded-2xl cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
       style="background: linear-gradient(135deg, rgba(224, 27, 36, 0.16), var(--card-bg) 70%); box-shadow: var(--card-shadow);"
       role="button"
       tabindex="0"
@@ -109,7 +109,7 @@
       {@const accent = pl.color_hex || (pl.cover_path ? coverColors[pl.id] : null) || "#10b981"}
       {@const pinned = player.isPlaylistPinned(pl.id)}
       <div
-        class="group flex items-center gap-3.5 p-3.5 rounded-2xl border border-[var(--border)] hover:border-[var(--border-strong)] cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
+        class="group flex items-center gap-3.5 p-3.5 rounded-2xl cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
         style="background: linear-gradient(135deg, {accent}22, var(--card-bg) 72%); box-shadow: var(--card-shadow);"
         role="button"
         tabindex="0"
@@ -146,16 +146,14 @@
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button
-            class="icon-btn w-8 h-8 transition-opacity {pinned
-              ? 'text-[var(--accent-bright)] opacity-100'
-              : 'text-[var(--text-muted)] opacity-85 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100'}"
+            class="icon-btn w-8 h-8 transition-opacity {pinned ?'text-[var(--accent-bright)] opacity-100':'text-[var(--text-muted)] opacity-85 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100'}"
             title={pinned ? t("collection.unpin") : t("collection.pin")}
             onclick={(e) => {
               e.stopPropagation();
               player.togglePinPlaylist(pl.id);
             }}
           >
-            <Pin size={13} class={pinned ? "fill-current" : ""} />
+            <Pin size={13} class={pinned ?"fill-current":""} />
           </button>
           <button
             class="icon-btn w-8 h-8 text-[var(--text-muted)] opacity-85 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 transition-opacity"

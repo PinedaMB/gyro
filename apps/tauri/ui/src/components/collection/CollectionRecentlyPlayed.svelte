@@ -62,7 +62,7 @@
     <div class="flex items-center gap-2 min-w-0">
       <h2 class="section-title text-[20px] sm:text-[22px] truncate">{t("collection.recently_played")}</h2>
       {#if player.recentTracks.length > 0}
-        <span class="px-2 py-0.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[11.5px] font-bold text-[var(--text-muted)] numeric shrink-0">
+        <span class="px-2 py-0.5 rounded-full bg-[var(--surface)] font-mono text-[11.5px] font-medium text-[var(--text-muted)] numeric shrink-0">
           {player.recentTracks.length}
         </span>
       {/if}
@@ -72,7 +72,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          class="pill-btn text-[12.5px] hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/10"
+          class="pill-btn text-[12.5px] hover:text-red-400 hover:bg-red-500/10"
           onclick={() => player.clearRecentTracks()}
         >
           <Trash2 size={13} />
@@ -91,7 +91,7 @@
   </div>
 
   {#if player.recentTracks.length === 0}
-    <div class="py-10 text-center rounded-2xl bg-[var(--surface)] border border-[var(--border)]">
+    <div class="py-10 text-center rounded-2xl bg-[var(--surface-panel)] shadow-card">
       <p class="text-[var(--text-muted)] text-[13.5px]">{t("collection.empty_recent")}</p>
     </div>
   {:else}
@@ -103,10 +103,11 @@
               {group.label}
             </h3>
           {/if}
-          <div class="track-list">
+          <div class="rounded-2xl bg-[var(--surface-panel)] shadow-card p-1.5 sm:p-2">
+            <div class="track-list">
             {#each group.items as { track } (track.id)}
               {@const unavailableOffline = player.isOffline && !player.isTrackDownloaded(track.id)}
-              <div class={unavailableOffline ? "opacity-45" : ""}>
+              <div class={unavailableOffline ?"opacity-45":""}>
                 <TrackRow
                   {track}
                   onPlay={() => {
@@ -129,6 +130,7 @@
                 />
               </div>
             {/each}
+            </div>
           </div>
         </div>
       {/each}

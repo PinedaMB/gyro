@@ -129,9 +129,7 @@
 </script>
 
 <span
-  class="relative inline-flex items-center justify-center rounded-full overflow-hidden shrink-0 select-none font-extrabold text-white shadow-sm {SIZE_CLASSES[size]} {ring
-    ? 'ring-2 ring-[var(--bg-elevated)]'
-    : ''} {isHost ? 'ring-2 ring-[var(--gold)]/85' : ''} {extraClass}"
+  class="relative inline-flex items-center justify-center rounded-full overflow-hidden shrink-0 select-none font-extrabold text-white shadow-sm {SIZE_CLASSES[size]} {ring ?'ring-2 ring-[var(--bg-elevated)]':''} {isHost ?'ring-2 ring-[var(--gold)]/85':''} {extraClass}"
   style={!showImg ? `background: ${bgGradient};` : "background: #ffffff;"}
   title={cleanName}
 >

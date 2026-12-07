@@ -85,9 +85,7 @@
 
 <!-- Mobile full-bleed banner hero (< md): preserved intact for Android/mobile -->
 <section
-  class="md:hidden relative w-full flex flex-col justify-between overflow-hidden {hasBanner
-    ? 'min-h-[410px] sm:min-h-[500px]'
-    : 'min-h-[200px] sm:min-h-[240px]'}"
+  class="md:hidden relative w-full flex flex-col justify-between overflow-hidden {hasBanner ?'min-h-[410px] sm:min-h-[500px]':'min-h-[200px] sm:min-h-[240px]'}"
 >
   {#if details?.header_url}
     <!-- Edge-to-edge banner: on mobile capped to top 340px (like YT Music) so object-cover
@@ -98,9 +96,7 @@
           <source media="(max-width: 639px)" srcset={mobileBannerUrl} />
         {/if}
         <img
-          class="w-full h-full object-cover object-[50%_20%] sm:object-[50%_15%] transition-opacity duration-500 {bannerLoaded
-            ? 'opacity-100'
-            : 'opacity-0'}"
+          class="w-full h-full object-cover object-[50%_20%] sm:object-[50%_15%] transition-opacity duration-500 {bannerLoaded ?'opacity-100':'opacity-0'}"
           style="-webkit-mask-image: linear-gradient(180deg, #000 0%, #000 50%, rgba(0,0,0,0.72) 66%, rgba(0,0,0,0.34) 79%, rgba(0,0,0,0.10) 89%, rgba(0,0,0,0.02) 95%, transparent 99%);
                  mask-image: linear-gradient(180deg, #000 0%, #000 50%, rgba(0,0,0,0.72) 66%, rgba(0,0,0,0.34) 79%, rgba(0,0,0,0.10) 89%, rgba(0,0,0,0.02) 95%, transparent 99%);"
           src={details.header_url}
@@ -132,20 +128,16 @@
       </IconButton>
     </div>
 
-    <div class="{hasBanner ? 'mt-44 sm:mt-48' : 'mt-8 sm:mt-10'} max-w-2xl space-y-2.5">
+    <div class="{hasBanner ?'mt-44 sm:mt-48':'mt-8 sm:mt-10'} max-w-2xl space-y-2.5">
       <h1
-        class="text-[38px] sm:text-[50px] font-black tracking-[-0.035em] leading-[1.04] text-[var(--text)] {hasBanner
-          ? 'sm:text-white sm:drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)]'
-          : ''}"
+        class="text-[38px] sm:text-[50px] font-black tracking-[-0.035em] leading-[1.04] text-[var(--text)] {hasBanner ?'sm:text-white sm:drop-shadow-[0_2px_14px_rgba(0,0,0,0.55)]':''}"
       >
         {details?.name ?? artistName}
       </h1>
 
       {#if details?.subscriber_count}
         <p
-          class="text-[13.5px] font-medium text-[var(--text-muted)] {hasBanner
-            ? 'sm:text-white/85 sm:drop-shadow-sm'
-            : ''}"
+          class="text-[13.5px] font-medium text-[var(--text-muted)] {hasBanner ?'sm:text-white/85 sm:drop-shadow-sm':''}"
         >
           {formatSubscribers(details.subscriber_count)}
         </p>
@@ -154,20 +146,14 @@
       {#if details?.description}
         <div class="hidden sm:block pt-0.5 max-w-xl">
           <p
-            class="text-[13.5px] leading-relaxed {hasBanner
-              ? 'text-white/85 drop-shadow-sm'
-              : 'text-[var(--text-muted)]'} {bioExpanded
-              ? ''
-              : 'line-clamp-2'}"
+            class="text-[13.5px] leading-relaxed {hasBanner ?'text-white/85 drop-shadow-sm':'text-[var(--text-muted)]'} {bioExpanded ?'':'line-clamp-2'}"
           >
             {details.description}
           </p>
           {#if details.description.length > 140}
             <button
               type="button"
-              class="mt-1 text-[11.5px] font-bold uppercase tracking-wider transition-colors {hasBanner
-                ? 'text-white/90 hover:text-[var(--accent-bright)]'
-                : 'text-[var(--accent-bright)] hover:underline'}"
+              class="mt-1 text-[11.5px] font-bold uppercase tracking-wider transition-colors {hasBanner ?'text-white/90 hover:text-[var(--accent-bright)]':'text-[var(--accent-bright)] hover:underline'}"
               onclick={() => (bioExpanded = !bioExpanded)}
             >
               {bioExpanded ? t("artist.show_less") : t("artist.more")}
@@ -190,9 +176,7 @@
 
         <button
           type="button"
-          class="pill-btn justify-center gap-0 sm:gap-2 w-9 h-9 p-0 sm:w-auto sm:h-auto sm:px-4 sm:py-2 text-[13.5px] {hasBanner
-            ? 'sm:bg-black/55 sm:hover:bg-black/70 sm:border-white/20 sm:text-white'
-            : ''}"
+          class="pill-btn justify-center gap-0 sm:gap-2 w-9 h-9 p-0 sm:w-auto sm:h-auto sm:px-4 sm:py-2 text-[13.5px] {hasBanner ?'sm:bg-black/55 sm:hover:bg-black/70 sm:border-white/20 sm:text-white':''}"
           disabled={!details?.tracks.length}
           title={t("artist.shuffle")}
           aria-label={t("artist.shuffle")}
@@ -204,9 +188,7 @@
 
         <button
           type="button"
-          class="pill-btn justify-center gap-0 sm:gap-2 w-9 h-9 p-0 sm:w-auto sm:h-auto sm:px-4 sm:py-2 text-[13.5px] {hasBanner
-            ? 'sm:bg-black/55 sm:hover:bg-black/70 sm:border-white/20 sm:text-white'
-            : ''}"
+          class="pill-btn justify-center gap-0 sm:gap-2 w-9 h-9 p-0 sm:w-auto sm:h-auto sm:px-4 sm:py-2 text-[13.5px] {hasBanner ?'sm:bg-black/55 sm:hover:bg-black/70 sm:border-white/20 sm:text-white':''}"
           disabled={!details?.tracks.length || startingMix}
           title={t("artist.mix")}
           aria-label={t("artist.mix")}
@@ -223,13 +205,7 @@
         <Button
           variant={following ? "accent" : "surface"}
           size="md"
-          class="px-3.5 sm:px-4 sm:text-[13.5px] {following
-            ? hasBanner
-              ? 'sm:bg-black/60 sm:border-[var(--accent)] sm:text-emerald-300'
-              : ''
-            : hasBanner
-              ? 'sm:bg-black/55 sm:hover:bg-black/70 sm:border-white/20 sm:text-white'
-              : ''}"
+          class="px-3.5 sm:px-4 sm:text-[13.5px] {following ? hasBanner ?'sm:bg-black/60 sm:border-[var(--accent)] sm:text-emerald-300':'': hasBanner ?'sm:bg-black/55 sm:hover:bg-black/70 sm:border-white/20 sm:text-white':''}"
           onclick={() =>
             player.toggleFollowArtist({
               id: artistId,
@@ -268,9 +244,7 @@
     {#if hasBanner && details?.header_url}
       <div class="col-span-5 aspect-[4/3] lg:aspect-video rounded-2xl overflow-hidden bg-[var(--surface-panel)] shadow-md">
         <img
-          class="w-full h-full object-cover object-[50%_20%] transition-opacity duration-500 {bannerLoaded
-            ? 'opacity-100'
-            : 'opacity-0'}"
+          class="w-full h-full object-cover object-[50%_20%] transition-opacity duration-500 {bannerLoaded ?'opacity-100':'opacity-0'}"
           src={details.header_url}
           alt={details.name}
           loading="lazy"
@@ -281,7 +255,7 @@
       </div>
     {/if}
 
-    <div class="{hasBanner ? 'col-span-7' : 'col-span-12'} flex flex-col gap-2.5 min-w-0">
+    <div class="{hasBanner ?'col-span-7':'col-span-12'} flex flex-col gap-2.5 min-w-0">
       <span class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--accent-bright)]">
         {t("artist.popular").split(" ")[0] ? "Artista" : "Artist"}
       </span>
@@ -298,7 +272,7 @@
 
       {#if details?.description}
         <div class="max-w-xl pt-0.5">
-          <p class="text-[13.5px] leading-relaxed text-[var(--text-muted)] {bioExpanded ? '' : 'line-clamp-2'}">
+          <p class="text-[13.5px] leading-relaxed text-[var(--text-muted)] {bioExpanded ?'':'line-clamp-2'}">
             {details.description}
           </p>
           {#if details.description.length > 140}
@@ -336,9 +310,7 @@
 
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 px-3.5 xl:px-5 py-2 xl:py-2.5 rounded-full text-[12.5px] xl:text-[13px] font-semibold transition-colors active:scale-95 {following
-            ? 'bg-[var(--text)] text-[var(--bg)]'
-            : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
+          class="inline-flex items-center gap-1.5 px-3.5 xl:px-5 py-2 xl:py-2.5 rounded-full text-[12.5px] xl:text-[13px] font-semibold transition-colors active:scale-95 {following ?'bg-[var(--text)] text-[var(--bg)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
           onclick={() =>
             player.toggleFollowArtist({
               id: artistId,

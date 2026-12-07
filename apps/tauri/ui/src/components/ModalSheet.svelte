@@ -126,7 +126,7 @@
 
 {#snippet headerBar()}
   {#if title}
-    <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border)]">
+    <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border-hairline)]">
       <h2 id={headingId} class="text-[16px] font-extrabold tracking-tight truncate">{title}</h2>
       <div class="flex items-center gap-2 shrink-0">
         {#if headerActions}

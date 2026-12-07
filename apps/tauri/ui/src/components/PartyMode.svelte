@@ -195,9 +195,7 @@
 >
   {#if !player.videoMode && backdropActivated && backdropVideoUrl}
     <div
-      class="pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-300 {player.partyAnimatedBackdrop
-        ? 'opacity-100'
-        : 'opacity-0'}"
+      class="pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-300 {player.partyAnimatedBackdrop ?'opacity-100':'opacity-0'}"
     >
       <AnimatedCover
         showStaticFallback={false}
@@ -219,7 +217,7 @@
   >
     <div class="flex items-center gap-3 min-w-0">
       <span
-        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/50 shrink-0"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)] shrink-0"
       >
         <PartyPopper size={14} />
         {t("party.badge")}
@@ -235,9 +233,7 @@
           type="button"
           aria-pressed={player.partyAnimatedBackdrop}
           title={player.partyAnimatedBackdrop ? t("party.animated_bg_on") : t("party.animated_bg_off")}
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold border transition-colors shrink-0 {player.partyAnimatedBackdrop
-            ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]/55'
-            : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] border-[var(--border)]'}"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold transition-colors shrink-0 {player.partyAnimatedBackdrop ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)]'}"
           onclick={() => player.setPartyAnimatedBackdrop(!player.partyAnimatedBackdrop)}
         >
           <Sparkles size={14} class="shrink-0" />
@@ -247,7 +243,7 @@
 
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors shrink-0"
+        class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-colors shrink-0"
         onclick={() => player.closePartyMode()}
       >
         <X size={15} />
@@ -280,7 +276,7 @@
       </div>
     {:else}
       <span
-        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/50 shrink-0"
+        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)] shrink-0"
       >
         <PartyPopper size={13} />
         {t("party.badge")}
@@ -291,9 +287,7 @@
       {#if player.currentTrack}
         <button
           type="button"
-          class="w-8 h-8 rounded-full inline-flex items-center justify-center transition-transform active:scale-90 {isFav
-            ? 'text-[var(--coral)]'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="w-8 h-8 rounded-full inline-flex items-center justify-center transition-transform active:scale-90 {isFav ?'text-[var(--coral)]':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           title={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
           aria-label={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
           onclick={() => player.currentTrack && player.toggleFavorite(player.currentTrack)}
@@ -308,9 +302,7 @@
           aria-pressed={player.partyAnimatedBackdrop}
           title={player.partyAnimatedBackdrop ? t("party.animated_bg_on") : t("party.animated_bg_off")}
           aria-label={t("party.animated_bg")}
-          class="w-8 h-8 rounded-full inline-flex items-center justify-center border transition-colors active:scale-95 shrink-0 {player.partyAnimatedBackdrop
-            ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]/55'
-            : 'bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)]'}"
+          class="w-8 h-8 rounded-full inline-flex items-center justify-center transition-colors active:scale-95 shrink-0 {player.partyAnimatedBackdrop ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] text-[var(--text-muted)]'}"
           onclick={() => player.setPartyAnimatedBackdrop(!player.partyAnimatedBackdrop)}
         >
           <Sparkles size={14} />
@@ -326,7 +318,7 @@
 
       <button
         type="button"
-        class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text)] transition-colors active:scale-95 shrink-0"
+        class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors active:scale-95 shrink-0"
         title={t("party.exit")}
         aria-label={t("party.exit")}
         onclick={() => player.closePartyMode()}
@@ -393,9 +385,7 @@
           <span>{formatDuration(player.positionSecs)}</span>
           <button
             type="button"
-            class="icon-btn w-9 h-9 transition-transform active:scale-90 {isFav
-              ? 'text-[var(--coral)]'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+            class="icon-btn w-9 h-9 transition-transform active:scale-90 {isFav ?'text-[var(--coral)]':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
             disabled={!player.currentTrack}
             title={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
             onclick={() => player.currentTrack && player.toggleFavorite(player.currentTrack)}
@@ -410,9 +400,7 @@
       <div class="flex items-center justify-center gap-4">
         <button
           type="button"
-          class="icon-btn w-10 h-10 relative {player.shuffle
-            ? 'active'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="icon-btn w-10 h-10 relative {player.shuffle ?'active':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           title={t("player.shuffle")}
           onclick={() => player.toggleShuffle()}
         >
@@ -458,9 +446,7 @@
 
         <button
           type="button"
-          class="icon-btn w-10 h-10 relative {player.repeat
-            ? 'active'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="icon-btn w-10 h-10 relative {player.repeat ?'active':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           title={t("player.repeat")}
           onclick={() => player.toggleRepeat()}
         >
@@ -475,7 +461,7 @@
       {#if player.nextTrack}
         <button
           type="button"
-          class="w-full max-w-[340px] flex items-center gap-3 p-3 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-left transition-colors"
+          class="w-full max-w-[340px] flex items-center gap-3 p-3 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-left transition-colors"
           onclick={() => void player.next()}
         >
           <CoverImage class="up-next-cover w-11 h-11 rounded-[8px]" src={player.nextTrack.cover_url} alt="" />
@@ -540,11 +526,7 @@
                 ? getLyricLineAlign(player.lyrics.lines[0], primaryAgent)
                 : "left"}
               <div
-                class="flex items-center gap-2 pb-2 {introAlign === 'center'
-                  ? 'justify-center'
-                  : introAlign === 'right'
-                    ? 'justify-end'
-                    : 'justify-start'}"
+                class="flex items-center gap-2 pb-2 {introAlign ==='center'?'justify-center': introAlign ==='right'?'justify-end':'justify-start'}"
                 style="--intro-dot-size: 9px;"
                 aria-hidden="true"
               >
@@ -562,11 +544,7 @@
               {@const showInterlude = interludeBeforeIdx === i}
               {#if showInterlude}
                 <div
-                  class="lyrics-interlude-dots gap-2 py-2 {align === 'center'
-                    ? 'justify-center'
-                    : align === 'right'
-                      ? 'justify-end'
-                      : 'justify-start'}"
+                  class="lyrics-interlude-dots gap-2 py-2 {align ==='center'?'justify-center': align ==='right'?'justify-end':'justify-start'}"
                   style="--intro-dot-size: 9px;"
                   aria-hidden="true"
                 >
@@ -578,11 +556,7 @@
               <button
                 type="button"
                 bind:this={lineRefs[i]}
-                class="party-line lyrics-align-{align} rounded-2xl {line.is_bg
-                  ? 'party-bg-line'
-                  : ''} {active
-                  ? 'active-line'
-                  : ''} {stanzaBreak && !line.is_bg ? 'mt-4 lg:mt-5' : ''}"
+                class="party-line lyrics-align-{align} rounded-2xl {line.is_bg ?'party-bg-line':''} {active ?'active-line':''} {stanzaBreak && !line.is_bg ?'mt-4 lg:mt-5':''}"
                 style="opacity: {lineOpacity(i)};"
                 onclick={() => {
                   autoScrollPaused = false;
@@ -626,7 +600,7 @@
           class="lyrics-fade-scroll party-scroll-pad flex-1 min-h-0 overflow-y-auto overflow-x-hidden pt-7 pb-28 lg:pt-12 lg:pb-36 space-y-7 lg:space-y-9"
         >
           <div class="party-static-align-wrap flex">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)]/75 border border-[var(--border)] text-[var(--text-muted)] select-none">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)]/75 text-[var(--text-muted)] select-none">
               <AlignLeft size={12} class="text-[var(--accent-bright)] opacity-85" />
               {t("lyrics.unsynced_notice")}
             </span>
@@ -636,7 +610,7 @@
               {#each stanza as item, lIdx (`${sIdx}:${lIdx}`)}
                 {#if item.isHeader}
                   <div class="party-static-align-wrap flex pt-1 pb-0.5 select-none">
-                    <span class="inline-flex items-center px-3 py-0.5 rounded-full text-2xs lg:text-[12px] font-extrabold uppercase tracking-[0.11em] bg-[var(--accent-soft)]/80 text-[var(--accent-bright)] border border-[var(--accent-border)]/40">
+                    <span class="inline-flex items-center px-3 py-0.5 rounded-full text-2xs lg:text-[12px] font-extrabold uppercase tracking-[0.11em] bg-[var(--accent-soft)]/80 text-[var(--accent-bright)]">
                       {item.text}
                     </span>
                   </div>
@@ -647,9 +621,7 @@
                   <button
                     type="button"
                     dir="auto"
-                    class="party-static-line party-static-interactive text-left w-full rounded-2xl {marked
-                      ? 'party-static-marked'
-                      : ''}"
+                    class="party-static-line party-static-interactive text-left w-full rounded-2xl {marked ?'party-static-marked':''}"
                     style={dimmed ? "opacity: 0.46;" : undefined}
                     onclick={() => {
                       if (sIndex == null) return;
@@ -714,9 +686,7 @@
     <div class="flex items-center justify-between max-w-[340px] w-full mx-auto">
       <button
         type="button"
-        class="icon-btn w-10 h-10 relative {player.shuffle
-          ? 'active'
-          : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+        class="icon-btn w-10 h-10 relative {player.shuffle ?'active':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
         title={t("player.shuffle")}
         onclick={() => player.toggleShuffle()}
       >
@@ -762,9 +732,7 @@
 
       <button
         type="button"
-        class="icon-btn w-10 h-10 relative {player.repeat
-          ? 'active'
-          : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+        class="icon-btn w-10 h-10 relative {player.repeat ?'active':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
         title={t("player.repeat")}
         onclick={() => player.toggleRepeat()}
       >

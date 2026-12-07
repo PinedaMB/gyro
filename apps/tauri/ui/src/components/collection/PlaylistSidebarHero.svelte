@@ -100,7 +100,7 @@
     {#if mode === "playlist" && playlist}
       <button
         type="button"
-        class="inline-flex items-center justify-center w-9 h-9 rounded-full text-[var(--text-muted)] hover:text-red-500 bg-[var(--surface)] hover:bg-red-500/12 border border-[var(--border)] transition-all active:scale-95"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-full text-[var(--text-muted)] hover:text-red-500 bg-[var(--surface)] hover:bg-red-500/12 transition-all active:scale-95"
         title={t("collection.delete")}
         aria-label={t("collection.delete")}
         onclick={() => onDelete?.(playlist)}
@@ -138,10 +138,7 @@
     {#if mode === "playlist" && tracks.length > 0}
       <button
         type="button"
-        class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center border transition-all active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed {markedDownloaded ||
-        allDownloaded
-          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-          : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)]'}"
+        class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center transition-all active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed {markedDownloaded || allDownloaded ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)]'}"
         disabled={isDownloadingAny || (!markedDownloaded && player.isOffline)}
         title={markedDownloaded ? t("offline.remove_downloads") : t("offline.download")}
         aria-label={markedDownloaded ? t("offline.remove_downloads") : t("offline.download")}
@@ -159,7 +156,7 @@
 
     <button
       type="button"
-      class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-all active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed"
+      class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-all active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed"
       disabled={tracks.length === 0}
       title={t("artist.shuffle")}
       aria-label={t("artist.shuffle")}
@@ -173,7 +170,7 @@
     {#if mode === "playlist" && playlist}
       <button
         type="button"
-        class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-all active:scale-95"
+        class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-all active:scale-95"
         title={t("collection.customize")}
         aria-label={t("collection.customize")}
         onclick={() => onEdit?.(playlist)}
@@ -184,7 +181,7 @@
 
     <button
       type="button"
-      class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-all active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed"
+      class="w-10 h-10 sm:w-11 sm:h-11 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-all active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed"
       disabled={tracks.length === 0}
       title={t("queue.add")}
       aria-label={t("queue.add")}
@@ -196,7 +193,7 @@
 
   {#snippet footer()}
     {#if mode === "playlist" && isDownloadingThis && player.downloadProgress}
-      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-bright)]">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--accent-soft)] text-[var(--accent-bright)]">
         <span class="w-3 h-3 rounded-full border-2 border-current/30 border-t-current animate-spin"></span>
         <span>
           {t("offline.downloading", {
@@ -210,9 +207,7 @@
     {#if mode === "favorites" && tracks.length > 0}
       <button
         type="button"
-        class="inline-flex pill-btn px-4 py-1.5 text-[12.5px] {markedDownloaded || allDownloaded
-          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-          : ''}"
+        class="inline-flex pill-btn px-4 py-1.5 text-[12.5px] {markedDownloaded || allDownloaded ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':''}"
         disabled={isDownloadingAny || (!markedDownloaded && player.isOffline)}
         title={markedDownloaded ? t("offline.remove_downloads") : t("offline.download")}
         onclick={() => void handleDownloadClick()}

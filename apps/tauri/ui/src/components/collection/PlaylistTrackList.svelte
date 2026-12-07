@@ -178,7 +178,7 @@
       <div class="flex items-center gap-2">
         {#if tracks.length > 4}
           <div
-            class="flex items-center gap-2 flex-1 min-w-0 sm:max-w-[300px] h-9 sm:h-8 px-3 rounded-full bg-[var(--surface)] border border-[var(--border)] focus-within:border-[var(--accent-border)] transition-colors"
+            class="flex items-center gap-2 flex-1 min-w-0 sm:max-w-[300px] h-9 sm:h-8 px-3 rounded-full bg-[var(--surface)] border border-transparent focus-within:border-[var(--accent-border)] transition-colors"
           >
             <Search size={13} class="text-[var(--text-muted)] shrink-0" />
             <input
@@ -203,7 +203,7 @@
         {#if tracks.length > 1}
           <button
             type="button"
-            class="ml-auto shrink-0 inline-flex items-center gap-1.5 h-9 sm:h-8 px-3 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
+            class="ml-auto shrink-0 inline-flex items-center gap-1.5 h-9 sm:h-8 px-3 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-colors"
             onclick={onCycleSort}
           >
             <ArrowUpDown size={13} />
@@ -232,9 +232,7 @@
             <div
               bind:this={rowEls[originalIndex]}
               role="listitem"
-              class="relative rounded-xl transition-shadow {unavailableOffline ? 'opacity-45' : ''} {activeDropTarget
-                ? 'outline -outline-offset-1 outline-[var(--accent-bright)]'
-                : ''} {isPointerDragging ? 'z-20 shadow-lg bg-[var(--bg-elevated)] opacity-95' : ''}"
+              class="relative rounded-xl transition-shadow {unavailableOffline ?'opacity-45':''} {activeDropTarget ?'outline -outline-offset-1 outline-[var(--accent-bright)]':''} {isPointerDragging ?'z-20 shadow-lg bg-[var(--bg-elevated)] opacity-95':''}"
               style={isPointerDragging ? `transform: translateY(${pointerOffsetY}px);` : undefined}
               draggable={canReorder && !device.isTouch}
               ondragstart={() => {

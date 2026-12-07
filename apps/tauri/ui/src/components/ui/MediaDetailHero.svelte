@@ -46,7 +46,7 @@
   <div class="w-full flex items-center justify-between gap-2">
     <button
       type="button"
-      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-all active:scale-95"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-all active:scale-95"
       title={t("nav.back")}
       onclick={onBack}
     >
@@ -78,10 +78,7 @@
     {/if}
     <div class="flex items-center justify-center gap-2 text-[12px] sm:text-[12.5px] font-medium text-[var(--text-muted)] pt-0.5">
       <span
-        class="px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider {badgeTone ===
-        'accent'
-          ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-          : 'bg-[var(--surface)] text-[var(--text)]/90 border border-[var(--border)]'}"
+        class="px-2 py-0.5 rounded-full text-[10px] sm:text-[10.5px] font-bold uppercase tracking-wider {badgeTone ==='accent'?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] text-[var(--text)]/90'}"
       >
         {badge}
       </span>

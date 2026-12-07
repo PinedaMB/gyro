@@ -106,7 +106,7 @@
     {#snippet control()}
       <button
         type="button"
-        class="pill-btn hover:bg-red-500/20 hover:border-red-500/40 hover:text-red-400 shrink-0"
+        class="pill-btn hover:bg-red-500/20 hover:text-red-400 shrink-0"
         disabled={cacheBytes === 0}
         onclick={() => void onClearCache()}
       >
@@ -139,7 +139,7 @@
     {#snippet control()}
       <button
         type="button"
-        class="pill-btn hover:bg-red-500/20 hover:border-red-500/40 hover:text-red-400 shrink-0"
+        class="pill-btn hover:bg-red-500/20 hover:text-red-400 shrink-0"
         disabled={downloadsBytes === 0 && downloadedCount === 0}
         onclick={() => void onClearDownloads()}
       >

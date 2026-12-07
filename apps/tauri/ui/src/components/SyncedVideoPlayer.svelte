@@ -363,9 +363,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class={isFullscreen
-    ? `group fixed inset-0 z-[80] w-screen h-screen bg-black flex items-center justify-center overflow-hidden select-none ${showFullscreenHud ? "" : "cursor-none"}`
-    : `group relative overflow-hidden bg-black/80 border border-white/10 shadow-[0_22px_50px_rgba(0,0,0,0.48)] flex items-center justify-center ${className}`}
+  class={isFullscreen ? `group fixed inset-0 z-[80] w-screen h-screen bg-black flex items-center justify-center overflow-hidden select-none ${showFullscreenHud ?"":"cursor-none"}` : `group relative overflow-hidden bg-black/80 border border-white/10 shadow-[0_22px_50px_rgba(0,0,0,0.48)] flex items-center justify-center ${className}`}
   onmousemove={() => {
     if (isFullscreen) scheduleHudHide();
   }}
@@ -390,9 +388,7 @@
       muted
       playsinline
       preload="auto"
-      class={useCanvasRenderer
-        ? "absolute top-0 left-0 w-8 h-8 opacity-[0.001] pointer-events-none"
-        : "w-full h-full object-contain"}
+      class={useCanvasRenderer ?"absolute top-0 left-0 w-8 h-8 opacity-[0.001] pointer-events-none":"w-full h-full object-contain"}
       style={useCanvasRenderer ? undefined : "transform: translateZ(0); backface-visibility: hidden;"}
       onclick={() => {
         if (!useCanvasRenderer && isFullscreen) {
@@ -440,9 +436,7 @@
 
     {#if showSyncLoading}
       <div
-        class="absolute inset-0 flex items-center justify-center pointer-events-none {ready
-          ? 'bg-black/35'
-          : 'bg-black'}"
+        class="absolute inset-0 flex items-center justify-center pointer-events-none {ready ?'bg-black/35':'bg-black'}"
       >
         <div class="w-9 h-9 rounded-full border-2 border-white/15 border-t-[var(--accent-bright)] animate-spin"></div>
       </div>
@@ -451,9 +445,7 @@
     {#if isFullscreen}
       <!-- Top fullscreen HUD -->
       <div
-        class="absolute inset-x-0 top-0 px-6 pt-5 pb-12 bg-gradient-to-b from-black/80 via-black/35 to-transparent flex items-start justify-between gap-4 transition-opacity duration-200 {showFullscreenHud
-          ? 'opacity-100'
-          : 'opacity-0 pointer-events-none'}"
+        class="absolute inset-x-0 top-0 px-6 pt-5 pb-12 bg-gradient-to-b from-black/80 via-black/35 to-transparent flex items-start justify-between gap-4 transition-opacity duration-200 {showFullscreenHud ?'opacity-100':'opacity-0 pointer-events-none'}"
         onmouseenter={() => (hudHovered = true)}
         onmouseleave={() => {
           hudHovered = false;
@@ -487,9 +479,7 @@
 
       <!-- Bottom fullscreen HUD -->
       <div
-        class="absolute inset-x-0 bottom-0 px-6 pb-6 pt-14 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-col gap-3 transition-opacity duration-200 {showFullscreenHud
-          ? 'opacity-100'
-          : 'opacity-0 pointer-events-none'}"
+        class="absolute inset-x-0 bottom-0 px-6 pb-6 pt-14 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-col gap-3 transition-opacity duration-200 {showFullscreenHud ?'opacity-100':'opacity-0 pointer-events-none'}"
         onmouseenter={() => (hudHovered = true)}
         onmouseleave={() => {
           hudHovered = false;
@@ -535,9 +525,7 @@
             {#if player.currentTrack}
               <button
                 type="button"
-                class="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-white/15 transition-colors {isFav
-                  ? 'text-[var(--coral)]'
-                  : 'text-white/80 hover:text-white'}"
+                class="w-9 h-9 rounded-full inline-flex items-center justify-center hover:bg-white/15 transition-colors {isFav ?'text-[var(--coral)]':'text-white/80 hover:text-white'}"
                 title={isFav ? t("player.favorite_remove") : t("player.favorite_add")}
                 onclick={() => player.currentTrack && player.toggleFavorite(player.currentTrack)}
               >

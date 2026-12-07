@@ -45,7 +45,7 @@
     <SkipForward size={15} />
     <span>{t("party.up_next")}</span>
   </button>
-  <div class="my-1 border-t border-[var(--border)]"></div>
+  <div class="my-1 border-t border-[var(--border-hairline)]"></div>
 {/if}
 
 <button
@@ -85,7 +85,7 @@
   <span>{t("nav.collection")}</span>
 </button>
 
-<div class="my-1 border-t border-[var(--border)]"></div>
+<div class="my-1 border-t border-[var(--border-hairline)]"></div>
 
 <button
   type="button"

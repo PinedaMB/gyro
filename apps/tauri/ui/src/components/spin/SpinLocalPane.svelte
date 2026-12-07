@@ -46,8 +46,8 @@
   }
 </script>
 
-<div class="grid grid-cols-1 gap-4 items-stretch {player.spinStatus.local_active ? 'md:grid-cols-2' : 'max-w-[480px] mx-auto'}">
-  <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] h-fit">
+<div class="grid grid-cols-1 gap-4 items-stretch {player.spinStatus.local_active ?'md:grid-cols-2':'max-w-[480px] mx-auto'}">
+  <div class="rounded-2xl bg-[var(--surface)] divide-y divide-[var(--border)] h-fit">
     <!-- Enable local Jukebox -->
     <SettingRow
       title={t("spin.local_enable")}
@@ -96,9 +96,7 @@
     <div class="px-3.5 py-2.5 flex items-center justify-between text-[12px]">
       <span class="text-[var(--text-muted)] font-medium">{t("spin.status")}</span>
       <span
-        class="inline-flex items-center gap-1.5 font-semibold numeric {player.spinStatus.local_active
-          ? 'text-[var(--accent-bright)]'
-          : 'text-[var(--text-muted)]'}"
+        class="inline-flex items-center gap-1.5 font-semibold numeric {player.spinStatus.local_active ?'text-[var(--accent-bright)]':'text-[var(--text-muted)]'}"
       >
         {#if player.spinStatus.local_active}
           <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)]"></span>

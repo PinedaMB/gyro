@@ -105,9 +105,7 @@
     <div class="p-4 flex items-center gap-3.5">
       <button
         type="button"
-        class="shrink-0 rounded-2xl focus:outline-none cursor-default transition-transform duration-150 {logoPop
-          ? 'scale-90 rotate-12'
-          : ''}"
+        class="shrink-0 rounded-2xl focus:outline-none cursor-default transition-transform duration-150 {logoPop ?'scale-90 rotate-12':''}"
         aria-label="Gyro"
         onclick={handleLogoTap}
       >
@@ -122,7 +120,7 @@
           <span class="text-[16px] font-extrabold tracking-tight">Gyro</span>
           <button
             type="button"
-            class="px-2 py-0.5 rounded-full text-[10.5px] font-bold numeric bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/40 cursor-default transition-transform duration-100 active:scale-90"
+            class="px-2 py-0.5 rounded-full text-[10.5px] font-bold numeric bg-[var(--accent-soft)] text-[var(--accent-bright)] cursor-default transition-transform duration-100 active:scale-90"
             onclick={handleLogoTap}
           >
             v{updater.currentVersion}
@@ -188,7 +186,7 @@
           {:else if updater.status === "error"}
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] transition-colors"
               onclick={() => openExternal(updater.downloadUrl || updater.releaseUrl)}
             >
               <ExternalLink size={12} />
@@ -199,10 +197,10 @@
           <button
             type="button"
             disabled={updater.status === "checking" || updater.status === "installing"}
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors disabled:opacity-50"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] transition-colors disabled:opacity-50"
             onclick={() => void updater.check(false)}
           >
-            <RefreshCw size={12} class={updater.status === "checking" ? "animate-spin" : ""} />
+            <RefreshCw size={12} class={updater.status ==="checking"?"animate-spin":""} />
             <span>{t("updater.check_btn")}</span>
           </button>
         </div>
@@ -231,7 +229,7 @@
       </div>
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-colors shrink-0"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] transition-colors shrink-0"
         onclick={() => updater.openWhatsNew()}
       >
         <span>{t("whats_new.view_btn")}</span>
@@ -270,7 +268,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-[14px] font-bold text-[var(--text)] truncate">PinedaMB</span>
             <span
-              class="px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[var(--bg)]/70 border border-[var(--border)] text-[var(--text-muted)]"
+              class="px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-[var(--bg)]/70 text-[var(--text-muted)]"
             >
               {t("settings.about_license")}
             </span>
@@ -282,7 +280,7 @@
       </div>
       <button
         type="button"
-        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] hover:border-[var(--accent-border)]/50 border border-[var(--border)] text-[var(--text)] transition-all active:scale-95 shrink-0 cursor-pointer"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] transition-all active:scale-95 shrink-0 cursor-pointer"
         onclick={() => openExternal(GITHUB_URL)}
       >
         <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current shrink-0" aria-hidden="true">
@@ -326,7 +324,7 @@
 
     <button
       type="button"
-      class="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full flex items-center justify-center bg-[var(--surface)]/80 border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors active:scale-95"
+      class="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full flex items-center justify-center bg-[var(--surface)]/80 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors active:scale-95"
       aria-label={t("common.close")}
       onclick={() => (easterEggOpen = false)}
     >
@@ -349,9 +347,7 @@
         <img
           src="/dedication.webp"
           alt="Naomi Alejandra"
-          class="egg-float w-32 h-32 object-contain drop-shadow-[0_12px_26px_rgba(244,114,182,0.34)] select-none {chibiBounce
-            ? 'egg-bounce'
-            : ''}"
+          class="egg-float w-32 h-32 object-contain drop-shadow-[0_12px_26px_rgba(244,114,182,0.34)] select-none {chibiBounce ?'egg-bounce':''}"
         />
       </button>
 
@@ -386,9 +382,7 @@
     <div class="relative mt-5">
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-all active:scale-95 {isNaomiPalette
-          ? 'bg-pink-500/15 border-pink-400/40 text-pink-400'
-          : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-[var(--border)] text-[var(--text)]'}"
+        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-all active:scale-95 {isNaomiPalette ?'bg-pink-500/15 border-pink-400/40 text-pink-400':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] border-transparent text-[var(--text)]'}"
         onclick={() => {
           player.setThemePalette("rose-pine");
           triggerChibiBurst();

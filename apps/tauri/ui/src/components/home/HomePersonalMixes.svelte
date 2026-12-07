@@ -98,9 +98,7 @@
   <section class="mt-8 flex flex-col gap-3">
     <h2 class="section-title">{t("home.made_for_you")}</h2>
     <div
-      class="grid gap-3.5 {mixes.length <= 2
-        ? 'grid-cols-1 sm:grid-cols-2'
-        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}"
+      class="grid gap-3.5 {mixes.length <= 2 ?'grid-cols-1 sm:grid-cols-2':'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'}"
     >
       {#each mixes as mix, idx (mix.key)}
         {@const bgUrl = mix.seed.cover_large_url || mix.seed.cover_url}
@@ -133,9 +131,7 @@
             </div>
 
             <span
-              class="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 shadow-sm transition-transform duration-150 group-hover:scale-105 active:scale-95 {isFeatured
-                ? 'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]'
-                : 'bg-[var(--text)] text-[var(--bg)]'}"
+              class="w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 shadow-sm transition-transform duration-150 group-hover:scale-105 active:scale-95 {isFeatured ?'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]':'bg-[var(--text)] text-[var(--bg)]'}"
             >
               {#if loadingKey === mix.key}
                 <span class="w-4 h-4 rounded-full border-2 border-current/30 border-t-current animate-spin"></span>
@@ -147,9 +143,7 @@
 
           <div class="min-w-0">
             <span
-              class="block text-[10.5px] font-bold uppercase tracking-[0.09em] {isFeatured
-                ? 'text-[var(--accent-bright)]'
-                : 'text-[var(--text-muted)]'}"
+              class="block text-[10.5px] font-bold uppercase tracking-[0.09em] {isFeatured ?'text-[var(--accent-bright)]':'text-[var(--text-muted)]'}"
             >
               Mix
             </span>

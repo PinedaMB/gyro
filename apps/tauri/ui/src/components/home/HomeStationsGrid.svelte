@@ -141,7 +141,7 @@
         {@const icon = stationIconKind(genre.name)}
         {@const bgUrl = stationCovers[genre.id]}
         <div
-          class="group relative overflow-hidden rounded-2xl p-2.5 md:p-4 border border-[var(--border-strong)] hover:border-[var(--accent-border)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between md:min-h-[152px] bg-[#16151d] text-white shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
+          class="group relative overflow-hidden rounded-2xl p-2.5 md:p-4 border border-[var(--border-strong)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between md:min-h-[152px] bg-[#16151d] text-white shadow-[0_6px_20px_rgba(15,23,42,0.12)]"
           role="button"
           tabindex="0"
           onclick={() => void player.runSearch(genre.name)}
@@ -165,9 +165,7 @@
               decoding="async"
               referrerpolicy="no-referrer"
               onload={() => (loadedCovers = { ...loadedCovers, [genre.id]: true })}
-              class="absolute inset-0 w-full h-full object-cover scale-105 group-hover:scale-110 transition-all duration-500 pointer-events-none {loadedCovers[genre.id]
-                ? 'opacity-35 md:opacity-45'
-                : 'opacity-0'}"
+              class="absolute inset-0 w-full h-full object-cover scale-105 group-hover:scale-110 transition-all duration-500 pointer-events-none {loadedCovers[genre.id] ?'opacity-35 md:opacity-45':'opacity-0'}"
             />
           {/if}
 

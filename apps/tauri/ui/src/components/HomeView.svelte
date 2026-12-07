@@ -269,9 +269,7 @@
           <button
             type="button"
             aria-pressed={activeFilter === "all"}
-            class="home-chip shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-95 {activeFilter === 'all'
-              ? 'bg-[var(--text)] text-[var(--bg)]'
-              : 'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+            class="home-chip shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-95 {activeFilter ==='all'?'bg-[var(--text)] text-[var(--bg)]':'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
             onclick={() => (activeFilter = "all")}
           >
             {t("home.chip_all")}
@@ -281,9 +279,7 @@
             <button
               type="button"
               aria-pressed={activeFilter === "downloaded"}
-              class="home-chip shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-95 {activeFilter === 'downloaded'
-                ? 'bg-[var(--text)] text-[var(--bg)]'
-                : 'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+              class="home-chip shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[13px] font-semibold transition-colors active:scale-95 {activeFilter ==='downloaded'?'bg-[var(--text)] text-[var(--bg)]':'bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
               onclick={() =>
                 (activeFilter = activeFilter === "downloaded" ? "all" : "downloaded")}
             >
@@ -380,7 +376,7 @@
                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
                     onclick={() => (seedOffset = (seedOffset + 1) % seedCandidates.length)}
                   >
-                    <RefreshCw size={12} class={relatedLoading ? "animate-spin" : ""} aria-hidden="true" />
+                    <RefreshCw size={12} class={relatedLoading ?"animate-spin":""} aria-hidden="true" />
                     {t("home.shuffle_seed")}
                   </button>
                 </div>
@@ -409,7 +405,7 @@
                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors shrink-0"
                     onclick={() => (seedOffset = (seedOffset + 1) % seedCandidates.length)}
                   >
-                    <RefreshCw size={12} class={relatedLoading ? "animate-spin" : ""} aria-hidden="true" />
+                    <RefreshCw size={12} class={relatedLoading ?"animate-spin":""} aria-hidden="true" />
                     {t("home.shuffle_seed")}
                   </button>
                 {/if}

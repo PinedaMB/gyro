@@ -307,9 +307,13 @@
 {/snippet}
 
 <div in:fade={{ duration: 150 }} class="flex flex-col gap-2 pt-1 flex-1 min-h-0">
-  <!-- Compact track header -->
-  <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
-    <div class="flex items-center gap-2.5 min-w-0">
+  <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-hairline)]">
+    <button
+      type="button"
+      class="flex items-center gap-2.5 min-w-0 flex-1 text-left rounded-xl py-0.5 -my-0.5 px-1 -mx-1 hover:bg-[var(--surface)] transition-colors"
+      title={t("player.tab_player")}
+      onclick={() => (player.sidebarTab = "player")}
+    >
       {#if player.currentTrack}
         <CoverImage
           class="track-cover w-9 h-9 rounded-[8px] shrink-0"
@@ -328,7 +332,7 @@
           </p>
         {/if}
       </div>
-    </div>
+    </button>
 
     <div class="flex items-center gap-1.5 shrink-0">
       {#if player.lyrics.type === "Synced"}
@@ -337,7 +341,7 @@
           {t("lyrics.synced")}
         </span>
       {:else if player.lyrics.type === "Plain"}
-        <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]">
+        <span class="shrink-0 px-2.5 py-0.5 rounded-full text-[10.5px] font-semibold bg-[var(--surface)] text-[var(--text-muted)]">
           {t("lyrics.static")}
         </span>
       {/if}
@@ -365,7 +369,7 @@
   </div>
 
   {#if selecting}
-    <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--accent-soft)]/70 border border-[var(--accent-border)]/40 text-[11.5px] font-semibold text-[var(--accent-bright)]">
+    <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--accent-soft)]/70 text-[11.5px] font-semibold text-[var(--accent-bright)]">
       <span>{t("lyrics.select_hint", { max: MAX_SELECTED_LYRIC_LINES })}</span>
       <span class="numeric opacity-85 shrink-0">{selectedIndices.length}/{MAX_SELECTED_LYRIC_LINES}</span>
     </div>
@@ -393,11 +397,7 @@
             ? getLyricLineAlign(player.lyrics.lines[0], primaryAgent)
             : "left"}
           <div
-            class="flex items-center gap-1.5 px-2 pb-2 {introAlign === 'center'
-              ? 'justify-center'
-              : introAlign === 'right'
-                ? 'justify-end'
-                : 'justify-start'}"
+            class="flex items-center gap-1.5 px-2 pb-2 {introAlign ==='center'?'justify-center': introAlign ==='right'?'justify-end':'justify-start'}"
             aria-hidden="true"
           >
             <span class="lyrics-intro-dot"></span>
@@ -416,11 +416,7 @@
           {@const showInterlude = !selecting && interludeBeforeIdx === i}
           {#if showInterlude}
             <div
-              class="lyrics-interlude-dots gap-1.5 px-2 py-2 {align === 'center'
-                ? 'justify-center'
-                : align === 'right'
-                  ? 'justify-end'
-                  : 'justify-start'}"
+              class="lyrics-interlude-dots gap-1.5 px-2 py-2 {align ==='center'?'justify-center': align ==='right'?'justify-end':'justify-start'}"
               aria-hidden="true"
             >
               <span class="lyrics-intro-dot"></span>
@@ -432,13 +428,7 @@
             type="button"
             bind:this={lyricRefs[i]}
             disabled={selecting && !selectable}
-            class="sb-lyric-line lyrics-align-{align} flex items-start gap-2.5 rounded-xl {line.is_bg
-              ? 'sb-bg-line'
-              : ''} {active
-              ? 'active-line'
-              : ''} {picked ? 'selected-line' : ''} {stanzaBreak && !line.is_bg ? 'mt-4' : ''} {selecting && !selectable
-              ? 'cursor-default pointer-events-none'
-              : ''}"
+            class="sb-lyric-line lyrics-align-{align} flex items-start gap-2.5 rounded-xl {line.is_bg ?'sb-bg-line':''} {active ?'active-line':''} {picked ?'selected-line':''} {stanzaBreak && !line.is_bg ?'mt-4':''} {selecting && !selectable ?'cursor-default pointer-events-none':''}"
             style="opacity: {selecting && !selectable ? 0.22 : lyricOpacity(i)};"
             onclick={() => {
               if (selecting) {
@@ -451,9 +441,7 @@
           >
             {#if selecting && selectable}
               <span
-                class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked
-                  ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-100'
-                  : 'border-[var(--border-strong)] scale-95'}"
+                class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked ?'bg-[var(--accent)] border-[var(--accent)] text-white scale-100':'border-[var(--border-strong)] scale-95'}"
               >
                 {#if picked}
                   <Check size={10} strokeWidth={3} />
@@ -503,7 +491,7 @@
       >
         {#if !selecting}
           <div class="sb-static-align-wrap flex">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[var(--surface)]/75 border border-[var(--border)] text-[var(--text-muted)] select-none">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-2xs font-semibold bg-[var(--surface)]/75 text-[var(--text-muted)] select-none">
               <AlignLeft size={11} class="text-[var(--accent-bright)] opacity-85" />
               {t("lyrics.unsynced_notice")}
             </span>
@@ -514,7 +502,7 @@
             {#each stanza as item, lIdx (`${sIdx}:${lIdx}`)}
               {#if item.isHeader}
                 <div class="sb-static-align-wrap flex pt-1 pb-0.5 select-none">
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-[0.1em] bg-[var(--accent-soft)]/80 text-[var(--accent-bright)] border border-[var(--accent-border)]/40">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-[0.1em] bg-[var(--accent-soft)]/80 text-[var(--accent-bright)]">
                     {item.text}
                   </span>
                 </div>
@@ -524,16 +512,12 @@
                 <button
                   type="button"
                   dir="auto"
-                  class="sb-lyric-line sb-static-line text-left flex items-start gap-2.5 rounded-xl {picked
-                    ? 'selected-line'
-                    : ''}"
+                  class="sb-lyric-line sb-static-line text-left flex items-start gap-2.5 rounded-xl {picked ?'selected-line':''}"
                   style="opacity: {picked ? 1 : 0.44};"
                   onclick={() => toggleLineSelection(sIndex)}
                 >
                   <span
-                    class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked
-                      ? 'bg-[var(--accent)] border-[var(--accent)] text-white scale-100'
-                      : 'border-[var(--border-strong)] scale-95'}"
+                    class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked ?'bg-[var(--accent)] border-[var(--accent)] text-white scale-100':'border-[var(--border-strong)] scale-95'}"
                   >
                     {#if picked}
                       <Check size={10} strokeWidth={3} />
@@ -548,9 +532,7 @@
                 <button
                   type="button"
                   dir="auto"
-                  class="sb-static-line sb-static-interactive text-left w-full rounded-xl {marked
-                    ? 'sb-static-marked'
-                    : ''}"
+                  class="sb-static-line sb-static-interactive text-left w-full rounded-xl {marked ?'sb-static-marked':''}"
                   style={dimmed ? "opacity: 0.48;" : undefined}
                   onclick={() => {
                     if (sIndex == null) return;
@@ -587,7 +569,7 @@
   {/if}
 
   {#if player.currentTrack && !selecting}
-    <div class="shrink-0 pt-2.5 pb-0.5 border-t border-[var(--border)] space-y-2">
+    <div class="shrink-0 pt-2.5 pb-0.5 border-t border-[var(--border-hairline)] space-y-2">
       <!-- Compact interactive seek bar -->
       <div class="flex items-center gap-2">
         <span class="text-[10.5px] font-semibold text-[var(--text-muted)] numeric w-8 text-right shrink-0">

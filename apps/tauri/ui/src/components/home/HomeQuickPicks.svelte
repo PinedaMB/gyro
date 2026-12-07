@@ -17,7 +17,7 @@
 </script>
 
 {#if visibleTracks.length > 0}
-  <section class="{editorial ? 'flex flex-col gap-3 w-full' : 'mt-6 md:mt-8 flex flex-col gap-3'}">
+  <section class="{editorial ?'flex flex-col gap-3 w-full':'mt-6 md:mt-8 flex flex-col gap-3'}">
     <div class="flex items-center justify-between gap-3">
       <h2 class="section-title">{heading}</h2>
       <button

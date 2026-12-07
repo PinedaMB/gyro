@@ -139,9 +139,7 @@
             (pointerDragOver === i && pointerDragFrom != null && pointerDragFrom !== i))}
         <div
           bind:this={rowEls[i]}
-          class="relative rounded-xl transition-shadow {activeDropTarget
-            ? 'outline -outline-offset-1 outline-[var(--accent-bright)]'
-            : ''} {isPointerDragging ? 'z-20 shadow-lg bg-[var(--bg-elevated)] opacity-95' : ''}"
+          class="relative rounded-xl transition-shadow {activeDropTarget ?'outline -outline-offset-1 outline-[var(--accent-bright)]':''} {isPointerDragging ?'z-20 shadow-lg bg-[var(--bg-elevated)] opacity-95':''}"
           style={isPointerDragging ? `transform: translateY(${pointerOffsetY}px);` : undefined}
           role="listitem"
           draggable={!device.isTouch && canReorder}
@@ -209,7 +207,7 @@
   {/if}
 
   {#if !player.isSpinGuest}
-    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface)]">
       <div class="min-w-0">
         <label for="queue-autoplay-switch" class="block text-[13px] font-bold cursor-pointer">
           {t("queue.autoplay")}

@@ -7,9 +7,7 @@
 <div class="justify-self-start flex items-center gap-2 min-w-0">
   <button
     type="button"
-    class="shrink-0 hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-[transform,background-color,border-color,color] active:scale-95 {!player.navCollapsed
-      ? 'bg-transparent border-transparent text-[var(--text)] hover:bg-[var(--surface-hover)]'
-      : 'bg-transparent border-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
+    class="shrink-0 hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg transition-[transform,background-color,border-color,color] active:scale-95 {!player.navCollapsed ?'bg-transparent text-[var(--text)] hover:bg-[var(--surface-hover)]':'bg-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
     title={t("header.toggle_nav")}
     aria-label={t("header.toggle_nav")}
     aria-expanded={!player.navCollapsed}
@@ -33,7 +31,7 @@
       Gyro
     </span>
     <span
-      class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] md:text-[10.5px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/40"
+      class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] md:text-[10.5px] font-bold tracking-wide bg-[var(--accent-soft)] text-[var(--accent-bright)]"
     >
       {t("brand.music")}
     </span>

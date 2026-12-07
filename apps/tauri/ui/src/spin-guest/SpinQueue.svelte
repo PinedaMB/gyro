@@ -18,9 +18,7 @@
 </script>
 
 <section
-  class="rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border)] p-4 shadow-[0_12px_32px_rgba(0,0,0,0.28)] {visibleMobile
-    ? 'block'
-    : 'hidden lg:block'}"
+  class="rounded-2xl bg-[var(--bg-elevated)] p-4 shadow-[0_12px_32px_rgba(0,0,0,0.28)] {visibleMobile ?'block':'hidden lg:block'}"
   aria-label={sg("queue.aria")}
 >
   <div class="flex items-center justify-between gap-2 mb-3">
@@ -62,13 +60,7 @@
             dragFrom = null;
             dragOver = null;
           }}
-          class="flex items-center gap-2.5 p-2 rounded-xl border transition-colors {item.is_current
-            ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]'
-            : 'border-transparent hover:bg-white/[0.045]'} {dragFrom === i
-            ? 'opacity-40'
-            : ''} {dragOver === i && dragFrom !== i
-            ? 'ring-1 ring-[var(--accent-bright)]'
-            : ''}"
+          class="flex items-center gap-2.5 p-2 rounded-xl transition-colors {item.is_current ?'bg-[var(--accent-soft)]':'hover:bg-white/[0.045]'} {dragFrom === i ?'opacity-40':''} {dragOver === i && dragFrom !== i ?'ring-1 ring-[var(--accent-bright)]':''}"
         >
           {#if allowControls}
             <span class="text-[var(--text-muted)]/50 cursor-grab shrink-0 hidden sm:flex" aria-hidden="true">
@@ -95,9 +87,7 @@
 
           <div class="min-w-0 flex-1">
             <div
-              class="text-[13.5px] font-semibold truncate {item.is_current
-                ? 'text-[var(--accent-bright)]'
-                : 'text-[var(--text)]'}"
+              class="text-[13.5px] font-semibold truncate {item.is_current ?'text-[var(--accent-bright)]':'text-[var(--text)]'}"
             >
               {item.title}
             </div>

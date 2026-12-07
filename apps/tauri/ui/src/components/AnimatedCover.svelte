@@ -522,9 +522,7 @@
       poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
       crossorigin={useCanvasRenderer ? "anonymous" : undefined}
       aria-hidden="true"
-      class={useCanvasRenderer
-        ? "absolute top-0 left-0 w-8 h-8 opacity-[0.001] pointer-events-none"
-        : `absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
+      class={useCanvasRenderer ?"absolute top-0 left-0 w-8 h-8 opacity-[0.001] pointer-events-none": `absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500 ${ready ?"opacity-100":"opacity-0"}`}
       onloadedmetadata={handleVideoReady}
       onloadeddata={handleVideoReady}
       oncanplay={handleVideoReady}
@@ -543,9 +541,7 @@
       <canvas
         bind:this={canvasEl}
         aria-hidden="true"
-        class="absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500 {ready
-          ? 'opacity-100'
-          : 'opacity-0'}"
+        class="absolute inset-0 w-full h-full object-cover pointer-events-none transition-opacity duration-500 {ready ?'opacity-100':'opacity-0'}"
       ></canvas>
     {/if}
   {/if}

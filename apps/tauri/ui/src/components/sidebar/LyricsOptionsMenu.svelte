@@ -130,7 +130,7 @@
       </h1>
       <button
         type="button"
-        class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] transition-colors active:scale-95"
+        class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors active:scale-95"
         title={t("common.close")}
         aria-label={t("common.close")}
         onclick={() => (open = false)}
@@ -141,7 +141,7 @@
 
     <!-- Group 1: Source, Translation, Romanization -->
     {#if hasContentSection}
-      <div class="rounded-[16px] bg-[var(--surface)]/70 border border-[var(--border)] overflow-hidden divide-y divide-[var(--border)]/70">
+      <div class="rounded-[16px] bg-[var(--surface)]/70 overflow-hidden divide-y divide-[var(--border)]/70">
         {#if player.currentTrack && !player.isOffline}
           <div>
             <button
@@ -170,7 +170,7 @@
                 {:else}
                   <ChevronDown
                     size={16}
-                    class="transition-transform duration-150 {sourcesExpanded ? 'rotate-180' : ''}"
+                    class="transition-transform duration-150 {sourcesExpanded ?'rotate-180':''}"
                   />
                 {/if}
               </span>
@@ -192,9 +192,7 @@
                     {@const selected = player.activeLyricsSourceId === src.id}
                     <button
                       type="button"
-                      class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[11px] text-left transition-colors {selected
-                        ? 'bg-[var(--accent-soft)] border border-[var(--accent-border)]/60 text-[var(--text)]'
-                        : 'bg-[var(--bg)]/55 border border-transparent hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
+                      class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-[11px] text-left transition-colors {selected ?'bg-[var(--accent-soft)] text-[var(--text)]':'bg-[var(--bg)]/55 hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
                       onclick={() => {
                         player.selectLyricsSource(src);
                         sourcesExpanded = false;
@@ -241,7 +239,7 @@
             <div class="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                class="h-7 px-2.5 rounded-full text-[11.5px] font-bold bg-[var(--bg)]/60 hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--accent-bright)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
+                class="h-7 px-2.5 rounded-full text-[11.5px] font-bold bg-[var(--bg)]/60 hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--accent-bright)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
                 title={targetLangLabel}
                 onclick={() => player.setTranslationLang(targetLang === "es" ? "en" : "es")}
               >{targetLang.toUpperCase()}</button>
@@ -270,9 +268,7 @@
               </span>
             </span>
             <span
-              class="w-10 h-6 rounded-full p-0.5 transition-colors inline-flex items-center shrink-0 {player.showRomanization
-                ? 'bg-[var(--accent)] justify-end'
-                : 'bg-[var(--control-track)] justify-start'}"
+              class="w-10 h-6 rounded-full p-0.5 transition-colors inline-flex items-center shrink-0 {player.showRomanization ?'bg-[var(--accent)] justify-end':'bg-[var(--control-track)] justify-start'}"
             >
               <span class="w-5 h-5 rounded-full bg-white shadow-sm"></span>
             </span>
@@ -282,7 +278,7 @@
     {/if}
 
     <!-- Group 2: Sync offset, Text size, Alignment -->
-    <div class="rounded-[16px] bg-[var(--surface)]/70 border border-[var(--border)] overflow-hidden divide-y divide-[var(--border)]/70">
+    <div class="rounded-[16px] bg-[var(--surface)]/70 overflow-hidden divide-y divide-[var(--border)]/70">
       {#if player.lyrics.type === "Synced" && player.currentTrack}
         <div class="px-3.5 py-3 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -296,9 +292,7 @@
             </span>
             <button
               type="button"
-              class="px-2.5 py-1 rounded-full text-[12px] font-bold numeric transition-colors {player.currentLyricsOffset !== 0
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/60'
-                : 'bg-[var(--bg)]/55 text-[var(--text-muted)] border border-[var(--border)]'}"
+              class="px-2.5 py-1 rounded-full text-[12px] font-bold numeric transition-colors {player.currentLyricsOffset !== 0 ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--bg)]/55 text-[var(--text-muted)]'}"
               title={t("lyrics.offset_reset")}
               disabled={player.currentLyricsOffset === 0}
               onclick={() => player.resetLyricsOffset()}
@@ -307,22 +301,22 @@
           <div class="grid grid-cols-4 gap-1.5">
             <button
               type="button"
-              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
+              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
               onclick={() => player.adjustLyricsOffset(-0.5)}
             >-0.5s</button>
             <button
               type="button"
-              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
+              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
               onclick={() => player.adjustLyricsOffset(-0.1)}
             >-0.1s</button>
             <button
               type="button"
-              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
+              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
               onclick={() => player.adjustLyricsOffset(0.1)}
             >+0.1s</button>
             <button
               type="button"
-              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
+              class="h-9 rounded-[10px] text-[12.5px] font-bold numeric bg-[var(--bg)]/60 hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95 transition-[transform,background-color,border-color,color,opacity]"
               onclick={() => player.adjustLyricsOffset(0.5)}
             >+0.5s</button>
           </div>
@@ -338,14 +332,12 @@
             {t("lyrics.font_size")}
           </span>
         </span>
-        <div class="grid grid-cols-3 p-0.5 rounded-[11px] bg-[var(--bg)]/60 border border-[var(--border)] shrink-0">
+        <div class="grid grid-cols-3 p-0.5 rounded-[11px] bg-[var(--bg)]/60 shrink-0">
           {#each FONT_SIZES as fs (fs.id)}
             {@const active = player.lyricsFontSize === fs.id}
             <button
               type="button"
-              class="w-10 h-8 rounded-[9px] text-[12.5px] font-bold inline-flex items-center justify-center transition-colors {active
-                ? 'bg-[var(--accent)] text-white shadow-sm'
-                : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+              class="w-10 h-8 rounded-[9px] text-[12.5px] font-bold inline-flex items-center justify-center transition-colors {active ?'bg-[var(--accent)] text-white shadow-sm':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
               onclick={() => player.setLyricsFontSize(fs.id)}
             >{fs.label}</button>
           {/each}
@@ -354,7 +346,7 @@
     </div>
 
     <!-- Group 3: Quick actions -->
-    <div class="rounded-[16px] bg-[var(--surface)]/70 border border-[var(--border)] overflow-hidden divide-y divide-[var(--border)]/70">
+    <div class="rounded-[16px] bg-[var(--surface)]/70 overflow-hidden divide-y divide-[var(--border)]/70">
       <button
         type="button"
         class="w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left active:bg-[var(--surface-hover)] transition-colors"
@@ -435,14 +427,14 @@
           {:else}
             <ChevronDown
               size={14}
-              class="transition-transform duration-150 {sourcesExpanded ? 'rotate-180' : ''}"
+              class="transition-transform duration-150 {sourcesExpanded ?'rotate-180':''}"
             />
           {/if}
         </span>
       </button>
 
       {#if sourcesExpanded}
-        <div class="mt-1 mx-1 p-1 rounded-xl bg-[var(--bg)]/55 border border-[var(--border)] space-y-0.5">
+        <div class="mt-1 mx-1 p-1 rounded-xl bg-[var(--bg)]/55 space-y-0.5">
           {#if player.lyricsSourcesLoading}
             <div class="px-2.5 py-2 text-[11.5px] text-[var(--text-muted)] flex items-center gap-2">
               <Loader2 size={12} class="animate-spin" />
@@ -457,9 +449,7 @@
               {@const selected = player.activeLyricsSourceId === src.id}
               <button
                 type="button"
-                class="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[9px] text-left transition-colors {selected
-                  ? 'bg-[var(--accent-soft)] text-[var(--text)]'
-                  : 'hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
+                class="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-[9px] text-left transition-colors {selected ?'bg-[var(--accent-soft)] text-[var(--text)]':'hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
                 onclick={() => {
                   player.selectLyricsSource(src);
                   sourcesExpanded = false;
@@ -503,7 +493,7 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
-          class="px-1.5 py-0.5 rounded-[7px] text-[10.5px] font-bold bg-[var(--surface)] hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--accent-bright)] border border-[var(--border)] transition-colors"
+          class="px-1.5 py-0.5 rounded-[7px] text-[10.5px] font-bold bg-[var(--surface)] hover:bg-[var(--accent-soft)] text-[var(--text-muted)] hover:text-[var(--accent-bright)] transition-colors"
           title={targetLangLabel}
           onclick={() => player.setTranslationLang(targetLang === "es" ? "en" : "es")}
         >{targetLang.toUpperCase()}</button>
@@ -530,9 +520,7 @@
         {t("lyrics.romanization_label")}
       </span>
       <span
-        class="w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center {player.showRomanization
-          ? 'bg-[var(--accent)] justify-end'
-          : 'bg-[var(--control-track)] justify-start'}"
+        class="w-8 h-4.5 rounded-full p-0.5 transition-colors inline-flex items-center {player.showRomanization ?'bg-[var(--accent)] justify-end':'bg-[var(--control-track)] justify-start'}"
       >
         <span class="w-3.5 h-3.5 rounded-full bg-white shadow"></span>
       </span>
@@ -550,7 +538,7 @@
         <div class="inline-flex items-center gap-1">
           <button
             type="button"
-            class="w-6 h-6 rounded-[7px] inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] active:scale-95"
+            class="w-6 h-6 rounded-[7px] inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
             title="-0.1s"
             onclick={() => player.adjustLyricsOffset(-0.1)}
           >
@@ -558,16 +546,14 @@
           </button>
           <button
             type="button"
-            class="min-w-[46px] px-1.5 py-0.5 rounded-[7px] text-[11.5px] font-bold numeric transition-colors {player.currentLyricsOffset !== 0
-              ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-              : 'text-[var(--text-muted)]'}"
+            class="min-w-[46px] px-1.5 py-0.5 rounded-[7px] text-[11.5px] font-bold numeric transition-colors {player.currentLyricsOffset !== 0 ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'text-[var(--text-muted)]'}"
             title={t("lyrics.offset_reset")}
             disabled={player.currentLyricsOffset === 0}
             onclick={() => player.resetLyricsOffset()}
           >{offsetLabel}</button>
           <button
             type="button"
-            class="w-6 h-6 rounded-[7px] inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)] active:scale-95"
+            class="w-6 h-6 rounded-[7px] inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
             title="+0.1s"
             onclick={() => player.adjustLyricsOffset(0.1)}
           >
@@ -578,12 +564,12 @@
       <div class="flex items-center justify-end gap-1">
         <button
           type="button"
-          class="px-2 py-0.5 rounded-[7px] text-[10.5px] font-bold numeric bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)]"
+          class="px-2 py-0.5 rounded-[7px] text-[10.5px] font-bold numeric bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)]"
           onclick={() => player.adjustLyricsOffset(-0.5)}
         >-0.5s</button>
         <button
           type="button"
-          class="px-2 py-0.5 rounded-[7px] text-[10.5px] font-bold numeric bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border border-[var(--border)]"
+          class="px-2 py-0.5 rounded-[7px] text-[10.5px] font-bold numeric bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)]"
           onclick={() => player.adjustLyricsOffset(0.5)}
         >+0.5s</button>
       </div>
@@ -596,14 +582,12 @@
       <Type size={14} class="text-[var(--accent-bright)]" />
       {t("lyrics.font_size")}
     </span>
-    <div class="grid grid-cols-3 p-0.5 rounded-[9px] bg-[var(--surface)] border border-[var(--border)]">
+    <div class="grid grid-cols-3 p-0.5 rounded-[9px] bg-[var(--surface)]">
       {#each FONT_SIZES as fs (fs.id)}
         {@const active = player.lyricsFontSize === fs.id}
         <button
           type="button"
-          class="w-8 h-6 rounded-[7px] text-2xs font-bold inline-flex items-center justify-center transition-colors {active
-            ? 'bg-[var(--accent)] text-white'
-            : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="w-8 h-6 rounded-[7px] text-2xs font-bold inline-flex items-center justify-center transition-colors {active ?'bg-[var(--accent)] text-white':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => player.setLyricsFontSize(fs.id)}
         >{fs.label}</button>
       {/each}
@@ -659,9 +643,7 @@
     {#if compact}
       <button
         type="button"
-        class="relative w-7 h-7 rounded-full inline-flex items-center justify-center transition-[transform,background-color,border-color,color,opacity] active:scale-95 border {open
-          ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]'
-          : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border-[var(--border)]'}"
+        class="relative w-7 h-7 rounded-full inline-flex items-center justify-center transition-[transform,background-color,border-color,color,opacity] active:scale-95 {open ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
         title={t("lyrics.options")}
         aria-label={t("lyrics.options")}
         aria-expanded={open}
@@ -675,9 +657,7 @@
     {:else}
       <button
         type="button"
-        class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold border transition-colors {open
-          ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]'
-          : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] border-[var(--border)]'}"
+        class="relative inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-semibold transition-colors {open ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
         title={t("lyrics.options")}
         aria-label={t("lyrics.options")}
         aria-expanded={open}

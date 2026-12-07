@@ -60,7 +60,7 @@
               value={player.integrations.discordClientId}
               placeholder={t("settings.discord_client_id_ph")}
               aria-label={t("settings.discord_client_id_ph")}
-              class="w-full px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none numeric"
+              class="w-full px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-transparent focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none numeric"
               oninput={(e) =>
                 player.updateIntegrations({
                   discordClientId: (e.currentTarget as HTMLInputElement).value,
@@ -98,7 +98,7 @@
               value={player.integrations.listenBrainzToken}
               placeholder={t("settings.lb_token_ph")}
               aria-label={t("settings.lb_token_ph")}
-              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-transparent focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
               oninput={(e) => {
                 lbVerifiedUser = null;
                 lbVerifyError = null;
@@ -157,7 +157,7 @@
             value={player.integrations.lastFmApiKey}
             placeholder="API Key"
             aria-label="API Key"
-            class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
+            class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-transparent focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
             oninput={(e) =>
               player.updateIntegrations({
                 lastFmApiKey: (e.currentTarget as HTMLInputElement).value,
@@ -168,7 +168,7 @@
             value={player.integrations.lastFmApiSecret}
             placeholder="API Secret"
             aria-label="API Secret"
-            class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
+            class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-transparent focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
             oninput={(e) =>
               player.updateIntegrations({
                 lastFmApiSecret: (e.currentTarget as HTMLInputElement).value,
@@ -179,7 +179,7 @@
             value={player.integrations.lastFmSessionKey}
             placeholder="Session Key"
             aria-label="Session Key"
-            class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
+            class="px-3 py-2 rounded-xl bg-[var(--bg)]/60 border border-transparent focus:border-[var(--accent-border)] text-[12.5px] text-[var(--text)] outline-none"
             oninput={(e) =>
               player.updateIntegrations({
                 lastFmSessionKey: (e.currentTarget as HTMLInputElement).value,

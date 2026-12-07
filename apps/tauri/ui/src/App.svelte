@@ -277,9 +277,7 @@
 <svelte:window oncontextmenu={(e) => contextMenu.handleGlobalContextMenu(e)} onkeydown={handleGlobalKeydown} />
 
 <div
-  class="h-screen w-screen overflow-hidden flex flex-col bg-[var(--bg)] text-[var(--text)] {isDesktopTauri && !windowEdgeToEdge
-    ? 'border border-[var(--border-strong)]'
-    : ''}"
+  class="h-screen w-screen overflow-hidden flex flex-col bg-[var(--bg)] text-[var(--text)] {isDesktopTauri && !windowEdgeToEdge ?'border border-[var(--border-strong)]':''}"
 >
   <a href="#main-content" class="skip-link">{t("a11y.skip_to_content")}</a>
 
@@ -380,7 +378,7 @@
 
     {#if player.sidebarOpen}
       <div
-        class="lg:hidden {isDesktopTauri ? 'absolute' : 'fixed'} inset-0 z-[var(--z-drawer)] bg-[var(--scrim)]"
+        class="lg:hidden {isDesktopTauri ?'absolute':'fixed'} inset-0 z-[var(--z-drawer)] bg-[var(--scrim)]"
         role="presentation"
         transition:fade={{ duration: 160 }}
         onclick={() => {
@@ -388,9 +386,7 @@
         }}
       ></div>
       <div
-        class="h-full shrink-0 {isDesktopTauri
-          ? 'absolute'
-          : 'fixed'} inset-0 z-[var(--z-drawer-panel)] md:inset-y-0 md:left-auto md:right-0 lg:static lg:inset-auto lg:z-auto"
+        class="h-full shrink-0 {isDesktopTauri ?'absolute':'fixed'} inset-0 z-[var(--z-drawer-panel)] md:inset-y-0 md:left-auto md:right-0 lg:static lg:inset-auto lg:z-auto"
         transition:playerFly
       >
         {#await import("./components/SidebarPlayer.svelte") then { default: SidebarPlayer }}

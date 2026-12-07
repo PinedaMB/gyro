@@ -87,9 +87,7 @@
     transition:fly={{ y: 12, duration: 180, easing: cubicOut }}
     role="status"
     aria-live="polite"
-    class="relative z-30 shrink-0 w-full px-3 sm:px-5 h-10 flex items-center justify-between gap-2.5 text-[12px] font-medium select-none transition-colors backdrop-blur-md border-t {isReconnecting
-      ? 'bg-[var(--gold-soft)] text-[var(--text)] border-[var(--gold-border)]'
-      : 'bg-[var(--bg-sidebar)]/95 text-[var(--text)] border-[var(--border-hairline)]'}"
+    class="relative z-30 shrink-0 w-full px-3 sm:px-5 h-10 flex items-center justify-between gap-2.5 text-[12px] font-medium select-none transition-colors backdrop-blur-md border-t {isReconnecting ?'bg-[var(--gold-soft)] text-[var(--text)]':'bg-[var(--bg-sidebar)]/95 text-[var(--text)] border-transparent'}"
     style={isReconnecting
       ? undefined
       : "background-image: linear-gradient(90deg, rgba(var(--accent-rgb), 0.16) 0%, rgba(var(--accent-rgb), 0.05) 48%, transparent 100%);"}

@@ -11,20 +11,14 @@
 
 <!-- Desktop / tablet left navigation sidebar -->
 <aside
-  class="hidden md:flex flex-col shrink-0 h-full border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] select-none transition-[width] duration-200 ease-out overflow-hidden {collapsed
-    ? 'w-[74px]'
-    : 'w-[240px]'}"
+  class="hidden md:flex flex-col shrink-0 h-full border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] select-none transition-[width] duration-200 ease-out overflow-hidden {collapsed ?'w-[74px]':'w-[240px]'}"
   style="contain: layout paint;"
 >
   <!-- Primary navigation -->
   <nav class="p-3 space-y-1" aria-label={t("a11y.main_nav")}>
     <button
       type="button"
-      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
-        ? 'justify-center px-0'
-        : 'px-3'} {!isSettings && player.activeTab === 'home'
-        ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
-        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed ?'justify-center px-0':'px-3'} {!isSettings && player.activeTab ==='home'?'bg-[var(--surface-hover)] text-[var(--accent-bright)]':'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.home")}
       aria-label={collapsed ? t("nav.home") : undefined}
       aria-current={!isSettings && player.activeTab === "home" ? "page" : undefined}
@@ -38,11 +32,7 @@
 
     <button
       type="button"
-      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
-        ? 'justify-center px-0'
-        : 'px-3'} {!isSettings && player.activeTab === 'explore'
-        ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
-        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed ?'justify-center px-0':'px-3'} {!isSettings && player.activeTab ==='explore'?'bg-[var(--surface-hover)] text-[var(--accent-bright)]':'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.explore")}
       aria-label={collapsed ? t("nav.explore") : undefined}
       aria-current={!isSettings && player.activeTab === "explore" ? "page" : undefined}
@@ -56,11 +46,7 @@
 
     <button
       type="button"
-      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
-        ? 'justify-center px-0'
-        : 'px-3'} {!isSettings && player.activeTab === 'collection'
-        ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
-        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed ?'justify-center px-0':'px-3'} {!isSettings && player.activeTab ==='collection'?'bg-[var(--surface-hover)] text-[var(--accent-bright)]':'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.collection")}
       aria-label={collapsed ? t("nav.collection") : undefined}
       aria-current={!isSettings && player.activeTab === "collection" ? "page" : undefined}
@@ -109,9 +95,7 @@
     <!-- Favorites quick shortcut -->
     <button
       type="button"
-      class="w-full flex items-center gap-2.5 rounded-xl py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed
-        ? 'justify-center px-0'
-        : 'px-2.5'}"
+      class="w-full flex items-center gap-2.5 rounded-xl py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed ?'justify-center px-0':'px-2.5'}"
       title={t("collection.favorites")}
       aria-label={collapsed ? t("collection.favorites") : undefined}
       onclick={() => {
@@ -143,9 +127,7 @@
     {#each player.sortedUserPlaylists as pl (pl.id)}
       <button
         type="button"
-        class="w-full flex items-center gap-2.5 rounded-xl py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed
-          ? 'justify-center px-0'
-          : 'px-2.5'}"
+        class="w-full flex items-center gap-2.5 rounded-xl py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed ?'justify-center px-0':'px-2.5'}"
         title={pl.name}
         aria-label={collapsed ? pl.name : undefined}
         onclick={() => player.openLocalPlaylist(pl.id)}
@@ -175,14 +157,10 @@
   </div>
 
   <!-- Settings anchored at bottom of desktop sidebar -->
-  <div class="shrink-0 p-3 pt-2 border-t border-[var(--border)]">
+  <div class="shrink-0 p-3 pt-2 border-t border-[var(--border-hairline)]">
     <button
       type="button"
-      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
-        ? 'justify-center px-0'
-        : 'px-3'} {isSettings
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
-        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed ?'justify-center px-0':'px-3'} {isSettings ?'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm':'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("header.settings")}
       aria-label={collapsed ? t("header.settings") : undefined}
       aria-current={isSettings ? "page" : undefined}

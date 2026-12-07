@@ -134,9 +134,7 @@
         {@const playing = active && player.isPlaying}
         <button
           type="button"
-          class="group flex items-center gap-3 p-2.5 rounded-2xl text-left transition-all duration-150 hover:-translate-y-0.5 {active
-            ? 'bg-[var(--accent-soft)]'
-            : 'bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)]'}"
+          class="group flex items-center gap-3 p-2.5 rounded-2xl text-left transition-all duration-150 hover:-translate-y-0.5 {active ?'bg-[var(--accent-soft)]':'bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)]'}"
           style="box-shadow: var(--card-shadow);"
           onclick={() => player.replaceQueueAndPlay([tr], 0, tr.title)}
           oncontextmenu={(e) => {
@@ -152,7 +150,7 @@
             alt={tr.title}
           />
           <div class="min-w-0 flex-1 py-1.5">
-            <strong class="block text-[13px] sm:text-[13.5px] font-bold truncate {active ? 'text-[var(--accent-bright)]' : ''}">
+            <strong class="block text-[13px] sm:text-[13.5px] font-bold truncate {active ?'text-[var(--accent-bright)]':''}">
               {tr.title}
             </strong>
             <span class="flex items-center gap-1 text-[11.5px] text-[var(--text-muted)]">
@@ -168,9 +166,7 @@
             </span>
           </div>
           <span
-            class="{active
-              ? 'inline-flex opacity-100'
-              : 'hidden sm:inline-flex opacity-0 group-hover:opacity-100'} w-7 h-7 sm:w-8 sm:h-8 rounded-full items-center justify-center shrink-0 bg-[var(--accent)] text-white shadow-md transition-all"
+            class="{active ?'inline-flex opacity-100':'hidden sm:inline-flex opacity-0 group-hover:opacity-100'} w-7 h-7 sm:w-8 sm:h-8 rounded-full items-center justify-center shrink-0 bg-[var(--accent)] text-white shadow-md transition-all"
             aria-hidden="true"
           >
             {#if playing}
