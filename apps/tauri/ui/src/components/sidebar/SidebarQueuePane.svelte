@@ -17,7 +17,6 @@
   let dragFrom = $state<number | null>(null);
   let dragOverIdx = $state<number | null>(null);
 
-  // Touch / pointer-based reordering via the drag handle (HTML5 DnD does not work on Android touch)
   let pointerDragFrom = $state<number | null>(null);
   let pointerDragOver = $state<number | null>(null);
   let pointerStartY = 0;
@@ -48,7 +47,6 @@
     try {
       target.setPointerCapture(e.pointerId);
     } catch {
-      // ignore if capture unavailable
     }
     const count = player.queue.length;
     cachedRowMidYs = new Array<number>(count);

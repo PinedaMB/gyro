@@ -19,6 +19,8 @@ pub struct JamTrackInfo {
     pub duration_secs: Option<u32>,
     pub cover_url: Option<String>,
     pub is_current: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -728,7 +730,7 @@ mod tests {
     fn generates_valid_qr_svg_for_lan_url() {
         let svg = generate_qr_svg("http://192.168.1.42:8765").expect("qr svg");
         assert!(svg.starts_with("<svg"));
-        assert!(svg.contains("viewBox=\"0 0 33 33\"")); // V2 (25) + 8 quiet = 33
+        assert!(svg.contains("viewBox=\"0 0 33 33\""));
         assert!(svg.contains("<path d=\""));
     }
 
@@ -806,7 +808,6 @@ mod tests {
                 body.len()
             );
             let mut client = TcpStream::connect(addr).await.unwrap();
-            // Send headers and body in separate writes to test chunked HTTP parsing
             client.write_all(header.as_bytes()).await.unwrap();
             client.write_all(body.as_bytes()).await.unwrap();
             let mut resp = Vec::new();

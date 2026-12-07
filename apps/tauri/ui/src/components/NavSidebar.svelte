@@ -9,12 +9,10 @@
   let isSettings = $derived(player.activeView.kind === "settings");
 </script>
 
-<!-- Desktop / tablet left navigation sidebar -->
 <aside
   class="hidden md:flex flex-col shrink-0 h-full border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] select-none transition-[width] duration-200 ease-out overflow-hidden {collapsed ?'w-[74px]':'w-[240px]'}"
   style="contain: layout paint;"
 >
-  <!-- Primary navigation -->
   <nav class="p-3 space-y-1" aria-label={t("a11y.main_nav")}>
     <button
       type="button"
@@ -59,7 +57,6 @@
     </button>
   </nav>
 
-  <!-- Library shortcuts -->
   <div class="mx-3 border-t border-[var(--border-hairline)]"></div>
 
   <div class="flex-1 min-h-0 scroll-y p-3 space-y-1">
@@ -92,7 +89,6 @@
       </button>
     {/if}
 
-    <!-- Favorites quick shortcut -->
     <button
       type="button"
       class="w-full flex items-center gap-2.5 rounded-xl py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed ?'justify-center px-0':'px-2.5'}"
@@ -156,7 +152,6 @@
     {/each}
   </div>
 
-  <!-- Settings anchored at bottom of desktop sidebar -->
   <div class="shrink-0 p-3 pt-2 border-t border-[var(--border-hairline)]">
     <button
       type="button"

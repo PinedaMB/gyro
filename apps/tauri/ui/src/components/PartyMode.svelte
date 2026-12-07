@@ -211,7 +211,6 @@
     </div>
   {/if}
 
-  <!-- Desktop top bar -->
   <header
     class="relative z-10 hidden lg:flex shrink-0 items-center justify-between gap-2 px-7 py-5"
   >
@@ -252,7 +251,6 @@
     </div>
   </header>
 
-  <!-- Mobile unified compact header (track info + icon actions in a single uncluttered row) -->
   <header
     class="relative z-30 flex lg:hidden shrink-0 items-center justify-between gap-2.5 px-4 pt-[calc(0.75rem+var(--safe-top))] pb-2"
   >
@@ -328,9 +326,7 @@
     </div>
   </header>
 
-  <!-- Main stage: full-height lyrics on mobile, 2-column stage on desktop -->
   <div class="relative z-10 flex-1 min-h-0 overflow-hidden flex flex-col lg:grid lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-10 px-4 sm:px-8 lg:px-10 lg:pb-8 max-w-[1440px] w-full mx-auto">
-    <!-- Desktop left column: Art / Synced Video + Info + Controls + Up Next -->
     <div class="hidden lg:flex flex-col items-center justify-center gap-5">
       {#if player.videoMode && player.currentTrack}
         <SyncedVideoPlayer class="w-full max-w-[420px] aspect-video rounded-[20px]" />
@@ -359,7 +355,6 @@
         </p>
       </div>
 
-      <!-- Interactive progress bar -->
       <div class="w-full max-w-[340px] space-y-2.5">
         <div
           class="h-1.5 w-full rounded-full bg-[var(--control-track)] cursor-pointer overflow-hidden group"
@@ -396,7 +391,6 @@
         </div>
       </div>
 
-      <!-- Transport controls -->
       <div class="flex items-center justify-center gap-4">
         <button
           type="button"
@@ -457,7 +451,6 @@
         </button>
       </div>
 
-      <!-- Up Next card -->
       {#if player.nextTrack}
         <button
           type="button"
@@ -476,7 +469,6 @@
       {/if}
     </div>
 
-    <!-- Cinema-grade lyrics (full-height on mobile, right column on desktop) -->
     <div class="flex-1 min-h-0 flex flex-col pt-1 lg:pt-0">
       <div class="hidden lg:flex shrink-0 flex-wrap items-center justify-between gap-2 pb-2">
         <div class="flex items-center gap-2.5">
@@ -652,7 +644,6 @@
     </div>
   </div>
 
-  <!-- Mobile pinned bottom controls dock -->
   <div
     class="relative z-10 flex lg:hidden shrink-0 flex-col gap-3 px-5 pt-2"
     style="padding-bottom: calc(1rem + var(--safe-bottom));"

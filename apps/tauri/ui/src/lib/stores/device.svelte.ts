@@ -1,10 +1,5 @@
 import { getAndroidBridge } from "../androidBridge";
 
-/**
- * Reactive device & viewport store for Svelte 5.
- * Lets any component adapt interactions cleanly between desktop (mouse)
- * and mobile/Android (touch, compact viewports) without repeating media queries.
- */
 class DeviceStore {
   isMobile = $state(false);
   isCompact = $state(false);

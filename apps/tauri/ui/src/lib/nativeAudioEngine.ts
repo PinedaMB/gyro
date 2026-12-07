@@ -31,11 +31,12 @@ export interface AudioEngineBackend {
     startPositionSecs?: number,
     useCrossfade?: boolean,
     startPaused?: boolean,
+    durationSecs?: number,
   ): Promise<void>;
   play(): Promise<void>;
   pause(): void;
   togglePlay(): Promise<void>;
-  stop(): void;
+  stop(forTransition?: boolean): void;
   seek(secs: number): void;
   updateMediaSession(
     track: Track,
@@ -49,11 +50,6 @@ export interface AudioEngineBackend {
   ): void;
 }
 
-/**
- * Pure-Rust desktop audio engine bridge (`symphonia` + `cpal` in `gyrotube-core`).
- * Interpolates `currentTime` between 100ms native ticks so 60 FPS karaoke lyrics
- * and `SyncedVideoPlayer` stay sample-accurate without flooding Tauri IPC.
- */
 export class NativeRustAudioEngine implements AudioEngineBackend {
   private callbacks: AudioCallbacks;
   private currentSrc = "";
@@ -153,13 +149,14 @@ export class NativeRustAudioEngine implements AudioEngineBackend {
     startPositionSecs = 0,
     useCrossfade = false,
     startPaused = false,
+    durationSecs?: number,
   ): Promise<void> {
     this.currentSrc = url;
     this.lastPosSecs = Math.max(0, startPositionSecs);
-    this.lastDurSecs = 0;
+    this.lastDurSecs = durationSecs && durationSecs > 0 ? durationSecs : 0;
     this.lastPosAt = performance.now();
     this.playing = !startPaused;
-    await api.nativeAudioLoad(url, startPositionSecs, useCrossfade, startPaused);
+    await api.nativeAudioLoad(url, startPositionSecs, useCrossfade, startPaused, durationSecs ?? null);
     this.callbacks.onPlayStateChange(!startPaused);
   }
 
@@ -187,7 +184,7 @@ export class NativeRustAudioEngine implements AudioEngineBackend {
     }
   }
 
-  public stop(): void {
+  public stop(_forTransition = false): void {
     this.currentSrc = "";
     this.playing = false;
     this.lastPosSecs = 0;
@@ -213,6 +210,5 @@ export class NativeRustAudioEngine implements AudioEngineBackend {
       onSeek: (secs: number) => void;
     },
   ): void {
-    // Desktop Linux uses native MPRIS in src-tauri; Windows/macOS use native OS controls.
   }
 }

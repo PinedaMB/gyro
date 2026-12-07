@@ -168,9 +168,7 @@
       </div>
     </div>
 
-    <!-- Desktop layout (md+): Pulse-inspired docked 3-zone editorial playback bar -->
     <div class="hidden md:grid grid-cols-[minmax(0,1fr)_minmax(280px,1.45fr)_minmax(0,1fr)] items-center gap-4 px-5 py-2.5">
-      <!-- Left: Now Playing Track + Favorite -->
       <div class="flex items-center gap-3 min-w-0">
         <button
           type="button"
@@ -216,7 +214,6 @@
         </button>
       </div>
 
-      <!-- Center: Transport Controls + Scrubbable Progress -->
       <div class="flex flex-col items-center gap-1.5 min-w-0">
         <div class="flex items-center gap-3">
           <button
@@ -311,7 +308,6 @@
         </div>
       </div>
 
-      <!-- Right: Party Mode + Open Queue / Full Player Sidebar -->
       <div class="flex items-center justify-end gap-2 min-w-0">
         <button
           type="button"

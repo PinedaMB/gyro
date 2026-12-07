@@ -35,7 +35,6 @@ const SUBSEQUENT_HTTP_BLOCK_BYTES: u64 = 512 * 1024;
 const READY_THRESHOLD_BYTES: u64 = 32 * 1024;
 pub(super) const FALLBACK_SEEKABLE_BYTES: u64 = 32 * 1024 * 1024;
 
-
 #[derive(Clone, Debug)]
 pub struct ChunkProgress {
     pub written: u64,
@@ -162,8 +161,6 @@ impl AudioStreamer {
         }))
     }
 
-    /// Aborts any in-flight background download whose `video_id` is not in `keep_ids`,
-    /// returning the video IDs that were aborted so `Backend` can evict them from `stream_cache`.
     pub fn abort_downloads_except(&self, keep_ids: &[&str]) -> Vec<String> {
         let mut aborted_ids = Vec::new();
         let mut aborted_keys = Vec::new();
@@ -218,9 +215,6 @@ impl AudioStreamer {
         })
     }
 
-    /// Registers an already-downloaded local audio file on disk so WebViews
-    /// (which block `file://` URLs) can stream it over `http://127.0.0.1` with
-    /// full HTTP Range and CORS support.
     pub fn serve_local_file(&self, video_id: &str, file_path: PathBuf) -> Result<String, String> {
         let meta = std::fs::metadata(&file_path)
             .map_err(|e| format!("Failed to read cached audio file metadata: {e}"))?;
@@ -260,7 +254,6 @@ impl AudioStreamer {
         Ok(self.local_url(&session_key, &ext))
     }
 
-    /// Converts a `file://...` URL returned by the disk cache into a loopback HTTP stream URL.
     pub fn serve_file_url(&self, video_id: &str, file_url: &str) -> Result<String, String> {
         let parsed = reqwest::Url::parse(file_url)
             .map_err(|e| format!("Invalid cached file URL: {e}"))?;
@@ -270,8 +263,6 @@ impl AudioStreamer {
         self.serve_local_file(video_id, path)
     }
 
-    /// Resolves a loopback stream URL, `file://` URL, or local file path directly into a
-    /// `NativeStreamSource` so `NativeAudioEngine` can read progressively from disk without HTTP.
     pub fn open_native_source(&self, url_or_path: &str) -> Result<NativeStreamSource, String> {
         if let Ok(parsed) = reqwest::Url::parse(url_or_path) {
             if parsed.scheme() == "file" {
@@ -349,7 +340,6 @@ impl AudioStreamer {
             .await
             .map_err(|e| format!("Failed to open staging stream file: {e}"))?;
 
-        // Fetch Block 0 first to validate the URL and prime the initial playback buffer.
         let first_end = INITIAL_HTTP_BLOCK_BYTES - 1;
         let mut req = self
             .client
@@ -432,7 +422,6 @@ impl AudioStreamer {
             let mut written: u64 = 0;
             let mut fatal_err: Option<String> = None;
 
-            // Stream Block 0 body in network chunks
             while let Some(chunk_res) = resp.chunk().await.transpose() {
                 match chunk_res {
                     Ok(chunk) => {
@@ -458,9 +447,6 @@ impl AudioStreamer {
                 }
             }
 
-            // Fetch subsequent 512 KB blocks sequentially
-            // so YouTube's CDN never rejects concurrent connections and if a block drops mid-stream,
-            // we seamlessly resume from `written` via yt-dlp or fresh retries without truncating!
             if fatal_err.is_none() && is_partial {
                 let mut known_total = total_bytes;
                 let mut active_url = remote_clone.url.clone();
@@ -478,9 +464,6 @@ impl AudioStreamer {
                         None => start + SUBSEQUENT_HTTP_BLOCK_BYTES - 1,
                     };
 
-                    // If we fast-started with a c=IOS URL (which can stop serving ranges),
-                    // fetch Block 1 (256KB..768KB) concurrently with refreshing the full visionos URL
-                    // so we switch URLs before hitting 1 MB with zero pause or 403 retry!
                     if !ios_refreshed {
                         ios_refreshed = true;
                         let (block_res, fresh_opt) = tokio::join!(
@@ -537,8 +520,6 @@ impl AudioStreamer {
                             });
                         }
                         Err(e) => {
-                            // If a range request dropped or returned 403 mid-song, refresh the URL via yt-dlp
-                            // using the EXACT same itag/format and continue from `written`!
                             if let Some(fresh_remote) =
                                 refresh_ytdlp_audio_stream(&video_id_owned, itag_hint.as_deref(), &ext_owned)
                                     .await
@@ -599,13 +580,11 @@ impl AudioStreamer {
             }
 
             if completed_cleanly {
-                // Copy into final cache file while keeping the staging file readable for active localhost clients
                 let final_cache_path =
                     streams_dir_owned.join(format!("{video_id_owned}.ytdlp.{ext_owned}"));
                 let _ = tokio::fs::copy(&staging_file_path, &final_cache_path).await;
             }
 
-            // Keep staging alive long enough for active playback to finish reading from localhost
             tokio::time::sleep(Duration::from_secs(600)).await;
             if let Ok(mut map) = sessions_map.write() {
                 map.remove(&session_key_for_cleanup);

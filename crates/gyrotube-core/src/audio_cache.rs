@@ -101,15 +101,12 @@ pub fn audio_extension(extension: &str) -> bool {
     AUDIO_EXTENSIONS.contains(&extension)
 }
 
-/// Returns whether the extension can be decoded by the active playback backend.
-/// On desktop (`native-audio`), pure-Rust Symphonia decodes M4A/AAC, MP3, OGG/Vorbis, and FLAC
-/// (excluding WebM/Opus so legacy `.webm` cache entries are transparently refreshed as `.m4a`).
 pub fn is_playable_extension(extension: &str) -> bool {
     #[cfg(feature = "native-audio")]
     {
         matches!(
             extension,
-            "m4a" | "mp4" | "aac" | "mp3" | "ogg" | "oga" | "flac" | "wav"
+            "m4a" | "mp4" | "aac" | "mp3" | "ogg" | "oga" | "flac" | "wav" | "webm" | "opus" | "mka" | "mkv"
         )
     }
     #[cfg(not(feature = "native-audio"))]
@@ -118,7 +115,6 @@ pub fn is_playable_extension(extension: &str) -> bool {
     }
 }
 
-// Filesystem modification time records the last time the app used the cache entry.
 pub fn find(video_id: &str, dir: &Path) -> Option<StreamInfo> {
     let mut cache = cache().lock().ok()?;
     let legacy = [("m4a", false), ("webm", false)];
@@ -131,9 +127,8 @@ pub fn find(video_id: &str, dir: &Path) -> Option<StreamInfo> {
         let path = dir.join(format!("{video_id}{prefix}{extension}"));
         if fs::symlink_metadata(&path)
             .is_ok_and(|m| m.is_file() && (1..=MAX_BYTES).contains(&m.len()))
-            && let Ok(file) = fs::File::open(&path)
         {
-            let _ = file.set_modified(SystemTime::now());
+            let _ = touch_modified(&path, SystemTime::now());
             return Some(local_stream(cache.hold(path), extension));
         }
     }
@@ -162,9 +157,7 @@ pub fn finish(
         match cache.trim(dir, room) {
             Ok(true) => match fs::rename(&path, &destination) {
                 Ok(()) => {
-                    if let Ok(file) = fs::File::open(&destination) {
-                        let _ = file.set_modified(SystemTime::now());
-                    }
+                    let _ = touch_modified(&destination, SystemTime::now());
                     return local_stream(cache.hold(destination), extension);
                 }
                 Err(e) => eprintln!("GyroTube: no se pudo guardar audio en caché: {e}"),
@@ -173,7 +166,6 @@ pub fn finish(
             Err(e) => eprintln!("GyroTube: no se pudo medir la caché de audio: {e}"),
         }
     }
-    // A full cache must not make the playback fallback fail.
     local_stream(
         Arc::new(LocalAudio {
             path,
@@ -189,6 +181,14 @@ pub fn trim_existing(dir: &Path) {
     {
         eprintln!("GyroTube: no se pudo limpiar la caché de audio: {e}");
     }
+}
+
+fn touch_modified(path: &Path, time: SystemTime) -> io::Result<()> {
+    #[cfg(windows)]
+    let file = fs::OpenOptions::new().write(true).open(path)?;
+    #[cfg(not(windows))]
+    let file = fs::File::open(path)?;
+    file.set_modified(time)
 }
 
 fn local_stream(audio: Arc<LocalAudio>, extension: &str) -> StreamInfo {
@@ -226,18 +226,13 @@ mod tests {
             .enumerate()
         {
             fs::write(path, [0; 4]).unwrap();
-            fs::File::open(path)
-                .unwrap()
-                .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(60 + n as u64))
+            touch_modified(path, SystemTime::UNIX_EPOCH + Duration::from_secs(60 + n as u64))
                 .unwrap();
         }
 
         let playing = find("abcdefghijk", dir.path()).unwrap();
         let _ = find("cdefghijklm", dir.path()).unwrap();
-        fs::File::open(&pinned)
-            .unwrap()
-            .set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(60))
-            .unwrap();
+        touch_modified(&pinned, SystemTime::UNIX_EPOCH + Duration::from_secs(60)).unwrap();
         assert!(cache().lock().unwrap().trim(dir.path(), 8).unwrap());
         assert!(!oldest.exists());
         assert!(reused.exists() && pinned.exists() && unrelated.exists() && partial.exists());
@@ -252,7 +247,6 @@ mod tests {
     fn a_download_that_cannot_fit_stays_available_until_playback_releases_it() {
         let dir = tempfile::tempdir().unwrap();
         let pinned = dir.path().join("abcdefghijk.m4a");
-        // Sparse file to exercise the production quota without writing a GiB.
         fs::File::create(&pinned)
             .unwrap()
             .set_len(MAX_BYTES)

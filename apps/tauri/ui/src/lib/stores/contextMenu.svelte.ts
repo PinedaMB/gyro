@@ -62,7 +62,6 @@ class ContextMenuStore {
 
   public handleGlobalContextMenu(e: MouseEvent): void {
     const target = e.target as HTMLElement | null;
-    // Allow native Copy/Paste context menu inside text inputs
     if (
       target &&
       (target.tagName === "INPUT" ||

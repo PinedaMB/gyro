@@ -85,7 +85,6 @@
   }
 </script>
 
-<!-- Mobile hero (< md): preserved intact -->
 <div class="md:hidden">
 <MediaDetailHero
   {title}

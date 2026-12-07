@@ -30,7 +30,6 @@ struct GithubAsset {
     browser_download_url: String,
 }
 
-/// Parses a `v1.2.3` or `1.2.3` semver string into `(major, minor, patch)`.
 pub fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
     let clean = raw.trim().trim_start_matches(['v', 'V']);
     let core = clean.split(['-', '+']).next()?;
@@ -41,7 +40,6 @@ pub fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
     Some((major, minor, patch))
 }
 
-/// Returns true if `latest` is strictly newer than `current`.
 pub fn is_newer_version(current: &str, latest: &str) -> bool {
     match (parse_semver(current), parse_semver(latest)) {
         (Some(c), Some(l)) => l > c,
@@ -121,7 +119,6 @@ fn pick_platform_asset(assets: &[GithubAsset]) -> Option<String> {
     }
 }
 
-/// Checks GitHub Releases (`releases/latest`) for a newer version of Gyro.
 pub async fn check_github_release(current_version: &str) -> Result<UpdateCheckResult, String> {
     let client = crate::tls::http_client_builder()
         .timeout(std::time::Duration::from_secs(10))

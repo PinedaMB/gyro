@@ -5,7 +5,6 @@ import tailwindcss from "@tailwindcss/vite";
 const host = process.env.TAURI_DEV_HOST;
 
 export default defineConfig(({ command }) => ({
-  // A cold virtual CSS request can fall back to the raw .svelte file in Vite dev.
   plugins: [tailwindcss(), svelte({ emitCss: command === "build" })],
   clearScreen: false,
   server: {

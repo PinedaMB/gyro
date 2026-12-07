@@ -140,7 +140,6 @@ function inferToastKind(message: string): ToastKind {
 }
 
 class PlayerStore {
-  // Navigation & layout
   activeTab = $state<MainTab>("home");
   activeView = $state<ActiveView>({ kind: "home" });
   sidebarOpen = $state(readInitialSidebarOpen());
@@ -155,7 +154,6 @@ class PlayerStore {
   partyMode = $state(false);
   playlistDraftTrack = $state.raw<Track | null>(null);
 
-  // Playback state
   queue = $state.raw<Track[]>([]);
   unshuffledQueue = $state.raw<Track[]>([]);
   currentIndex = $state<number | null>(null);
@@ -179,7 +177,6 @@ class PlayerStore {
   partyAnimatedBackdrop = $state<boolean>(readPartyAnimatedBackdrop());
   language = $state<AppLanguage>("Auto");
 
-  // Dynamic ambient color extracted from current cover
   ambientRgb = $state<[number, number, number] | null>(null);
   animatedCover = $state<AnimatedCoverUrls | null>(null);
   private animatedCoverGen = 0;
@@ -192,7 +189,6 @@ class PlayerStore {
     return this.animatedCover?.tall_url ?? null;
   }
 
-  // Lyrics & per-track timing offsets
   lyrics = $state.raw<LyricsData>({ type: "None" });
   lyricsLoading = $state(false);
   activeLyricIndex = $state<number | null>(null);
@@ -212,7 +208,6 @@ class PlayerStore {
   private lyricsSourcesTrackId: string | null = null;
   private translationGen = 0;
 
-  // Opt-in desktop / scrobbling integrations
   integrations = $state<IntegrationsSettings>(readIntegrationsSettings());
   private scrobbleTrackId: string | null = null;
   private scrobbleStartedAt = 0;
@@ -220,14 +215,11 @@ class PlayerStore {
   private scrobbleSubmitted = false;
   private scrobbleNowPlayingSent = false;
 
-  // SponsorBlock segments for current track
   sponsorSegments = $state.raw<SponsorSegment[]>([]);
   private skippedSponsorKeys = new Set<string>();
 
-  // Related / suggested tracks for Autoplay
   suggestedTracks = $state.raw<Track[]>([]);
 
-  // User data
   favorites = $state.raw<Track[]>([]);
   recentTracks = $state.raw<Track[]>([]);
   userPlaylists = $state.raw<UserPlaylist[]>([]);
@@ -238,7 +230,6 @@ class PlayerStore {
   hiddenTrackIds = $state<Set<string>>(readHiddenTrackIds());
   followedArtists = $state.raw<Artist[]>([]);
 
-  // Video mode (temporarily disabled — flip to `true` to re-enable video playback)
   public readonly videoFeatureEnabled = false;
   videoMode = $state(false);
   videoStream = $state<VideoStreamInfo | null>(null);
@@ -257,7 +248,6 @@ class PlayerStore {
   private videoSyncPauseActive = false;
   private videoSyncFallbackTimer: number | null = null;
 
-  // Catalog data
   homeFeed = $state.raw<HomeFeed | null>(null);
   homeLoading = $state(false);
   genres = $state.raw<Genre[]>([]);
@@ -268,7 +258,6 @@ class PlayerStore {
   private searchCache = new Map<string, SearchResults>();
   private searchGen = 0;
 
-  // SPIN status
   spinStatus = $state<SpinStatus>({
     local_active: false,
     local_url: "",
@@ -331,7 +320,6 @@ class PlayerStore {
     return this.isSpinGuest && !this.spinRemoteConn.allowControls;
   }
 
-  // Network & offline downloads (Spotify-style auto-sync per playlist)
   isOffline = $state(typeof navigator !== "undefined" ? !navigator.onLine : false);
   downloadedTrackIds = $state<Set<string>>(new Set());
   downloadedPlaylistKeys = $state<Set<string>>(readDownloadedPlaylistKeys());
@@ -362,7 +350,6 @@ class PlayerStore {
     writeDownloadedPlaylistKeys(this.downloadedPlaylistKeys);
   }
 
-  // Equalizer & Listening stats (local-only)
   eqSettings = $state<EqSettings>(loadEqSettings());
   listeningStats = $state<ListeningStats>(loadListeningStats());
   private statsTrackId: string | null = null;
@@ -370,11 +357,11 @@ class PlayerStore {
   private statsLastPos = 0;
   private statsUnsavedSecs = 0;
 
-  // Toasts
   toasts = $state<ToastItem[]>([]);
   private toastSeq = 0;
   private loadGen = 0;
   private inFlightTransitionGen: number | null = null;
+  private inFlightTransitionWantsPlay = false;
   private advancedFromGen = 0;
   private prefetchTimer: number | null = null;
   private lastLocalSpinUpdate = 0;
@@ -407,12 +394,9 @@ class PlayerStore {
   constructor() {
     const callbacks = {
       onTimeUpdate: (pos: number, dur: number) => {
-        // While a new track is resolving, ignore trailing timeupdate ticks from the outgoing deck
         if (this.inFlightTransitionGen === this.loadGen && this.isLoadingAudio) {
           return;
         }
-        // Karaoke lyrics and SyncedVideoPlayer read `getExactPositionSecs()` directly,
-        // so throttling reactive `positionSecs` to 0.5s cuts 80% of UI re-renders during playback.
         if (Math.abs(pos - this.positionSecs) >= 0.5 || pos === 0) {
           this.positionSecs = pos;
         }
@@ -451,8 +435,6 @@ class PlayerStore {
           this.inFlightTransitionGen === this.loadGen ||
           this.advancedFromGen === this.loadGen
         ) {
-          // A transition from this track is already in flight or already ran;
-          // never double-advance, skip a track, or append a duplicate autoplay track.
           return;
         }
         this.advancedFromGen = this.loadGen;
@@ -468,6 +450,15 @@ class PlayerStore {
           return;
         }
         if (this.spinStatus.remote_role !== "guest") {
+          const idx = this.currentIndex;
+          const hasNextInQueue =
+            idx != null &&
+            this.queue.slice(idx + 1).some((t) => !this.hiddenTrackIds.has(t.id));
+          const hasRepeat = this.repeat && this.queue.some((t) => !this.hiddenTrackIds.has(t.id));
+          const hasAutoplay = this.autoplayRelated && this.suggestedTracks.length > 0;
+          if (!hasNextInQueue && !hasRepeat && !hasAutoplay) {
+            return;
+          }
           this.advancedFromGen = this.loadGen;
           void this.next(true);
         }
@@ -525,7 +516,6 @@ class PlayerStore {
       setI18nLanguage(this.language);
       this.themeMode = (s.theme_mode as ThemeMode) || "system";
 
-      // On compact / mobile viewports, keep the player sheet closed on startup so Home is visible
       if (typeof window !== "undefined" && window.innerWidth < 1024) {
         this.sidebarOpen = false;
       }
@@ -534,7 +524,6 @@ class PlayerStore {
       this.engine.setCrossfadeSecs(this.crossfadeSecs);
       this.applyTheme(this.themeMode);
 
-      // Restore metadata, ambient color, and lyrics for the saved track (without auto-playing)
       const restored = this.currentTrack;
       if (restored) {
         this.engine.updateMediaSession(restored, {
@@ -556,12 +545,10 @@ class PlayerStore {
             if (this.currentTrack?.id === restored.id) this.ambientRgb = rgb;
           });
         }
-        // Defer non-critical track enrichment so initial home render & IPC stay responsive
         this.scheduleIdle(() => {
           if (this.currentTrack?.id !== restored.id) return;
           this.probeCounterpartForCurrent(restored);
           void api.prefetchAudio(restored).catch(() => {
-            // Playback retries if the background preparation fails.
           });
           if (this.sidebarOpen) {
             this.loadAnimatedCoverForTrack(restored);
@@ -948,7 +935,6 @@ class PlayerStore {
           this.sourceName = `SPIN · ${hostName}`;
           void this.playIndex(0, false, targetPos, !payload.is_playing);
         } else {
-          // Keep upcoming queue synced even while the current song stays the same
           const queueIdsChanged =
             this.queue.length !== syncedQueue.length ||
             this.queue.some((item, idx) => item.id !== syncedQueue[idx]?.id);
@@ -1034,7 +1020,6 @@ class PlayerStore {
         }
       })
       .catch(() => {
-        // Silent fallback to static cover
       });
   }
 
@@ -1235,7 +1220,6 @@ class PlayerStore {
       await navigator.clipboard.writeText(text);
       this.showToast(t("lyrics.copied"));
     } catch {
-      // ignore clipboard errors
     }
   }
 
@@ -1312,7 +1296,6 @@ class PlayerStore {
     if (!clean) return;
     const resolvedKind = kind ?? inferToastKind(clean);
 
-    // Deduplicate identical active toast by refreshing its timer
     const existing = this.toasts.find((t) => t.message === clean);
     if (existing) {
       this.dismissToast(existing.id);
@@ -1382,7 +1365,6 @@ class PlayerStore {
         void this.syncDownloadedPlaylists();
       }
     } catch {
-      // ignore
     }
   }
 
@@ -1410,7 +1392,6 @@ class PlayerStore {
       for (const id of orphans) next.delete(id);
       this.downloadedTrackIds = next;
     } catch {
-      // ignore cleanup failures
     }
   }
 
@@ -1444,7 +1425,6 @@ class PlayerStore {
           next.add(track.id);
           this.downloadedTrackIds = next;
         } catch {
-          // Continue with remaining queued tracks
         } finally {
           const remaining = new Set(this.downloadingTrackIds);
           remaining.delete(track.id);
@@ -1481,7 +1461,6 @@ class PlayerStore {
       nextKeys.delete(playlistKey);
       this.downloadedPlaylistKeys = nextKeys;
       this.persistDownloadedPlaylistKeys();
-      // Remove pending tracks from queue if no longer referenced
       const refs = this.referencedDownloadedTrackIds();
       this.downloadQueue = this.downloadQueue.filter((t) => refs.has(t.id));
       await this.gcOrphanedDownloads();
@@ -1528,7 +1507,6 @@ class PlayerStore {
           done += 1;
           this.downloadProgress = { done, total };
         } catch {
-          // Continue downloading remaining tracks even if one fails
         } finally {
           const remaining = new Set(this.downloadingTrackIds);
           remaining.delete(tr.id);
@@ -1645,7 +1623,6 @@ class PlayerStore {
     );
 
     window.addEventListener("popstate", (event) => {
-      // Dismiss transient context menus before navigating away
       if (contextMenu.open) {
         contextMenu.close();
         const plainView = $state.snapshot(this.activeView);
@@ -2038,7 +2015,6 @@ class PlayerStore {
     try {
       this.genres = await api.getGenres(forceRefresh);
     } catch {
-      // Non-fatal
     } finally {
       this.genresLoading = false;
     }
@@ -2277,8 +2253,6 @@ class PlayerStore {
         }
         this.activeLyricIndex = null;
         this.lyricsLoading = false;
-        // Pause audio briefly while the video loads so both start in lockstep
-        // with a unified loading state.
         const wasPlaying = this.isPlaying;
         this.clearVideoStartWait();
         this.clearVideoSyncPause(false);
@@ -2303,8 +2277,6 @@ class PlayerStore {
     const cacheKey = `${cur.id}:${enabled ? "v" : "s"}`;
     const counterpart = this.counterpartTrack ?? this.counterpartCache.get(cacheKey) ?? null;
     if (!counterpart || counterpart.id === cur.id) {
-      // Video without an official studio counterpart: allow switching to Song mode
-      // (audio-only with cover art, matching YouTube Music) without interrupting playback.
       if (!enabled && cur.is_video) {
         ++this.videoGen;
         this.videoMode = false;
@@ -2417,8 +2389,6 @@ class PlayerStore {
         ? Math.min(target, Math.max(0, videoEl.duration - 0.1))
         : target;
       if (Math.abs(videoEl.currentTime - clamped) > 0.08) {
-        // Wait for the <video> seek to settle on the exact frame before starting
-        // audio so both begin in lockstep without an initial offset.
         this.isLoadingAudio = true;
         this.videoBuffering = true;
         let done = false;
@@ -2467,7 +2437,6 @@ class PlayerStore {
         return;
       }
       if (!this.isPlaying || this.videoSyncPauseActive) return;
-      // Pause audio briefly while <video> refills its buffer so both stay in sync.
       this.videoSyncPauseActive = true;
       this.videoBuffering = true;
       this.isLoadingAudio = true;
@@ -2597,9 +2566,6 @@ class PlayerStore {
       return;
     }
 
-    // As a SPIN host with an active queue, never wipe collaborators' queue unexpectedly:
-    // - Playing a single song inserts it right after the current track and plays it immediately.
-    // - Starting an album/playlist preserves pending guest-requested tracks right after `picked`.
     if (
       picked &&
       this.isSpinActive &&
@@ -2623,6 +2589,7 @@ class PlayerStore {
         const insertAt = Math.min(this.currentIndex + 1, nextQueue.length);
         nextQueue.splice(insertAt, 0, picked);
         this.queue = nextQueue;
+        this.recordHostAddedTrack(picked.id);
         if (!this.shuffle) {
           this.unshuffledQueue = [...nextQueue];
         } else if (!this.unshuffledQueue.some((tr) => tr.id === picked.id)) {
@@ -2701,11 +2668,21 @@ class PlayerStore {
       .catch((err) => this.showToast(String(err)));
   }
 
+  private recordHostAddedTrack(trackId: string): void {
+    if (!this.isSpinHost) return;
+    const hostName = this.spinDisplayName.trim() || t("spin.host_badge");
+    this.spinTrackAddedBy = {
+      ...this.spinTrackAddedBy,
+      [trackId]: hostName,
+    };
+  }
+
   public playNext(track: Track): void {
     if (this.spinStatus.remote_role === "guest") {
       this.sendRemoteAddTrack(track);
       return;
     }
+    this.recordHostAddedTrack(track.id);
     if (this.currentIndex == null || this.queue.length === 0) {
       this.replaceQueueAndPlay([track], 0, track.title);
       return;
@@ -2726,6 +2703,7 @@ class PlayerStore {
     }
     this.queue = [...this.queue, track];
     if (!silent) {
+      this.recordHostAddedTrack(track.id);
       this.showToast(t("toast.added_to_queue", { title: track.title }));
     }
     if (this.currentIndex == null) {
@@ -2753,6 +2731,8 @@ class PlayerStore {
         return;
       }
       this.queue = [current, ...unique];
+      const addedByCurrent = this.spinTrackAddedBy[current.id];
+      this.spinTrackAddedBy = addedByCurrent ? { [current.id]: addedByCurrent } : {};
       this.unshuffledQueue = [...this.queue];
       this.currentIndex = 0;
       this.shuffle = false;
@@ -2847,7 +2827,6 @@ class PlayerStore {
         this.nextTrack ?? (this.autoplayRelated ? (this.suggestedTracks[0] ?? null) : null);
       if (!target) return;
       void api.prefetchAudio(target).catch(() => {
-        // Ignore prefetch failures; normal playback will resolve on demand.
       });
     }, 3000);
   }
@@ -2858,8 +2837,9 @@ class PlayerStore {
     const track = this.queue[index];
     const gen = ++this.loadGen;
     this.inFlightTransitionGen = gen;
+    this.inFlightTransitionWantsPlay = !startPaused;
     if (!useCrossfade) {
-      this.engine.stop();
+      this.engine.stop(!startPaused);
     }
     this.currentIndex = index;
     this.syncAndroidForegroundService(!startPaused);
@@ -2887,13 +2867,11 @@ class PlayerStore {
     }
     this.probeCounterpartForCurrent(track);
 
-    // Record recent + timestamp for date-grouped history
     this.recentTracks = [track, ...this.recentTracks.filter((t) => t.id !== track.id)].slice(0, 30);
     this.recentPlayedAt = { ...this.recentPlayedAt, [track.id]: Date.now() };
     this.persistRecentPlayedAt();
     if (isTauriRuntime()) void api.saveRecentTracks(this.recentTracks);
 
-    // Extract ambient cover color
     const cover = this.trackCoverUrl(track, true);
     if (cover) {
       void extractDominantRgb(cover).then((rgb) => {
@@ -2916,7 +2894,10 @@ class PlayerStore {
     void this.persistSession();
 
     if (!isTauriRuntime()) {
-      if (this.inFlightTransitionGen === gen) this.inFlightTransitionGen = null;
+      if (this.inFlightTransitionGen === gen) {
+        this.inFlightTransitionGen = null;
+        this.inFlightTransitionWantsPlay = false;
+      }
       this.isLoadingAudio = false;
       this.lyricsLoading = false;
       return;
@@ -2943,11 +2924,9 @@ class PlayerStore {
             }
           }, 6500);
         }
-        // Resolve video stream in parallel with audio so both buffer together
         void this.loadVideoForCurrent();
       } else {
         this.videoBuffering = false;
-        // Fetch lyrics in parallel with audio stream so the loading skeleton shows immediately
         void this.loadLyricsForCurrent(gen);
       }
 
@@ -2959,9 +2938,13 @@ class PlayerStore {
         startPositionSecs,
         useCrossfade,
         startPaused || waitForVideo,
+        track.duration_secs ?? undefined,
       );
       if (this.loadGen !== gen) return;
-      if (this.inFlightTransitionGen === gen) this.inFlightTransitionGen = null;
+      if (this.inFlightTransitionGen === gen) {
+        this.inFlightTransitionGen = null;
+        this.inFlightTransitionWantsPlay = false;
+      }
       this.audioLoadedForGen = gen;
       if (startPaused) this.isLoadingAudio = false;
       void this.syncSpinSnapshot();
@@ -2991,14 +2974,17 @@ class PlayerStore {
           void this.syncMprisState();
         })
         .catch(() => {
-          // Ignore radio fetch errors; playback continues with current queue.
         });
     } catch (err) {
       if (this.loadGen === gen) {
-        if (this.inFlightTransitionGen === gen) this.inFlightTransitionGen = null;
+        if (this.inFlightTransitionGen === gen) {
+          this.inFlightTransitionGen = null;
+          this.inFlightTransitionWantsPlay = false;
+        }
         this.clearVideoStartWait();
         this.clearVideoSyncPause(false);
         this.isLoadingAudio = false;
+        this.syncAndroidForegroundService(false);
         this.showToast(String(err));
       }
     }
@@ -3073,15 +3059,12 @@ class PlayerStore {
     const wasPlaying = this.isPlaying || this.videoSyncPauseActive;
     this.positionSecs = secs;
     this.seekSeq += 1;
-    // Allow re-triggering segments that lie ahead of a manual seek
     for (const seg of this.sponsorSegments) {
       if (secs < seg.start - 0.25) {
         this.skippedSponsorKeys.delete(`${seg.start}:${seg.end}`);
       }
     }
     this.engine.seek(secs);
-    // In video mode while playing, pause audio briefly until the <video> finishes
-    // seeking to the new keyframe so audio and video resume together.
     if (this.videoMode && wasPlaying && this.videoReadyEl?.gen === this.loadGen) {
       const videoEl = this.videoReadyEl.el;
       if (videoEl.readyState >= 1) {
@@ -3146,6 +3129,11 @@ class PlayerStore {
     } else if (this.autoplayRelated && this.suggestedTracks.length > 0) {
       const nextTrack = this.suggestedTracks[0];
       this.suggestedTracks = this.suggestedTracks.slice(1);
+      if (this.spinTrackAddedBy[nextTrack.id]) {
+        const nextAddedBy = { ...this.spinTrackAddedBy };
+        delete nextAddedBy[nextTrack.id];
+        this.spinTrackAddedBy = nextAddedBy;
+      }
       this.queue = [...this.queue, nextTrack];
       this.unshuffledQueue = [...this.unshuffledQueue, nextTrack];
       await this.playIndex(this.queue.length - 1, useCrossfade);
@@ -3153,9 +3141,15 @@ class PlayerStore {
   }
 
   private async handleTrackEnded(): Promise<void> {
-    if (this.currentIndex == null) return;
+    if (this.currentIndex == null) {
+      this.syncAndroidForegroundService(false);
+      return;
+    }
     if (this.currentIndex + 1 < this.queue.length || this.repeat || this.autoplayRelated) {
       await this.next(false);
+    } else {
+      this.syncAndroidForegroundService(false);
+      void this.syncMprisState();
     }
   }
 
@@ -3223,7 +3217,6 @@ class PlayerStore {
         seeked,
       });
     } catch {
-      // ignore on platforms without MPRIS
     }
     void this.syncDiscordRpc();
   }
@@ -3246,7 +3239,6 @@ class PlayerStore {
         is_playing: this.isPlaying,
       });
     } catch {
-      // ignore Discord RPC errors silently
     }
   }
 
@@ -3367,7 +3359,6 @@ class PlayerStore {
       }
       void this.syncSpinSnapshot();
     } catch {
-      // ignore
     }
   }
 
@@ -3394,8 +3385,7 @@ class PlayerStore {
     const bridge = getAndroidBridge();
     if (!bridge?.setPlaybackActive) return;
     const cur = this.currentTrack;
-    // Keep the foreground service & WebView alive during track-to-track transitions
-    const keepPlaying = playing || this.inFlightTransitionGen !== null;
+    const keepPlaying = playing || (this.inFlightTransitionGen !== null && this.inFlightTransitionWantsPlay);
     const posMs = Math.max(0, Math.round(this.getExactPositionSecs() * 1000));
     const durSecs = this.durationSecs > 0 ? this.durationSecs : (cur?.duration_secs ?? 0);
     const durMs = Math.max(0, Math.round(durSecs * 1000));
@@ -3425,7 +3415,6 @@ class PlayerStore {
         addedBy: this.spinTrackAddedBy,
       });
     } catch {
-      // ignore
     }
   }
 

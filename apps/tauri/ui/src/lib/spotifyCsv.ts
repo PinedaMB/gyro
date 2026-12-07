@@ -90,7 +90,6 @@ export function parseSpotifyCsv(text: string): ExternalTrackQuery[] {
     const title = (cols[titleIdx] ?? "").trim();
     if (!title) continue;
     const rawArtist = artistIdx !== -1 ? (cols[artistIdx] ?? "").trim() : "";
-    // Exportify separates multiple artists with ";"
     const artist = rawArtist.replace(/\s*;\s*/g, ", ");
     const duration_secs =
       durIdx !== -1 ? parseDurationCell(cols[durIdx], isMsHeader) : null;

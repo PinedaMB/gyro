@@ -1,4 +1,4 @@
-name: Release GyroTube (Desktop & Android)
+name: Release Gyro (Desktop & Android)
 
 on:
   push:
@@ -10,6 +10,16 @@ on:
         description: "Optional tag name to publish a draft release (leave empty for dry-run build only)"
         required: false
         default: ""
+      build_desktop:
+        description: "Build Desktop installers & updater manifest"
+        type: boolean
+        required: false
+        default: true
+      build_android:
+        description: "Build Android APK"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -49,15 +59,15 @@ jobs:
               'Cross-platform desktop installers (`.AppImage`, `.deb`, `.rpm`, `.msi`, `.exe`, `.dmg`) and Android APK (`aarch64`).' \
               '' \
               '### macOS Installation Note' \
-              'Because GyroTube is not notarized with a paid Apple Developer account, macOS Gatekeeper may report that the app is *"damaged and can'\''t be opened"* after downloading. After dragging **GyroTube.app** to **Applications**, open Terminal and run:' \
+              'Because Gyro is not notarized with a paid Apple Developer account, macOS Gatekeeper may report that the app is *"damaged and can'\''t be opened"* after downloading. After dragging **Gyro.app** to **Applications**, open Terminal and run:' \
               '' \
               '```bash' \
-              'xattr -cr /Applications/GyroTube.app' \
+              'xattr -cr /Applications/Gyro.app' \
               '```')"
             gh release create "${TAG}" \
               --repo "${GITHUB_REPOSITORY}" \
               --draft \
-              --title "GyroTube ${TAG}" \
+              --title "Gyro ${TAG}" \
               --notes "${RELEASE_NOTES}"
             RELEASE_ID="$(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.tag_name == \"${TAG}\") | .id" | head -n 1)"
           fi
@@ -69,6 +79,7 @@ jobs:
   desktop:
     name: Build Desktop (${{ matrix.label }})
     needs: prepare-release
+    if: github.event_name != 'workflow_dispatch' || inputs.build_desktop
     strategy:
       fail-fast: false
       matrix:
@@ -213,6 +224,7 @@ jobs:
   android:
     name: Build Android APK (aarch64)
     needs: prepare-release
+    if: github.event_name != 'workflow_dispatch' || inputs.build_android
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -374,7 +386,7 @@ jobs:
   publish-updater-manifest:
     name: Publish Tauri Updater Manifest (latest.json)
     needs: [prepare-release, desktop]
-    if: always() && needs.prepare-release.outputs.is_release == 'true' && needs.desktop.result == 'success'
+    if: always() && needs.prepare-release.outputs.is_release == 'true' && needs.desktop.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - name: Download updater signature artifacts
@@ -390,6 +402,11 @@ jobs:
           TAG: ${{ needs.prepare-release.outputs.tag_name }}
           REPO: ${{ github.repository }}
         run: |
+          gh release download "${TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pattern "latest.json" \
+            --output existing-latest.json 2>/dev/null || true
+
           python3 - <<'PY'
           import datetime, glob, json, os
 
@@ -398,6 +415,15 @@ jobs:
           repo = os.environ["REPO"]
           platforms = {}
 
+          if os.path.exists("existing-latest.json"):
+              try:
+                  existing = json.load(open("existing-latest.json", encoding="utf-8"))
+                  if existing.get("version") == version and isinstance(existing.get("platforms"), dict):
+                      platforms.update(existing["platforms"])
+              except Exception as exc:
+                  print(f"Warning: could not parse existing latest.json: {exc}")
+
+          updated_targets = []
           for sig_path in sorted(glob.glob("all-sigs/*.sig")):
               target = os.path.basename(sig_path)[:-4]
               asset_file = f"all-sigs/{target}.asset"
@@ -410,9 +436,10 @@ jobs:
                       "signature": signature,
                       "url": f"https://github.com/{repo}/releases/download/{tag}/{asset_name}",
                   }
+                  updated_targets.append(target)
 
-          if not platforms:
-              print("No updater signatures found (TAURI_SIGNING_PRIVATE_KEY not configured); skipping latest.json.")
+          if not updated_targets:
+              print("No new updater signatures found in this run; skipping latest.json upload.")
               raise SystemExit(0)
 
           manifest = {
@@ -424,7 +451,8 @@ jobs:
           with open("latest.json", "w", encoding="utf-8") as f:
               json.dump(manifest, f, indent=2)
               f.write("\n")
-          print("Generated latest.json for platforms:", list(platforms.keys()))
+          print("Updated platforms:", updated_targets)
+          print("Published latest.json with platforms:", sorted(platforms.keys()))
           PY
           if [[ -f latest.json ]]; then
             gh release upload "${TAG}" latest.json --repo "${GITHUB_REPOSITORY}" --clobber

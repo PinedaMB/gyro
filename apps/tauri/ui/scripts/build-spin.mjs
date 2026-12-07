@@ -18,7 +18,6 @@ const html = readFileSync(resolve(distDir, "spin.html"), "utf8");
 const js = readFileSync(resolve(distDir, "spin.js"), "utf8");
 const css = readFileSync(resolve(distDir, "spin.css"), "utf8");
 
-// Inline CSS and JS into a single zero-external-asset HTML document
 const inlined = html
   .replace(/<link[^>]+href="\.\/spin\.css"[^>]*>/i, () => `<style>${css}</style>`)
   .replace(

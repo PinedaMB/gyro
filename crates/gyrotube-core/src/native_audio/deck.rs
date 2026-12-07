@@ -15,10 +15,8 @@ use symphonia::core::units::Time;
 use super::progressive_reader::ProgressiveFileReader;
 use crate::audio_streamer::NativeStreamSource;
 
-/// Maximum Opus packet length is 120 ms at 48 kHz = 5760 samples per channel.
 const OPUS_MAX_FRAME_SAMPLES: usize = 5760;
 
-/// Parses RFC 7845 `OpusHead` extradata (if present) into `(channels, pre_skip, output_gain_linear)`.
 pub(crate) fn parse_opus_head(extra: Option<&[u8]>, fallback_channels: usize) -> (usize, usize, f32) {
     let default_ch = fallback_channels.clamp(1, 2);
     let Some(data) = extra else {
@@ -69,11 +67,8 @@ impl TrackDecoder {
     }
 }
 
-/// 4-point Catmull-Rom / Cubic Hermite resampler (zero external dependencies).
-/// Preserves high-frequency detail and suppresses aliasing compared to linear interpolation.
 pub(crate) struct CubicResampler {
     frac: f64,
-    /// Last 3 input stereo frames `[y_{-3}, y_{-2}, y_{-1}]` for seamless block boundaries.
     hist: [(f32, f32); 3],
     primed: bool,
 }
@@ -102,7 +97,6 @@ impl CubicResampler {
         ((c3 * t + c2) * t + c1) * t + c0
     }
 
-    /// Resamples interleaved input `samples` (`channels` >= 1, `src_rate`) into stereo interleaved `out` at `dst_rate`.
     pub(crate) fn process(
         &mut self,
         samples: &[f32],
@@ -140,7 +134,6 @@ impl CubicResampler {
         while self.frac < src_frames as f64 {
             let idx = self.frac.floor() as isize;
             let t = (self.frac - idx as f64) as f32;
-            // Center interpolation between `idx - 1` (y1) and `idx` (y2)
             let (l0, r0) = get_frame(idx - 2);
             let (l1, r1) = get_frame(idx - 1);
             let (l2, r2) = get_frame(idx);
@@ -151,22 +144,15 @@ impl CubicResampler {
         }
         self.frac -= src_frames as f64;
 
-        // Shift last 3 frames into history for the next block
         let n = src_frames as isize;
         self.hist = [get_frame(n - 3), get_frame(n - 2), get_frame(n - 1)];
     }
 }
 
-/// Lock-free SPSC ring capacity in interleaved stereo f32 samples.
-/// 262_144 samples = 131_072 stereo frames ≈ 2.73 s at 48 kHz (power of 2 for fast masking).
 const RING_CAPACITY: usize = 262_144;
 const RING_MASK: usize = RING_CAPACITY - 1;
-/// Decoder stays awake while buffered audio is below ~2.0 s, preventing underruns on jittery I/O.
 const RING_LOW_WATERMARK: usize = 192_000;
 
-/// Wait-free single-producer / single-consumer audio ring buffer (100% safe Rust).
-/// Producer: decoder thread (`push_slice`, `request_clear`).
-/// Consumer: CPAL realtime callback (`pop_add`, `drain_clear`).
 struct SpscRing {
     buf: Box<[AtomicU32]>,
     read_pos: AtomicUsize,
@@ -198,14 +184,12 @@ impl SpscRing {
         w.saturating_sub(r)
     }
 
-    /// Producer-only: marks all currently buffered samples as discarded so the consumer skips them.
     #[inline]
     fn request_clear(&self) {
         let w = self.write_pos.load(Ordering::Relaxed);
         self.drop_target.store(w, Ordering::Release);
     }
 
-    /// Producer-only: pushes as many samples as fit without blocking. Returns count pushed.
     fn push_slice(&self, src: &[f32]) -> usize {
         let w = self.write_pos.load(Ordering::Relaxed);
         let r = self.read_pos.load(Ordering::Acquire);
@@ -222,7 +206,6 @@ impl SpscRing {
         count
     }
 
-    /// Consumer-only: advances `read_pos` past any cleared samples.
     #[inline]
     fn apply_pending_clear(&self) -> usize {
         let mut r = self.read_pos.load(Ordering::Relaxed);
@@ -234,7 +217,7 @@ impl SpscRing {
         r
     }
 
-    /// Consumer-only: mixes up to `out.len()` interleaved stereo samples into `out`.
+    #[cfg_attr(not(test), allow(dead_code))]
     fn pop_add(&self, out: &mut [f32], gain: f32) -> usize {
         let r = self.apply_pending_clear();
         let w = self.write_pos.load(Ordering::Acquire);
@@ -245,6 +228,21 @@ impl SpscRing {
         for (i, slot) in out.iter_mut().take(avail).enumerate() {
             let bits = self.buf[(r.wrapping_add(i)) & RING_MASK].load(Ordering::Relaxed);
             *slot += f32::from_bits(bits) * gain;
+        }
+        self.read_pos.store(r.wrapping_add(avail), Ordering::Release);
+        avail
+    }
+
+    fn pop_slice(&self, out: &mut [f32]) -> usize {
+        let r = self.apply_pending_clear();
+        let w = self.write_pos.load(Ordering::Acquire);
+        let avail = w.saturating_sub(r).min(out.len()) & !1;
+        if avail == 0 {
+            return 0;
+        }
+        for (i, slot) in out.iter_mut().take(avail).enumerate() {
+            let bits = self.buf[(r.wrapping_add(i)) & RING_MASK].load(Ordering::Relaxed);
+            *slot = f32::from_bits(bits);
         }
         self.read_pos.store(r.wrapping_add(avail), Ordering::Release);
         avail
@@ -263,16 +261,17 @@ pub struct Deck {
     base_position_ms: Arc<AtomicU64>,
     played_frames: Arc<AtomicU64>,
     duration_ms: Arc<AtomicU64>,
-    output_rate: u32,
+    output_rate: Arc<AtomicU32>,
     loudness_db: Option<f32>,
 }
 
 impl Deck {
     pub fn spawn(
         source: NativeStreamSource,
-        output_rate: u32,
+        output_rate: Arc<AtomicU32>,
         start_secs: f64,
         start_paused: bool,
+        duration_hint_secs: Option<f64>,
     ) -> Result<Self, String> {
         let ring = Arc::new(SpscRing::new());
         let playing = Arc::new(AtomicBool::new(!start_paused));
@@ -285,7 +284,11 @@ impl Deck {
         let start_ms = (start_secs.max(0.0) * 1000.0) as u64;
         let base_position_ms = Arc::new(AtomicU64::new(start_ms));
         let played_frames = Arc::new(AtomicU64::new(0));
-        let duration_ms = Arc::new(AtomicU64::new(0));
+        let hint_ms = duration_hint_secs
+            .filter(|d| d.is_finite() && *d > 0.0)
+            .map(|d| (d * 1000.0) as u64)
+            .unwrap_or(0);
+        let duration_ms = Arc::new(AtomicU64::new(hint_ms));
         let loudness_db = source.loudness_db;
 
         let reader =
@@ -304,7 +307,7 @@ impl Deck {
             base_position_ms: base_position_ms.clone(),
             played_frames: played_frames.clone(),
             duration_ms: duration_ms.clone(),
-            output_rate,
+            output_rate: output_rate.clone(),
             loudness_db,
         };
 
@@ -312,6 +315,8 @@ impl Deck {
         std::thread::Builder::new()
             .name("gyro-deck-decoder".into())
             .spawn(move || {
+                #[cfg(target_os = "windows")]
+                super::promote_decoder_thread_priority();
                 if let Err(err) = run_decoder_loop(
                     reader,
                     &ext,
@@ -367,12 +372,25 @@ impl Deck {
     pub fn position_secs(&self) -> f64 {
         let base_ms = self.base_position_ms.load(Ordering::Relaxed) as f64;
         let frames = self.played_frames.load(Ordering::Relaxed) as f64;
-        let rate = self.output_rate.max(1) as f64;
+        let rate = self.output_rate.load(Ordering::Relaxed).max(1) as f64;
         base_ms / 1000.0 + frames / rate
     }
 
     pub fn duration_secs(&self) -> f64 {
         self.duration_ms.load(Ordering::Relaxed) as f64 / 1000.0
+    }
+
+    pub fn remaining_secs(&self) -> Option<f64> {
+        let dur = self.duration_secs();
+        if dur > 0.0 {
+            Some((dur - self.position_secs()).max(0.0))
+        } else {
+            None
+        }
+    }
+
+    pub fn buffered_samples(&self) -> usize {
+        self.ring.buffered_len()
     }
 
     pub fn loudness_db(&self) -> Option<f32> {
@@ -390,8 +408,7 @@ impl Deck {
         self.ring.buffered_len() == 0
     }
 
-    /// Reads stereo samples into `out` (interleaved L/R). Returns number of stereo frames read.
-    /// Completely lock-free and wait-free so the realtime audio callback never stalls or drops out.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn pull_stereo(&self, out: &mut [f32], gain: f32) -> usize {
         self.ring.apply_pending_clear();
         if !self.is_playing()
@@ -401,6 +418,22 @@ impl Deck {
             return 0;
         }
         let avail_samples = self.ring.pop_add(out, gain);
+        let frames = avail_samples / 2;
+        if frames > 0 {
+            self.played_frames.fetch_add(frames as u64, Ordering::Relaxed);
+        }
+        frames
+    }
+
+    pub fn pull_stereo_raw(&self, out: &mut [f32]) -> usize {
+        self.ring.apply_pending_clear();
+        if !self.is_playing()
+            || self.cancelled.load(Ordering::Relaxed)
+            || self.seeking.load(Ordering::Acquire)
+        {
+            return 0;
+        }
+        let avail_samples = self.ring.pop_slice(out);
         let frames = avail_samples / 2;
         if frames > 0 {
             self.played_frames.fetch_add(frames as u64, Ordering::Relaxed);
@@ -419,7 +452,7 @@ impl Drop for Deck {
 fn run_decoder_loop(
     reader: ProgressiveFileReader,
     extension: &str,
-    output_rate: u32,
+    output_rate: Arc<AtomicU32>,
     start_secs: f64,
     ring: Arc<SpscRing>,
     cancelled: Arc<AtomicBool>,
@@ -526,6 +559,7 @@ fn run_decoder_loop(
     let mut sym_pcm_f32: Vec<f32> = Vec::with_capacity(8192);
     let mut out_chunk: Vec<f32> = Vec::with_capacity(8192);
     let mut resampler = CubicResampler::new();
+    let mut last_target_rate = output_rate.load(Ordering::Relaxed).max(8000);
 
     loop {
         if cancelled.load(Ordering::Relaxed) {
@@ -554,7 +588,6 @@ fn run_decoder_loop(
             seeking.store(false, Ordering::Release);
         }
 
-        // Throttle decoding while ring buffer is comfortably full (~2.0 s buffered)
         while !cancelled.load(Ordering::Relaxed) && !has_seek_req.load(Ordering::Acquire) {
             if ring.buffered_len() < RING_LOW_WATERMARK {
                 break;
@@ -566,7 +599,6 @@ fn run_decoder_loop(
             Ok(Some(p)) => p,
             Ok(None) => {
                 eof.store(true, Ordering::Release);
-                // Keep thread alive briefly in case user seeks back before track ends
                 while !cancelled.load(Ordering::Relaxed) {
                     if has_seek_req.load(Ordering::Acquire) {
                         eof.store(false, Ordering::Release);
@@ -646,9 +678,14 @@ fn run_decoder_loop(
             continue;
         }
 
-        // Convert to stereo interleaved f32 (exact passthrough at matching rate, Cubic Hermite otherwise)
+        let target_rate = output_rate.load(Ordering::Relaxed).max(8000);
+        if target_rate != last_target_rate {
+            resampler.reset();
+            last_target_rate = target_rate;
+        }
+
         out_chunk.clear();
-        if src_rate == output_rate {
+        if src_rate == target_rate {
             for f in 0..src_frames {
                 let l = samples[f * channels];
                 let r = if channels > 1 {
@@ -660,10 +697,9 @@ fn run_decoder_loop(
                 out_chunk.push(r);
             }
         } else {
-            resampler.process(samples, channels, src_rate, output_rate, &mut out_chunk);
+            resampler.process(samples, channels, src_rate, target_rate, &mut out_chunk);
         }
 
-        // Push decoded samples into the lock-free ring, waiting briefly only if completely full
         let mut offset = 0;
         while offset < out_chunk.len() {
             if cancelled.load(Ordering::Relaxed) || has_seek_req.load(Ordering::Acquire) {
@@ -710,10 +746,10 @@ mod tests {
     fn parses_opus_head_pre_skip_and_gain() {
         let mut head = [0u8; 19];
         head[0..8].copy_from_slice(b"OpusHead");
-        head[8] = 1; // version
-        head[9] = 2; // stereo
-        head[10..12].copy_from_slice(&312u16.to_le_bytes()); // standard 6.5 ms pre-skip
-        head[16..18].copy_from_slice(&(-512i16).to_le_bytes()); // -2.0 dB in Q7.8
+        head[8] = 1;
+        head[9] = 2;
+        head[10..12].copy_from_slice(&312u16.to_le_bytes());
+        head[16..18].copy_from_slice(&(-512i16).to_le_bytes());
         let (ch, pre_skip, gain) = parse_opus_head(Some(&head), 1);
         assert_eq!(ch, 2);
         assert_eq!(pre_skip, 312);
@@ -725,7 +761,6 @@ mod tests {
 
     #[test]
     fn hermite_resampler_preserves_dc_and_smooth_sine() {
-        // 1. Constant DC signal must remain exact unity across multiple blocks
         let mut dc_resampler = CubicResampler::new();
         let dc_block = vec![0.42_f32; 256 * 2];
         let mut dc_out = Vec::new();
@@ -736,7 +771,6 @@ mod tests {
             assert!((s - 0.42).abs() < 1e-4, "DC drift detected: {s}");
         }
 
-        // 2. 1 kHz sine resampled 44.1 kHz -> 48 kHz across blocks stays smooth & finite
         let mut sine_resampler = CubicResampler::new();
         let mut out = Vec::new();
         for blk in 0..4 {
@@ -760,7 +794,7 @@ mod tests {
         let mut enc =
             rusty_opus::OpusEncoder::new(48_000, 2, rusty_opus::Application::Audio).unwrap();
         let mut dec = rusty_opus::OpusDecoder::new(48_000, 2).unwrap();
-        let frame = 960usize; // 20 ms at 48 kHz
+        let frame = 960usize;
         let mut pcm_in = vec![0.0_f32; frame * 2];
         let mut pkt = [0u8; 1500];
         let mut pcm_out = vec![0.0_f32; frame * 2];
@@ -811,9 +845,10 @@ mod tests {
                 progress_rx: None,
                 loudness_db: Some(3.5),
             },
-            48_000,
+            std::sync::Arc::new(std::sync::atomic::AtomicU32::new(48_000)),
             0.0,
             false,
+            None,
         )
         .unwrap();
 
@@ -823,7 +858,6 @@ mod tests {
         let mut sum_sq = 0.0_f64;
         let mut buf = vec![0.0_f32; 1024 * 2];
 
-        // Pull 2 seconds of stereo 48 kHz audio (96_000 frames)
         while total_frames < 96_000 && t0.elapsed() < Duration::from_secs(5) {
             buf.fill(0.0);
             let n = deck.pull_stereo(&mut buf, 1.0);
@@ -852,7 +886,6 @@ mod tests {
         assert!(peak > 0.02 && peak <= 1.5, "unexpected peak: {peak}");
         assert!(rms > 0.005, "audio looks silent: rms={rms}");
 
-        // Verify seek to 30s works cleanly
         deck.seek(30.0);
         let seek_t0 = Instant::now();
         let mut seek_frames = 0usize;

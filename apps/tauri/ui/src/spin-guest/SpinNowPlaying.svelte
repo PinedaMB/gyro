@@ -70,7 +70,6 @@
     {/if}
   </div>
 
-  <!-- Cover + Metadata -->
   <div class="flex lg:flex-col items-center lg:text-center gap-3.5 lg:gap-4">
     <div class="relative w-[68px] h-[68px] lg:w-[208px] lg:h-[208px] rounded-xl lg:rounded-2xl overflow-hidden bg-[#16141c] border border-white/10 shadow-[0_14px_34px_rgba(0,0,0,0.48)] shrink-0">
       {#if nowPlaying?.cover_url}
@@ -105,7 +104,6 @@
     </div>
   </div>
 
-  <!-- Progress bar -->
   <div class="mt-4">
     <div class="h-1.5 rounded-full bg-white/[0.11] overflow-hidden">
       <div
@@ -119,7 +117,6 @@
     </div>
   </div>
 
-  <!-- Controls & Listen Here -->
   <div class="mt-4 flex flex-col items-center gap-3">
     {#if allowControls}
       <div class="flex items-center justify-center gap-3">

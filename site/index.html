@@ -22,7 +22,6 @@
     <link rel="icon" type="image/svg+xml" href="assets/gyrotube.svg" />
     <link rel="apple-touch-icon" href="assets/gyrotube.svg" />
 
-    <!-- Open Graph / Social Preview -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Gyro" />
     <meta property="og:url" content="https://pinedamb.github.io/gyro/" />
@@ -39,7 +38,6 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Gyro — Native, distraction-free YouTube Music player" />
 
-    <!-- Twitter / X Card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://pinedamb.github.io/gyro/" />
     <meta name="twitter:title" content="Gyro — Native, distraction-free music player" />
@@ -50,7 +48,6 @@
     <meta name="twitter:image" content="https://pinedamb.github.io/gyro/assets/og-image.jpg" />
     <meta name="twitter:image:alt" content="Gyro — Native, distraction-free YouTube Music player" />
 
-    <!-- Structured Data (SEO) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -87,7 +84,6 @@
   </head>
   <body>
     <a href="#hero-heading" class="skip-link visually-hidden" data-i18n="skipLink">Saltar al contenido</a>
-    <!-- Editorial Intro Splash (visible from frame 0 on no-preference; dismissed by app.js) -->
     <div class="intro-splash is-active" id="intro-splash" aria-hidden="true">
       <div class="intro-mark">
         <div class="intro-logo-box">
@@ -97,13 +93,11 @@
       </div>
     </div>
 
-    <!-- Ambient background glow -->
     <div class="page-ambient" aria-hidden="true">
       <div class="ambient-orb orb-violet"></div>
       <div class="ambient-orb orb-emerald"></div>
     </div>
 
-    <!-- Minimal Editorial Navigation -->
     <header class="site-header" id="site-header">
       <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
       <div class="container nav-inner">
@@ -149,10 +143,8 @@
     </header>
 
     <main id="top">
-      <!-- ==================== HERO EDITORIAL ==================== -->
       <section class="hero">
         <div class="container">
-          <!-- Row 1: Editorial Mixed-Weight Display Title + Waveform Pill -->
           <div class="hero-headline-row">
             <h1 id="hero-heading" tabindex="-1" class="editorial-display hero-anim">
               <span class="display-line">
@@ -167,7 +159,6 @@
             <div class="hero-controls hero-anim">
               <a href="#modes" class="pill-outline" data-i18n="heroExplore">EXPLORAR</a>
 
-              <!-- Interactive Waveform + Play/Pause Control -->
               <div class="wave-pill" id="wave-pill" data-playing="true">
                 <div class="wave-bars" aria-hidden="true">
                   <span></span><span></span><span></span><span></span><span></span>
@@ -193,9 +184,7 @@
             </div>
           </div>
 
-          <!-- Row 2: Asymmetric Editorial Composition -->
           <div class="hero-stage-grid">
-            <!-- Left Column: Copy, Coral-Emerald Pill, Squiggle, Vinyl + Crescents -->
             <div class="hero-left hero-anim">
               <p class="hero-lead" data-i18n="heroSub">
                 Reproductor nativo de YouTube Music en Rust y Tauri v2. Sin anuncios, sin cuentas, con audio Opus 48 kHz, letras karaoke sincronizadas y Modo SPIN.
@@ -230,7 +219,6 @@
                 </div>
               </div>
 
-              <!-- Editorial decorative squiggle -->
               <svg class="editorial-squiggle" viewBox="0 0 120 44" fill="none" aria-hidden="true">
                 <path
                   d="M4 30 C 26 4, 48 40, 62 18 C 72 2, 92 24, 114 14"
@@ -246,7 +234,6 @@
                 </defs>
               </svg>
 
-              <!-- Vinyl Disc (top-down SVG) + Geometric Lavender/Emerald Crescents -->
               <div class="hero-geometry" aria-hidden="true">
                 <div class="vinyl-orb" id="vinyl-orb">
                   <svg class="vinyl-svg" viewBox="0 0 120 120" width="108" height="108" fill="none">
@@ -270,29 +257,23 @@
                       </linearGradient>
                     </defs>
 
-                    <!-- Main disc -->
                     <circle cx="60" cy="60" r="57" fill="url(#vinyl-base)" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
 
-                    <!-- Specular sheen -->
                     <circle cx="60" cy="60" r="56" fill="url(#vinyl-sheen)" />
 
-                    <!-- Concentric vinyl grooves -->
                     <circle cx="60" cy="60" r="51" stroke="rgba(255,255,255,0.08)" stroke-width="0.9" />
                     <circle cx="60" cy="60" r="46" stroke="rgba(255,255,255,0.06)" stroke-width="0.9" />
                     <circle cx="60" cy="60" r="41" stroke="rgba(255,255,255,0.09)" stroke-width="0.9" />
                     <circle cx="60" cy="60" r="36" stroke="rgba(255,255,255,0.06)" stroke-width="0.9" />
                     <circle cx="60" cy="60" r="31" stroke="rgba(255,255,255,0.08)" stroke-width="0.9" />
 
-                    <!-- Subtle groove highlight arcs (makes spin visibly smooth) -->
                     <path d="M 24 44 A 40 40 0 0 1 44 24" stroke="rgba(255,255,255,0.22)" stroke-width="1.3" stroke-linecap="round" />
                     <path d="M 96 76 A 40 40 0 0 1 76 96" stroke="rgba(52,211,153,0.26)" stroke-width="1.3" stroke-linecap="round" />
 
-                    <!-- Center label -->
                     <circle cx="60" cy="60" r="22" fill="url(#vinyl-label)" />
                     <circle cx="60" cy="60" r="18.5" stroke="rgba(15,18,36,0.28)" stroke-width="1" stroke-dasharray="4 3" />
                     <circle cx="60" cy="46" r="1.8" fill="rgba(15,18,36,0.45)" />
 
-                    <!-- Spindle hole -->
                     <circle cx="60" cy="60" r="5.5" fill="#14172b" stroke="rgba(255,255,255,0.35)" stroke-width="1" />
                   </svg>
                 </div>
@@ -301,9 +282,7 @@
               </div>
             </div>
 
-            <!-- Center Column: Chamfered Hero Player Card + Rotating Seal -->
             <div class="hero-center hero-anim">
-              <!-- Rotating Circular Seal (overlapping top-left, like the video) -->
               <div class="circular-seal" id="circular-seal" aria-hidden="true">
                 <svg class="seal-ring" viewBox="0 0 120 120">
                   <defs>
@@ -323,7 +302,6 @@
                 </span>
               </div>
 
-              <!-- Chamfered Showcase Frame -->
               <div class="chamfer-stage">
                 <div class="chamfer-card">
                   <div class="chamfer-screen">
@@ -338,7 +316,6 @@
                     />
                   </div>
 
-                  <!-- Interactive Mini Player Overlay Bar -->
                   <div class="hero-player-dock">
                     <div class="dock-track">
                       <span class="dock-live-dot" aria-hidden="true"></span>
@@ -377,7 +354,6 @@
               </div>
             </div>
 
-            <!-- Right Column: Chamfered Outlined Download CTA Card -->
             <div class="hero-right hero-anim">
               <a href="#download" id="hero-cta" class="download-chamfer-card">
                 <span class="cta-arrow" aria-hidden="true">
@@ -387,7 +363,6 @@
                   </svg>
                 </span>
 
-                <!-- 3D Headphones Object (thiings.co) -->
                 <div class="cta-emblem" aria-hidden="true">
                   <div class="emblem-glow"></div>
                   <img
@@ -412,7 +387,6 @@
         </div>
       </section>
 
-      <!-- ==================== STAGGERED MODES GALLERY ==================== -->
       <section id="modes" class="section modes-section">
         <div class="container">
           <div class="section-header-split reveal">
@@ -430,7 +404,6 @@
           </div>
 
           <div class="stagger-grid">
-            <!-- Card 1 -->
             <button type="button" class="stagger-card tone-emerald reveal" data-lightbox-open="home">
               <div class="stagger-media">
                 <img src="assets/screenshots/home-dark.png" alt="Gyro Home Screen" width="640" height="400" loading="lazy" decoding="async" />
@@ -446,7 +419,6 @@
               </div>
             </button>
 
-            <!-- Card 2 (Elevated offset) -->
             <button type="button" class="stagger-card stagger-up tone-coral reveal" data-lightbox-open="party">
               <div class="stagger-media">
                 <img src="assets/screenshots/party-mode.png" alt="Gyro Party Mode Karaoke" width="640" height="400" loading="lazy" decoding="async" />
@@ -462,7 +434,6 @@
               </div>
             </button>
 
-            <!-- Card 3 -->
             <button type="button" class="stagger-card tone-violet reveal" data-lightbox-open="spin">
               <div class="stagger-media">
                 <img src="assets/screenshots/SPIN-mode.png" alt="Gyro SPIN Mode Jukebox" width="640" height="400" loading="lazy" decoding="async" />
@@ -478,7 +449,6 @@
               </div>
             </button>
 
-            <!-- Card 4 (Elevated offset) -->
             <button type="button" class="stagger-card stagger-up tone-indigo reveal" data-lightbox-open="playlist">
               <div class="stagger-media">
                 <img src="assets/screenshots/playlist.png" alt="Gyro Playlists and Offline Library" width="640" height="400" loading="lazy" decoding="async" />
@@ -497,7 +467,6 @@
         </div>
       </section>
 
-      <!-- ==================== NUMBERED CAPABILITIES (01 - 05) ==================== -->
       <section id="capabilities" class="section capabilities-section">
         <div class="container">
           <div class="capabilities-head reveal">
@@ -511,7 +480,6 @@
           </div>
 
           <div class="capability-list" role="list">
-            <!-- 01 -->
             <article class="capability-row is-open reveal" data-cap-row="0" role="listitem">
               <button type="button" class="capability-trigger" aria-expanded="true">
                 <span class="cap-index">01</span>
@@ -533,7 +501,6 @@
               </div>
             </article>
 
-            <!-- 02 -->
             <article class="capability-row reveal" data-cap-row="1" role="listitem">
               <button type="button" class="capability-trigger" aria-expanded="false">
                 <span class="cap-index">02</span>
@@ -555,7 +522,6 @@
               </div>
             </article>
 
-            <!-- 03 -->
             <article class="capability-row reveal" data-cap-row="2" role="listitem">
               <button type="button" class="capability-trigger" aria-expanded="false">
                 <span class="cap-index">03</span>
@@ -577,7 +543,6 @@
               </div>
             </article>
 
-            <!-- 04 -->
             <article class="capability-row reveal" data-cap-row="3" role="listitem">
               <button type="button" class="capability-trigger" aria-expanded="false">
                 <span class="cap-index">04</span>
@@ -599,7 +564,6 @@
               </div>
             </article>
 
-            <!-- 05 -->
             <article class="capability-row reveal" data-cap-row="4" role="listitem">
               <button type="button" class="capability-trigger" aria-expanded="false">
                 <span class="cap-index">05</span>
@@ -624,7 +588,6 @@
         </div>
       </section>
 
-      <!-- ==================== WIDESCREEN LIVE SHOWCASE (PARTY MODE) ==================== -->
       <section id="party" class="section premiere-section">
         <div class="container">
           <div class="section-header-split reveal">
@@ -641,7 +604,6 @@
             </button>
           </div>
 
-          <!-- Stacked Widescreen Card (signature layered depth underneath) -->
           <div class="premiere-stack reveal">
             <div class="premiere-card">
               <img
@@ -654,7 +616,6 @@
               />
               <div class="premiere-scrim" aria-hidden="true"></div>
 
-              <!-- Live Synced Lyric Preview Chip -->
               <div class="premiere-lyric-badge" id="lyric-ticker" aria-live="off">
                 <span class="lyric-eq" aria-hidden="true"><span></span><span></span><span></span></span>
                 <span id="lyric-ticker-text" data-i18n="partyLyric1">Iluminación dinámica desde la portada</span>
@@ -684,7 +645,6 @@
             <div class="premiere-layer-3" aria-hidden="true"></div>
           </div>
 
-          <!-- Keyboard Shortcuts Strip -->
           <ul class="shortcuts-strip reveal">
             <li class="shortcut-pill"><kbd>Ctrl+K</kbd> <span data-i18n="keySearch">Buscar</span></li>
             <li class="shortcut-pill"><kbd>Space</kbd> <span data-i18n="keyPlay">Play / Pausa</span></li>
@@ -695,7 +655,6 @@
         </div>
       </section>
 
-      <!-- ==================== DOWNLOAD & PLATFORMS SECTION ==================== -->
       <section id="download" class="section download-section">
         <div class="container">
           <div class="download-head reveal">
@@ -709,7 +668,6 @@
           </div>
 
           <div class="platforms-grid">
-            <!-- Linux -->
             <article class="platform-card reveal" data-os-card="linux">
               <div class="platform-top">
                 <div class="platform-icon" aria-hidden="true">
@@ -728,7 +686,6 @@
               </div>
             </article>
 
-            <!-- Windows -->
             <article class="platform-card reveal" data-os-card="windows">
               <div class="platform-top">
                 <div class="platform-icon" aria-hidden="true">
@@ -746,7 +703,6 @@
               </div>
             </article>
 
-            <!-- macOS -->
             <article class="platform-card reveal" data-os-card="macos">
               <div class="platform-top">
                 <div class="platform-icon" aria-hidden="true">
@@ -764,7 +720,6 @@
               </div>
             </article>
 
-            <!-- Android -->
             <article class="platform-card reveal" data-os-card="android">
               <div class="platform-top">
                 <div class="platform-icon" aria-hidden="true">
@@ -800,7 +755,6 @@
       </section>
     </main>
 
-    <!-- ==================== EDITORIAL FOOTER ==================== -->
     <footer class="site-footer">
       <div class="container footer-grid">
         <div class="footer-brand">
@@ -846,7 +800,6 @@
       </div>
     </footer>
 
-    <!-- ==================== NATIVE LIGHTBOX DIALOG ==================== -->
     <dialog id="lightbox-dialog" class="modal-dialog lightbox-dialog" closedby="any" aria-labelledby="lightbox-title">
       <div class="dialog-head">
         <div>
@@ -878,7 +831,6 @@
       </div>
     </dialog>
 
-    <!-- ==================== NATIVE MACOS GATEKEEPER DIALOG ==================== -->
     <dialog id="macos-dialog" class="modal-dialog macos-dialog" closedby="any" aria-labelledby="macos-title">
       <div class="dialog-head">
         <h1 id="macos-title" class="dialog-title" data-i18n="macModalTitle">Instalación en macOS</h1>
@@ -900,7 +852,6 @@
       </div>
     </dialog>
 
-    <!-- ==================== NAOMI BLOOM FAB ==================== -->
     <div class="naomi-fab-wrap" id="naomi-fab-wrap">
       <button
         type="button"

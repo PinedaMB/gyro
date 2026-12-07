@@ -139,7 +139,6 @@
       </button>
     </div>
 
-    <!-- Group 1: Source, Translation, Romanization -->
     {#if hasContentSection}
       <div class="rounded-[16px] bg-[var(--surface)]/70 overflow-hidden divide-y divide-[var(--border)]/70">
         {#if player.currentTrack && !player.isOffline}
@@ -277,7 +276,6 @@
       </div>
     {/if}
 
-    <!-- Group 2: Sync offset, Text size, Alignment -->
     <div class="rounded-[16px] bg-[var(--surface)]/70 overflow-hidden divide-y divide-[var(--border)]/70">
       {#if player.lyrics.type === "Synced" && player.currentTrack}
         <div class="px-3.5 py-3 space-y-2.5">
@@ -345,7 +343,6 @@
       </div>
     </div>
 
-    <!-- Group 3: Quick actions -->
     <div class="rounded-[16px] bg-[var(--surface)]/70 overflow-hidden divide-y divide-[var(--border)]/70">
       <button
         type="button"
@@ -409,7 +406,6 @@
 {/snippet}
 
 {#snippet desktopOptionsContent()}
-  <!-- Lyrics source selector -->
   {#if player.currentTrack && !player.isOffline}
     <div>
       <button
@@ -475,7 +471,6 @@
     </div>
   {/if}
 
-  <!-- Translation toggle + quick language switch -->
   {#if player.lyrics.type === "Synced" && !player.isOffline}
     <div class="flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl hover:bg-[var(--surface-hover)] transition-colors">
       <button
@@ -507,7 +502,6 @@
     </div>
   {/if}
 
-  <!-- Romanization toggle -->
   {#if hasRomanization}
     <button
       type="button"
@@ -527,7 +521,6 @@
     </button>
   {/if}
 
-  <!-- Sync offset compact row -->
   {#if player.lyrics.type === "Synced" && player.currentTrack}
     <div class="px-2.5 py-1.5 space-y-1.5">
       <div class="flex items-center justify-between gap-2">
@@ -576,7 +569,6 @@
     </div>
   {/if}
 
-  <!-- Text size -->
   <div class="flex items-center justify-between gap-2 px-2.5 py-1.5">
     <span class="flex items-center gap-2 text-[12.5px] font-semibold text-[var(--text)]">
       <Type size={14} class="text-[var(--accent-bright)]" />
@@ -596,7 +588,6 @@
 
   <div class="h-px bg-[var(--border)] my-1"></div>
 
-  <!-- Quick actions -->
   <div class="space-y-0.5">
     <button
       type="button"

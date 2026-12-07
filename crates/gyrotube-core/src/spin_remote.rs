@@ -515,8 +515,6 @@ impl HostShared {
                 let final_avatar = guest.avatar.clone();
                 let final_cid = guest.client_id.clone();
 
-                // Deduplicate stale connections from the same device (by client_id, or fallback by
-                // identical non-generic name + avatar for older clients without client_id).
                 let dup_ids: Vec<String> = guests
                     .iter()
                     .filter(|(other_id, other)| {
@@ -629,7 +627,6 @@ impl HostPublisher {
             .alpns(vec![ALPN.to_vec()])
             .bind()
             .await?;
-        // The local addresses in the ticket still work if the relay is unavailable.
         let _ = timeout(Duration::from_secs(6), endpoint.online()).await;
         Self::serve(endpoint, commands, roster_ui_tx, host_name, host_avatar)
     }
@@ -905,7 +902,6 @@ async fn serve_guest(
     let (direct_tx, mut direct_rx) = mpsc::channel::<ServerMessage>(16);
     let mut roster_rx = shared.roster_tx.subscribe();
 
-    // Send immediate initial roster & sync snapshot so the guest never stalls waiting for playback.
     let initial_roster = roster_rx.borrow_and_update().clone();
     write_frame(
         &mut send,
@@ -1286,7 +1282,6 @@ async fn receive_room(
                         if payload.is_playing {
                             payload.position_secs += transit_ms as f64 / 1000.0;
                         }
-                        // Use the receiver's clock from here onward for local interpolation.
                         payload.sent_at_ms = local_now;
                         connected.store(true, Ordering::Release);
                         emit_event(
@@ -1649,14 +1644,12 @@ mod tests {
             let (mut send, mut recv) = connection.open_bi().await?;
             send.write_all(&token).await?;
 
-            // Immediate initial Roster + empty Sync even before host.publish()
             let first = read_frame::<ServerMessage>(&mut recv).await?;
             assert!(matches!(first, ServerMessage::Roster { ref host_name, .. } if host_name == "HostOne"));
             let second = read_frame::<ServerMessage>(&mut recv).await?;
             assert!(matches!(second, ServerMessage::Sync(ref p) if p.track.is_none() && !p.allow_controls));
             assert_eq!(host.guest_count(), 1);
 
-            // Hello updates roster and triggers HostRosterUpdate
             write_frame(
                 &mut send,
                 &RemoteGuestEvent::Hello {
@@ -1680,7 +1673,6 @@ mod tests {
             }
             assert!(got_joined);
 
-            // Ping / Pong
             write_frame(&mut send, &RemoteGuestEvent::Ping { client_ms: 12345 }).await?;
             let pong = read_frame::<ServerMessage>(&mut recv).await?;
             assert!(matches!(pong, ServerMessage::Pong { client_ms: 12345, .. }));
@@ -1719,7 +1711,6 @@ mod tests {
             assert!(!received.allow_controls);
             assert_eq!(received.queue.len(), 1);
 
-            // Controls & Seek are ignored while allow_controls is false, but AddTrackNamed succeeds.
             write_frame(&mut send, &RemoteGuestEvent::Control("next".into())).await?;
             write_frame(&mut send, &RemoteGuestEvent::Seek { position_secs: 42.0 }).await?;
             write_frame(
@@ -1740,7 +1731,6 @@ mod tests {
                 } if video_id == "dQw4w9WgXcQ" && guest_name == "Ana" && track.title == sample_track.title && !track.is_music
             ));
 
-            // Enabling allow_controls immediately updates guests and unlocks remote controls, seek, and move_queue.
             host.set_allow_controls(true);
             let updated = match read_frame::<ServerMessage>(&mut recv).await? {
                 ServerMessage::Sync(p) => p,
@@ -1772,12 +1762,10 @@ mod tests {
                 JamCommand::MoveTrack { from: 2, to: 1, relative: true }
             ));
 
-            // RequestResync triggers immediate Sync
             write_frame(&mut send, &RemoteGuestEvent::RequestResync).await?;
             let resynced = read_frame::<ServerMessage>(&mut recv).await?;
             assert!(matches!(resynced, ServerMessage::Sync(_)));
 
-            // Kick guest sends ServerMessage::Kicked
             let guest_id = host
                 .participants()
                 .into_iter()
@@ -1878,7 +1866,6 @@ mod tests {
             let _ = read_frame::<ServerMessage>(&mut recv1).await?;
             assert_eq!(host.guest_count(), 1);
 
-            // Second connection from the same device before the first one closes
             let guest2 = Endpoint::builder(presets::Minimal)
                 .relay_mode(iroh::RelayMode::Disabled)
                 .bind()

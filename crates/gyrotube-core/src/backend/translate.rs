@@ -42,7 +42,6 @@ fn is_same_lang(detected: &str, target_lang: &str) -> bool {
     !d_base.is_empty() && d_base == t_base
 }
 
-/// Parses `clients5.google.com/translate_a/t`: `[["translated text", "detected_lang"]]`
 pub(crate) fn parse_clients5_response(body: &str, target_lang: &str) -> Option<(String, String)> {
     let root: Value = serde_json::from_str(body).ok()?;
     let arr = root.as_array()?;
@@ -65,7 +64,6 @@ pub(crate) fn parse_clients5_response(body: &str, target_lang: &str) -> Option<(
     None
 }
 
-/// Parses `translate.googleapis.com/translate_a/single`: `[[["tr", "orig", ...]], null, "lang"]`
 pub(crate) fn parse_google_translate_response(
     body: &str,
     target_lang: &str,
@@ -91,8 +89,6 @@ pub(crate) fn parse_google_translate_response(
     Some((detected, translated))
 }
 
-/// Parses `api.mymemory.translated.net/get`:
-/// `{"responseData":{"translatedText":"...","detectedLanguage":"de"},"quotaFinished":false,"responseStatus":200}`
 pub(crate) fn parse_mymemory_response(body: &str, target_lang: &str) -> Result<Option<(String, String)>, String> {
     let root: Value =
         serde_json::from_str(body).map_err(|e| format!("MyMemory parse error: {e}"))?;
@@ -163,7 +159,6 @@ impl Backend {
 
         let resp = match send_once(&self.http).await {
             Ok(r) if r.status().as_u16() == 429 => {
-                // Retry once over IPv4 in case the ISP IPv6 prefix is rate-limited
                 if let Some(c) = build_ipv4_client()
                     && let Ok(v4_resp) = send_once(&c).await
                 {
@@ -289,7 +284,6 @@ impl Backend {
         let body_form = format!("q={}", percent_encode(&joined));
         let enc_target = percent_encode(target);
 
-        // 1. Primary: clients5.google.com (dict-chrome-ex)
         let c5_url = format!("{CLIENTS5_TRANSLATE_URL}&tl={enc_target}");
         if let Ok((200..=299, text)) = self
             .post_translate_request(&c5_url, &body_form, BROWSER_UA)
@@ -298,7 +292,6 @@ impl Backend {
             return Ok(parse_clients5_response(&text, target));
         }
 
-        // 2. Fallback: translate.googleapis.com (gtx)
         let gtx_url = format!("{GTX_TRANSLATE_URL}&tl={enc_target}");
         if let Ok((200..=299, text)) = self
             .post_translate_request(&gtx_url, &body_form, BROWSER_UA)
@@ -307,7 +300,6 @@ impl Backend {
             return Ok(parse_google_translate_response(&text, target));
         }
 
-        // 3. Fallback: translate.google.com (client=at, Android UA — separate rate-limit bucket)
         let mobile_url = format!("{MOBILE_TRANSLATE_URL}&tl={enc_target}");
         let last_err = match self
             .post_translate_request(&mobile_url, &body_form, ANDROID_TRANSLATE_UA)
@@ -318,7 +310,6 @@ impl Backend {
             Err(err) => err,
         };
 
-        // 4. Independent non-Google fallback: MyMemory
         match self.translate_batch_via_mymemory(batch, target).await {
             Ok(res) => {
                 *prefer_mymemory = true;
@@ -350,7 +341,6 @@ impl Backend {
             return Ok(cached.clone());
         }
 
-        // Deduplicate unique non-empty lines to minimize payload size & avoid HTTP 429 rate limits
         let mut unique_lines: Vec<String> = Vec::new();
         let mut line_to_unique: HashMap<String, usize> = HashMap::new();
         let mut index_map: Vec<Option<usize>> = Vec::with_capacity(lines.len());

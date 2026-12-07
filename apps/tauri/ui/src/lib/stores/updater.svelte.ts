@@ -47,7 +47,6 @@ class UpdaterStore {
         const norm = normalizeVersion(v);
         const lastSeen = readLastSeenChangelogVersion();
         if (lastSeen !== norm && getChangelogForVersion(norm)) {
-          // Wait briefly so the splash screen finishes dismissing before showing the modal
           window.setTimeout(() => {
             if (!player.partyMode && !player.spinOpen) {
               this.whatsNewOpen = true;
@@ -57,7 +56,6 @@ class UpdaterStore {
       })
       .catch(() => {});
 
-    // Silent background check 4s after launch if online
     window.setTimeout(() => {
       if (!player.isOffline && this.status === "idle") {
         void this.check(true);

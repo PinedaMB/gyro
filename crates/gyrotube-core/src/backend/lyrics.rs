@@ -6,8 +6,6 @@ use crate::models::{LyricsSourceOption, LyricsSyncKind};
 
 impl Backend {
     pub async fn fetch_synced_lyrics(&self, track: &Track) -> Result<LyricsData, String> {
-        // 1. Offline local cache (return immediately if it already has word-by-word sync;
-        //    keep line-only/plain cached copy as fallback so online playback can upgrade to word sync)
         let mut offline_fallback: Option<LyricsData> = None;
         if !track.id.is_empty()
             && validate_video_id(&track.id).is_ok()
@@ -35,7 +33,6 @@ impl Backend {
             .trim();
         let clean_title = strip_lyrics_query_noise(&track.title);
 
-        // 2. Word-by-word karaoke lyrics via Better Lyrics (TTML) + LyricsPlus V2
         if let Some(mut word_lines) = self
             .fetch_word_synced_lyrics(track, artist_q, &clean_title)
             .await
@@ -52,8 +49,6 @@ impl Backend {
             return Ok(saved);
         }
 
-        // 3. YouTube Music official lyrics via innertube.rs (ANDROID_MUSIC synced -> WEB_REMIX plain).
-        //    Reuses cached /next details so lyrics_browse_id costs 0 extra network calls.
         let mut ytm_plain: Option<String> = None;
         if !track.id.is_empty()
             && validate_video_id(&track.id).is_ok()
@@ -98,7 +93,6 @@ impl Backend {
             params.push(("duration", dur.to_string()));
         }
 
-        // 3. LRCLIB exact match (prefers synced timestamps if YTM only had static text)
         let mut lrclib_exact_plain: Option<String> = None;
         if let Ok(resp) = self
             .http
@@ -123,8 +117,6 @@ impl Backend {
             }
         }
 
-        // 4. LRCLIB search (prioritizes synced lyrics BEFORE falling back to static text,
-        //    validating title/artist similarity and duration ±8s so we never return a wrong song)
         let mut lrclib_search_plain: Option<String> = None;
         let search_query = format!("{artist_q} {clean_title}");
         if let Ok(resp) = self
@@ -183,22 +175,18 @@ impl Backend {
             }
         }
 
-        // 5. Official YTM static lyrics (exact video_id)
         if let Some(plain) = ytm_plain {
             return Ok(LyricsData::Plain(plain));
         }
 
-        // 6. LRCLIB exact plain match
         if let Some(plain) = lrclib_exact_plain {
             return Ok(LyricsData::Plain(plain));
         }
 
-        // 7. Fallback ytmapi-rs static lyrics
         if let Ok(plain) = self.fetch_lyrics(&track.id).await {
             return Ok(LyricsData::Plain(plain));
         }
 
-        // 8. Last resort: validated LRCLIB search plain lyrics
         if let Some(plain) = lrclib_search_plain {
             return Ok(LyricsData::Plain(plain));
         }
@@ -206,8 +194,6 @@ impl Backend {
         Err(String::from("No hay letras disponibles para esta pista."))
     }
 
-    /// Queries all available lyrics providers in parallel so the user can manually switch
-    /// between word-synced, line-synced, and static sources for the current track.
     pub async fn fetch_lyrics_sources(&self, track: &Track) -> Result<Vec<LyricsSourceOption>, String> {
         let artist_q = track
             .artist
@@ -262,7 +248,6 @@ impl Backend {
             let mut synced_out: Option<String> = None;
             let mut plain_out: Option<String> = None;
 
-            // 1. Exact LRCLIB match
             let mut params = vec![
                 ("artist_name", artist_q.clone()),
                 ("track_name", track.title.clone()),
@@ -287,7 +272,6 @@ impl Backend {
                 plain_out = body.plain_lyrics.filter(|s| !s.trim().is_empty());
             }
 
-            // 2. Fallback to validated LRCLIB search (same matching rules as fetch_synced_lyrics)
             if synced_out.is_none() {
                 let search_query = format!("{artist_q} {clean_title}");
                 if let Ok(resp) = self
@@ -518,4 +502,3 @@ pub(super) fn normalize_lyrics_match(s: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
-

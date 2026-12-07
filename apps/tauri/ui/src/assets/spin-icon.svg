@@ -9,15 +9,11 @@
   stroke-linecap="round"
   stroke-linejoin="round"
 >
-  <!-- Outer orbital sync arcs -->
   <path d="M 3.5 9.7 A 8.8 8.8 0 0 1 19.2 7" />
   <path d="M 20.5 14.3 A 8.8 8.8 0 0 1 4.8 17" />
-  <!-- Synced satellite nodes (host & guest) -->
   <circle cx="19.2" cy="7" r="1.55" fill="currentColor" stroke="none" />
   <circle cx="4.8" cy="17" r="1.55" fill="currentColor" stroke="none" />
-  <!-- Inner vinyl groove arcs -->
   <path d="M 8.3 8.3 A 5.2 5.2 0 0 1 13.3 7" stroke-width="1.65" opacity="0.72" />
   <path d="M 15.7 15.7 A 5.2 5.2 0 0 1 10.7 17" stroke-width="1.65" opacity="0.72" />
-  <!-- Center spindle -->
   <circle cx="12" cy="12" r="2.2" />
 </svg>

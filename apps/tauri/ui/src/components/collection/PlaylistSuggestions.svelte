@@ -24,7 +24,6 @@
     mode === "favorites" || (mode === "playlist" && playlist != null),
   );
 
-  // Automatically load suggestions (YouTube Music style) for both Playlists and Favorites
   $effect(() => {
     const sourceKey = mode === "favorites" ? "__favorites__" : (playlist?.id ?? null);
     const offline = player.isOffline;
@@ -40,7 +39,6 @@
     }
   });
 
-  // Remove already-added tracks from suggestions automatically
   let visibleSuggestions = $derived.by(() => {
     if (!supportsSuggestions || player.isOffline) return [];
     const existing = new Set(tracks.map((tr) => tr.id));

@@ -52,7 +52,6 @@
       : player.spinRemoteConn.participants,
   );
 
-  // Refresh remote status periodically while modal is open and hosting
   $effect(() => {
     if (!player.spinOpen || !isHost || !isTauriRuntime()) return;
     const timer = window.setInterval(() => {
@@ -147,7 +146,6 @@
 </script>
 
 <div class="space-y-3.5">
-  <!-- Compact SPIN Profile card -->
   <div class="rounded-2xl bg-[var(--surface)] px-3.5 py-2.5 flex items-center justify-between gap-3">
     {#if hasProfile}
       <div class="flex items-center gap-2.5 min-w-0">
@@ -198,7 +196,6 @@
   </div>
 
   {#if isHost}
-    <!-- HOSTING: 2-column horizontal layout (Controls + Participants left, QR right) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
       <div class="space-y-3.5 flex flex-col">
         <div class="rounded-2xl bg-[var(--surface)] divide-y divide-[var(--border)]">
@@ -320,7 +317,6 @@
       {/if}
     </div>
   {:else if isGuest}
-    <!-- GUEST: 2-column horizontal layout (Room state left, Participants right) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
       <div class="rounded-2xl bg-[var(--surface)] p-3.5 flex flex-col justify-between gap-3.5">
         <div class="flex items-center gap-3 min-w-0">
@@ -427,7 +423,6 @@
       </div>
     </div>
   {:else}
-    <!-- IDLE: 2-column horizontal layout (Host card left, Join room card right) -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-stretch">
       <div class="rounded-2xl bg-[var(--surface)] divide-y divide-[var(--border)] flex flex-col justify-between">
         <SettingRow

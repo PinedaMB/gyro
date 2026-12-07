@@ -48,7 +48,6 @@
 
 <div class="grid grid-cols-1 gap-4 items-stretch {player.spinStatus.local_active ?'md:grid-cols-2':'max-w-[480px] mx-auto'}">
   <div class="rounded-2xl bg-[var(--surface)] divide-y divide-[var(--border)] h-fit">
-    <!-- Enable local Jukebox -->
     <SettingRow
       title={t("spin.local_enable")}
       subtitle={t("spin.local_enable_sub")}
@@ -71,7 +70,6 @@
       {/snippet}
     </SettingRow>
 
-    <!-- Allow guest controls -->
     <SettingRow
       title={t("spin.allow_controls")}
       subtitle={t("spin.allow_controls_sub")}
@@ -92,7 +90,6 @@
       {/snippet}
     </SettingRow>
 
-    <!-- Status row -->
     <div class="px-3.5 py-2.5 flex items-center justify-between text-[12px]">
       <span class="text-[var(--text-muted)] font-medium">{t("spin.status")}</span>
       <span

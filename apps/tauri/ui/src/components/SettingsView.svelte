@@ -246,7 +246,6 @@
     </button>
   </header>
 
-  <!-- Quick search bar (always visible on desktop and on mobile index) -->
   <div class={activeMobileCategory ?"hidden md:block":""}>
     <div class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-[var(--surface)] border border-transparent focus-within:border-[var(--accent-border)] transition-colors">
       <Search size={15} class="text-[var(--text-muted)] shrink-0" />
@@ -271,7 +270,6 @@
     </div>
   </div>
 
-  <!-- MOBILE: Index list (when no sub-section) OR focused sub-section -->
   <div class="md:hidden space-y-4">
     {#if activeMobileCategory}
       {#if activeMobileCategory.id === "spin"}
@@ -343,7 +341,6 @@
     {/if}
   </div>
 
-  <!-- DESKTOP: Master-Detail (Category rail on the left + Detail pane on the right) -->
   <div class="hidden md:grid md:grid-cols-[248px_minmax(0,1fr)] md:gap-6 md:items-start">
     <nav
       aria-label={t("settings.categories_label")}

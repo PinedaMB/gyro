@@ -379,6 +379,7 @@ pub async fn spin_sync_snapshot(
             duration_secs: t.duration_secs,
             cover_url: t.cover_url.clone(),
             is_current: current_index == Some(i),
+            added_by: added_by.as_ref().and_then(|m| m.get(&t.id)).cloned(),
         })
         .collect();
     let now_playing = current_index.and_then(|idx| jam_queue.get(idx).cloned());

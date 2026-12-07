@@ -640,7 +640,6 @@ use super::parsers::*;
             cover_large_url: None,
         };
 
-        // Song -> Video
         let mv = parse_watch_counterpart_json(&watch_json, &song, true)
             .expect("should resolve official OMV counterpart");
         assert_eq!(mv.id, "omvVid56789");
@@ -651,7 +650,6 @@ use super::parsers::*;
         assert_eq!(mv.artist_id.as_deref(), Some("UC_daftpunk123"));
         assert_eq!(mv.duration_secs, Some(248));
 
-        // Video -> Studio Audio (even when ATV is in primaryRenderer and OMV is in counterpart)
         let back_to_song = parse_watch_counterpart_json(&watch_json, &mv, false)
             .expect("should resolve official ATV counterpart");
         assert_eq!(back_to_song.id, "atvSong1234");
@@ -660,7 +658,6 @@ use super::parsers::*;
         assert_eq!(back_to_song.album.as_deref(), Some("Random Access Memories"));
         assert_eq!(back_to_song.album_id.as_deref(), Some("MPREb_ram123"));
 
-        // Non-matching track ID returns None so caller falls back to search
         let other = Track {
             id: "otherId9999".into(),
             ..song

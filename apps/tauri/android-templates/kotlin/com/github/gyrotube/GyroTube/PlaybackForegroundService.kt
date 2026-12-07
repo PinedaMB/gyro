@@ -27,10 +27,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/**
- * Foreground media playback service keeping GyroTube's local AudioStreamer,
- * WebView audio, lock-screen MediaSession, and persistent media notification active.
- */
 class PlaybackForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var mediaSession: MediaSession? = null
@@ -45,6 +41,7 @@ class PlaybackForegroundService : Service() {
     private var currentCoverUrl: String? = null
     private var currentCoverBitmap: Bitmap? = null
     private var noisyReceiverRegistered = false
+    private var pendingDetachRunnable: Runnable? = null
 
     private val becomingNoisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -72,7 +69,13 @@ class PlaybackForegroundService : Service() {
         var onMediaAction: ((String) -> Unit)? = null
 
         @Volatile
+        var onPlaybackDetached: (() -> Unit)? = null
+
+        @Volatile
         var isRunning: Boolean = false
+
+        @Volatile
+        var isPlaybackActive: Boolean = false
     }
 
     override fun onCreate() {
@@ -86,6 +89,8 @@ class PlaybackForegroundService : Service() {
         mediaSession = MediaSession(this, "GyroSession").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() {
+                    cancelPendingDetach()
+                    isPlaybackActive = true
                     onMediaAction?.invoke("play")
                 }
 
@@ -94,16 +99,22 @@ class PlaybackForegroundService : Service() {
                 }
 
                 override fun onStop() {
+                    cancelPendingDetach()
+                    isPlaybackActive = false
                     onMediaAction?.invoke("pause")
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
                 }
 
                 override fun onSkipToNext() {
+                    cancelPendingDetach()
+                    isPlaybackActive = true
                     onMediaAction?.invoke("next")
                 }
 
                 override fun onSkipToPrevious() {
+                    cancelPendingDetach()
+                    isPlaybackActive = true
                     onMediaAction?.invoke("prev")
                 }
 
@@ -129,14 +140,22 @@ class PlaybackForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_PREV -> {
+                cancelPendingDetach()
+                isPlaybackActive = true
                 onMediaAction?.invoke("prev")
                 return START_STICKY
             }
             ACTION_TOGGLE -> {
+                if (!currentPlaying) {
+                    cancelPendingDetach()
+                    isPlaybackActive = true
+                }
                 onMediaAction?.invoke("toggle")
                 return START_STICKY
             }
             ACTION_NEXT -> {
+                cancelPendingDetach()
+                isPlaybackActive = true
                 onMediaAction?.invoke("next")
                 return START_STICKY
             }
@@ -167,24 +186,41 @@ class PlaybackForegroundService : Service() {
             }
         }
 
-        // Always satisfy Android's startForeground() contract when started via startForegroundService,
-        // then detach immediately if paused so the notification remains dismissible without risking
-        // ForegroundServiceDidNotStartInTimeException.
         updateSessionAndNotification(startInForeground = true)
 
         if (currentPlaying) {
+            cancelPendingDetach()
+            isPlaybackActive = true
             if (wakeLock?.isHeld == false) {
                 wakeLock?.acquire(4 * 60 * 60 * 1000L)
             }
         } else {
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
-            }
-            // Detach foreground lock while paused so the user can dismiss the notification
-            stopForeground(STOP_FOREGROUND_DETACH)
+            scheduleDetach()
         }
 
         return if (currentPlaying) START_STICKY else START_NOT_STICKY
+    }
+
+    private fun cancelPendingDetach() {
+        pendingDetachRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingDetachRunnable = null
+    }
+
+    private fun scheduleDetach() {
+        cancelPendingDetach()
+        val r = Runnable {
+            pendingDetachRunnable = null
+            if (!currentPlaying) {
+                isPlaybackActive = false
+                if (wakeLock?.isHeld == true) {
+                    wakeLock?.release()
+                }
+                stopForeground(STOP_FOREGROUND_DETACH)
+                onPlaybackDetached?.invoke()
+            }
+        }
+        pendingDetachRunnable = r
+        mainHandler.postDelayed(r, 4000L)
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -260,7 +296,6 @@ class PlaybackForegroundService : Service() {
                     }
                 }
             } catch (_: Throwable) {
-                // Ignore cover fetch failures; notification stays visible without artwork
             } finally {
                 conn?.disconnect()
             }
@@ -338,12 +373,13 @@ class PlaybackForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        cancelPendingDetach()
+        isPlaybackActive = false
         isRunning = false
         if (noisyReceiverRegistered) {
             try {
                 unregisterReceiver(becomingNoisyReceiver)
             } catch (_: Throwable) {
-                // Ignore if already unregistered
             }
             noisyReceiverRegistered = false
         }

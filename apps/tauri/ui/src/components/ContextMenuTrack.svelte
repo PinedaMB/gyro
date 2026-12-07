@@ -58,7 +58,6 @@
   let fav = $derived(player.isFavorite(track.id));
 </script>
 
-<!-- Track header -->
 <div class="flex items-center gap-3 px-2.5 py-2 mb-2 border-b border-[var(--border-hairline)]">
   <CoverImage
     class={device.isMobile ?"track-cover w-11 h-11 rounded-[10px] shrink-0":"track-cover w-9 h-9 rounded-[7px] shrink-0"}
@@ -102,7 +101,6 @@
 </div>
 
 {#if device.isMobile}
-  <!-- Mobile quick-action tile row (thumb-friendly, reduces vertical height) -->
   <div class="grid grid-cols-4 gap-2 mb-2.5">
     <button
       type="button"

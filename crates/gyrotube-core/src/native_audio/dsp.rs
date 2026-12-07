@@ -133,7 +133,6 @@ struct BiquadState {
 impl BiquadState {
     #[inline]
     fn process(&mut self, x: f32, c: &BiquadCoeffs) -> f32 {
-        // Direct Form II Transposed (numerically stable for f32)
         let y = c.b0 * x + self.z1;
         self.z1 = c.b1 * x - c.a1 * y + self.z2;
         self.z2 = c.b2 * x - c.a2 * y;
@@ -141,8 +140,6 @@ impl BiquadState {
     }
 }
 
-/// Converts YouTube's `loudnessDb` (offset relative to -14 LUFS; positive = louder)
-/// into a static ReplayGain linear multiplier, clamped safely to `[-12 dB, +6 dB]`.
 #[inline]
 pub fn replaygain_linear(loudness_db: f32) -> f32 {
     if !loudness_db.is_finite() {
@@ -180,6 +177,10 @@ impl DspChain {
         }
     }
 
+    pub fn config(&self) -> NativeEqConfig {
+        self.config
+    }
+
     pub fn is_normalize_enabled(&self) -> bool {
         self.config.normalize
     }
@@ -202,7 +203,6 @@ impl DspChain {
                 _ => BiquadCoeffs::peaking(self.sample_rate, freq, 1.0, gain),
             };
         }
-        // Automatic negative pre-amp prevents EQ boosts from driving into the soft limiter
         self.eq_preamp = if config.enabled && max_boost_db > 0.01 {
             10.0_f32.powf(-max_boost_db / 20.0)
         } else {
@@ -215,8 +215,6 @@ impl DspChain {
         self.process_stereo_with_replaygain(l, r, false)
     }
 
-    /// Processes a stereo frame through the EQ (with automatic pre-amp), optional fallback
-    /// dynamic normalizer (skipped when per-track ReplayGain is active), and soft limiter.
     #[inline]
     pub fn process_stereo_with_replaygain(
         &mut self,
@@ -243,7 +241,6 @@ impl DspChain {
             };
             self.env = coeff * self.env + (1.0 - coeff) * peak;
 
-            // Threshold -18 dBFS (~0.1259), Ratio 4:1, gentle makeup gain
             let env_db = 20.0 * self.env.max(1e-5).log10();
             let threshold_db = -18.0;
             let reduction_db = if env_db > threshold_db {
@@ -256,7 +253,6 @@ impl DspChain {
             r *= gain;
         }
 
-        // Soft limiter prevents harsh digital clipping when EQ boosts or positive ReplayGain are high
         if self.config.enabled || self.config.normalize {
             l = soft_limit(l);
             r = soft_limit(r);
@@ -306,7 +302,6 @@ mod tests {
                 max_bass = max_bass.max(l.abs());
             }
         }
-        // With -8 dB auto pre-amp and +8 dB bass shelf, sub-bass stays near ~0.50 without clipping
         assert!(max_bass > 0.42 && max_bass <= 0.55, "got {max_bass}");
     }
 
@@ -331,13 +326,10 @@ mod tests {
 
     #[test]
     fn replaygain_attenuates_loud_and_clamps_quiet_tracks() {
-        // +6 dB track -> -6 dB attenuation (~0.501)
         let atten = replaygain_linear(6.0);
         assert!((atten - 0.5012).abs() < 0.01, "got {atten}");
-        // Very loud +20 dB track -> clamped to -12 dB (~0.251)
         let clamped_down = replaygain_linear(20.0);
         assert!((clamped_down - 0.2512).abs() < 0.01, "got {clamped_down}");
-        // Very quiet -20 dB track -> clamped to +6 dB (~1.995)
         let clamped_up = replaygain_linear(-20.0);
         assert!((clamped_up - 1.9953).abs() < 0.01, "got {clamped_up}");
     }

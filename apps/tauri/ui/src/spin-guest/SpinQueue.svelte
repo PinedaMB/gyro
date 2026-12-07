@@ -91,7 +91,16 @@
             >
               {item.title}
             </div>
-            <div class="text-[12px] text-[var(--text-muted)] truncate">{item.artist}</div>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-[12px] text-[var(--text-muted)] truncate">{item.artist}</span>
+              {#if item.added_by}
+                <span
+                  class="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md bg-[var(--accent-soft)] text-[var(--accent-bright)] shrink-0 max-w-[120px] truncate"
+                >
+                  {sg("queue.added_by", { name: item.added_by })}
+                </span>
+              {/if}
+            </div>
           </div>
 
           {#if item.duration_secs}

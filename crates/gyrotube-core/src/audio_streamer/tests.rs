@@ -2,7 +2,6 @@ use super::*;
 use super::http::*;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
-
 async fn spawn_slow_range_origin(payload: Arc<Vec<u8>>, cutoff: Option<u64>) -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -51,8 +50,6 @@ async fn spawn_slow_range_origin(payload: Arc<Vec<u8>>, cutoff: Option<u64>) -> 
                 }
 
                 if start > 0 && end > start {
-                    // Delay subsequent multi-byte blocks (not 1-byte tail probes) so the test
-                    // can verify Block 0 plays before full download completes.
                     tokio::time::sleep(Duration::from_millis(250)).await;
                 }
 
@@ -71,7 +68,7 @@ async fn spawn_slow_range_origin(payload: Arc<Vec<u8>>, cutoff: Option<u64>) -> 
 
 #[tokio::test]
 async fn streams_audio_in_blocks_before_full_download_completes() {
-    let total_size = 900 * 1024; // 900 KB (> 256 KB initial block + 512 KB second block)
+    let total_size = 900 * 1024;
     let payload: Arc<Vec<u8>> =
         Arc::new((0..total_size).map(|i| (i % 251) as u8).collect());
     let origin_port = spawn_slow_range_origin(payload.clone(), None).await;
@@ -93,8 +90,6 @@ async fn streams_audio_in_blocks_before_full_download_completes() {
         .await
         .unwrap();
 
-    // start_chunked_http_stream must return as soon as Block 0 is ready (< 150ms),
-    // without waiting for the delayed subsequent blocks (which take > 500ms).
     assert!(
         started.elapsed() < Duration::from_millis(200),
         "Expected stream to become ready before subsequent blocks finished, took {:?}",
@@ -215,9 +210,6 @@ async fn a_stream_that_fails_after_buffering_cannot_be_reused() {
     assert_eq!(response.status(), reqwest::StatusCode::BAD_GATEWAY);
 }
 
-/// Live throughput + byte-exactness check for the chunked `/proxy/` endpoint.
-/// Run with: GYRO_PROXY_TEST_URL=<googlevideo url> GYRO_PROXY_TEST_REF=<local ref file>
-/// cargo test -p gyrotube-core chunked_proxy_live -- --ignored --nocapture
 #[tokio::test(flavor = "multi_thread")]
 #[ignore]
 async fn chunked_proxy_live_throughput_and_integrity() {
@@ -265,7 +257,6 @@ async fn chunked_proxy_live_throughput_and_integrity() {
         println!("integrity OK over {n} bytes");
     }
 
-    // Mid-file seek like <video> does
     let mut seek = client
         .get(&local)
         .header("Range", "bytes=5000000-")

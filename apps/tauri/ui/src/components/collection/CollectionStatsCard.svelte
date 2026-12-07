@@ -38,7 +38,6 @@
     for (const artist of topArtists) {
       const key = artist.name.trim().toLowerCase();
       if (fetchedArtistKeys.has(key)) continue;
-      // Skip network if we already have a real followed avatar
       const followed = player.followedArtists.find(
         (a) => (artist.id && a.id === artist.id) || a.name.trim().toLowerCase() === key,
       );
@@ -65,7 +64,6 @@
             player.updateArtistStatAvatar(artist.name, match.id, match.avatar_url);
           }
         } catch {
-          // Non-fatal; fallback cover remains visible
         }
       })();
     }

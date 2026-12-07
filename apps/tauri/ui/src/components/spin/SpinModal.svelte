@@ -53,7 +53,6 @@
   onClose={() => player.closeSpin()}
 >
   <div class="flex flex-col flex-1 min-h-0">
-    <!-- Header -->
     <header
       class="shrink-0 flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4 border-b border-[var(--border-hairline)]"
     >
@@ -110,7 +109,6 @@
       </div>
     </header>
 
-    <!-- Body -->
     <div class="flex-1 min-h-0 scroll-y px-4 py-4 sm:p-5 space-y-4">
       <div class="max-w-[420px] md:max-w-[380px] mx-auto w-full">
         <SegmentedControl

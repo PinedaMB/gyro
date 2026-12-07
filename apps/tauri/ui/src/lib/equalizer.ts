@@ -67,6 +67,5 @@ export function saveEqSettings(settings: EqSettings): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
   } catch {
-    // ignore storage quota errors
   }
 }

@@ -570,7 +570,6 @@
 
   {#if player.currentTrack && !selecting}
     <div class="shrink-0 pt-2.5 pb-0.5 border-t border-[var(--border-hairline)] space-y-2">
-      <!-- Compact interactive seek bar -->
       <div class="flex items-center gap-2">
         <span class="text-[10.5px] font-semibold text-[var(--text-muted)] numeric w-8 text-right shrink-0">
           {formatDuration(player.positionSecs)}
@@ -599,7 +598,6 @@
         </span>
       </div>
 
-      <!-- Prev / Play-Pause / Next -->
       <div class="flex items-center justify-center gap-4">
         <button
           type="button"

@@ -297,10 +297,8 @@
   {/if}
 
   <div class="flex-1 min-h-0 flex overflow-hidden relative">
-    <!-- Left navigation sidebar -->
     <NavSidebar />
 
-    <!-- Center column: scrollable main view + docked bottom player & SPIN bar (never under NavSidebar) -->
     <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden relative @container/main">
       <div class="flex-1 min-h-0 relative overflow-hidden" style="contain: layout paint;">
         <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>

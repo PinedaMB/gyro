@@ -57,7 +57,6 @@
     return out;
   });
 
-  // Drag-and-drop reordering for custom-sorted local playlists
   let dragFrom = $state<number | null>(null);
   let dragOverIdx = $state<number | null>(null);
   let pointerDragFrom = $state<number | null>(null);
@@ -90,7 +89,6 @@
     try {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     } catch {
-      // ignore
     }
     const count = tracks.length;
     cachedRowMidYs = new Array<number>(count);

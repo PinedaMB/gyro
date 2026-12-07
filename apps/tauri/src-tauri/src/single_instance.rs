@@ -46,8 +46,6 @@ mod desktop {
     }
 
     impl SingleInstanceGuard {
-        /// Tries to become the primary GyroTube instance.
-        /// Returns `None` if an existing instance was detected and notified to show its window.
         pub fn acquire_or_notify_existing() -> Option<Self> {
             #[cfg(unix)]
             {
@@ -57,12 +55,10 @@ mod desktop {
                     let _ = stream.flush();
                     return None;
                 }
-                // Remove stale socket left behind by an unclean exit
                 let _ = std::fs::remove_file(&path);
                 let listener = match UnixListener::bind(&path) {
                     Ok(l) => Some(l),
                     Err(_) => {
-                        // Another instance may have won the race; try notifying it once more
                         if let Ok(mut stream) = UnixStream::connect(&path) {
                             let _ = stream.write_all(WAKE_MSG);
                             let _ = stream.flush();

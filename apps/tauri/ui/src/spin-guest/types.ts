@@ -6,6 +6,7 @@ export interface JamTrackInfo {
   duration_secs?: number | null;
   cover_url?: string | null;
   is_current: boolean;
+  added_by?: string | null;
 }
 
 export interface JamSnapshot {

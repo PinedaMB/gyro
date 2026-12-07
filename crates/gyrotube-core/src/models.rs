@@ -4,8 +4,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Track {
-    // shortcut: catalog audio includes live albums; require recording metadata to certify studio versions.
-    // Older proof flags could be supplied by guests and must be checked again.
     #[serde(default, rename = "verified_catalog_audio")]
     pub is_music: bool,
     #[serde(default)]
@@ -273,7 +271,6 @@ pub fn clean_track_title(title: &str) -> String {
 static CUSTOM_DATA_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 static CUSTOM_CACHE_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
-/// Overrides the default XDG/HOME storage locations (used by Tauri on Windows, macOS, Android).
 pub fn init_storage_dirs(data: PathBuf, cache: PathBuf) {
     let _ = CUSTOM_DATA_DIR.set(data);
     let _ = CUSTOM_CACHE_DIR.set(cache);
@@ -449,6 +446,7 @@ fn save_json_path<T: serde::Serialize + ?Sized>(
         eprintln!("Archivo dañado conservado en {}", backup_path.display());
     }
     staged.persist(path).map_err(|err| err.error)?;
+    #[cfg(unix)]
     std::fs::File::open(dir)?.sync_all()?;
     if let Ok(mut failures) = LOAD_FAILURES.lock() {
         failures.retain(|(failed, _)| failed != path);
@@ -666,7 +664,6 @@ fn parse_elrc_words(raw: &str, line_start: f64) -> Option<(String, Vec<LyricWord
             current_start = mins * 60.0 + secs;
             parts.push((current_start, String::new()));
         } else {
-            // Not a timestamp tag; keep literal
             if let Some(last) = parts.last_mut() {
                 last.1.push('<');
                 last.1.push_str(tag);

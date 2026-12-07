@@ -1,5 +1,3 @@
-/* Shared lyrics / karaoke styles (imported lazily by SidebarLyricsPane and PartyMode) */
-
 .lyrics-fade-scroll {
   scrollbar-width: none;
   mask-image: linear-gradient(

@@ -165,7 +165,6 @@
       <span id={`${pickerId}-playback`} class="sr-only">{playbackLabel}</span>
     {/if}
 
-    <!-- Desktop actions: extra icons fade/slide in smoothly (collapsed in tight modes until hover so title/artist keep full width) -->
     <div class="hidden md:flex items-center gap-0.5 shrink-0">
       <div
         class="{isTight ? pickerOpen ?'flex':'hidden group-hover:flex group-focus-within:flex group-has-[:focus-visible]:flex':'flex'} items-center gap-0.5 transition-[opacity,transform] duration-150 ease-out {pickerOpen ?'opacity-100 translate-x-0 pointer-events-auto':'opacity-0 translate-x-1.5 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:pointer-events-auto'}"
@@ -237,7 +236,6 @@
       {/if}
     </div>
 
-    <!-- Mobile actions -->
     {#if onAddToQueue}
       <button
         type="button"

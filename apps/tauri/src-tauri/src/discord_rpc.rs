@@ -44,7 +44,6 @@ mod desktop {
                     let mut nonce: u64 = 1;
 
                     while let Ok(mut payload) = rx.recv() {
-                        // Drain queued bursts and only process the latest snapshot
                         while let Ok(newer) = rx.try_recv() {
                             payload = newer;
                         }
@@ -61,7 +60,6 @@ mod desktop {
                             continue;
                         }
 
-                        // Reconnect if client_id changed or disconnected
                         let needs_connect = match &conn {
                             Some((id, _)) => id != &client_id,
                             None => true,
@@ -207,7 +205,6 @@ mod desktop {
             .unwrap_or(0);
 
         let mut activity = serde_json::Map::new();
-        // ActivityType 2 = Listening
         activity.insert("type".into(), json!(2));
         activity.insert("details".into(), json!(truncate_discord(title, 128)));
         if !artist.trim().is_empty() {

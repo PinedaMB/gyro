@@ -281,8 +281,15 @@ export const api = {
     startSecs: number,
     useCrossfade: boolean,
     startPaused: boolean,
+    durationSecs?: number | null,
   ): Promise<void> =>
-    call("native_audio_load", { url, startSecs, useCrossfade, startPaused }),
+    call("native_audio_load", {
+      url,
+      startSecs,
+      useCrossfade,
+      startPaused,
+      durationSecs: durationSecs ?? null,
+    }),
   nativeAudioPlay: (): Promise<void> => call("native_audio_play"),
   nativeAudioPause: (): Promise<void> => call("native_audio_pause"),
   nativeAudioStop: (): Promise<void> => call("native_audio_stop"),

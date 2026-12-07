@@ -364,7 +364,6 @@ function applyLanguage(lang) {
   setLightboxShot(currentShot);
 }
 
-/* ==================== INTRO SPLASH ==================== */
 function initIntroSplash() {
   const splash = document.getElementById("intro-splash");
   if (!splash) return;
@@ -381,7 +380,6 @@ function initIntroSplash() {
   }, 750);
 }
 
-/* ==================== LIGHTBOX & NATIVE DIALOGS ==================== */
 function setLightboxShot(shotKey) {
   const shot = LIGHTBOX_SHOTS[shotKey] ?? LIGHTBOX_SHOTS.home;
   currentShot = shotKey in LIGHTBOX_SHOTS ? shotKey : "home";
@@ -456,12 +454,10 @@ function initDialogs() {
           copyBtn.textContent = t("copyBtn");
         }, 1800);
       } catch {
-        // Clipboard permission unavailable
       }
     });
   }
 
-  // Mandatory fallback for browsers without native <dialog closedby="any">
   if (!("closedBy" in HTMLDialogElement.prototype)) {
     const isOutside = (e, dialog) => {
       const r = dialog.getBoundingClientRect();
@@ -479,7 +475,6 @@ function initDialogs() {
   }
 }
 
-/* ==================== CAPABILITIES ACCORDION ==================== */
 function initCapabilitiesAccordion() {
   const rows = document.querySelectorAll("[data-cap-row]");
   rows.forEach((row) => {
@@ -500,7 +495,6 @@ function initCapabilitiesAccordion() {
   });
 }
 
-/* ==================== LIVE LYRIC TICKER ==================== */
 function initLyricTicker() {
   const keys = ["partyLyric1", "partyLyric2", "partyLyric3"];
   const el = document.getElementById("lyric-ticker-text");
@@ -513,7 +507,6 @@ function initLyricTicker() {
   }, 3800);
 }
 
-/* ==================== GITHUB RELEASES HYDRATION ==================== */
 function highlightRecommendedOS() {
   if (visitorOS === "other") return;
   const card = document.querySelector(`[data-os-card="${visitorOS}"]`);
@@ -567,11 +560,9 @@ async function hydrateLatestRelease() {
       else if (visitorOS === "android" && urls.apk) heroCta.setAttribute("href", urls.apk);
     }
   } catch {
-    // Fallback links remain pointing to GitHub Releases
   }
 }
 
-/* ==================== SCROLL REVEALS & GSAP ==================== */
 function initScrollEffects() {
   const reveals = document.querySelectorAll(".reveal");
   if (!prefersReducedMotion() && "IntersectionObserver" in window) {
@@ -630,7 +621,6 @@ function initScrollEffects() {
   });
 }
 
-/* ==================== NAOMI BLOOM FAB ==================== */
 function initNaomiFab() {
   const wrap = document.getElementById("naomi-fab-wrap");
   const fab = document.getElementById("naomi-fab");
@@ -685,7 +675,6 @@ function initNaomiFab() {
   });
 }
 
-/* ==================== BOOTSTRAP ==================== */
 document.addEventListener("DOMContentLoaded", () => {
   initIntroSplash();
 

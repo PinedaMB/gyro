@@ -20,7 +20,6 @@ pub(crate) fn ytdlp_command() -> Command {
             Some(path) => Command::new(path),
             None => Command::new("yt-dlp"),
         };
-        // Avoid flashing a console window on Windows when spawning yt-dlp.
         c.creation_flags(0x08000000);
         c
     };
@@ -28,8 +27,6 @@ pub(crate) fn ytdlp_command() -> Command {
     #[cfg(not(target_os = "windows"))]
     let mut cmd = Command::new("yt-dlp");
 
-    // Inside a Linux AppImage, AppRun injects LD_LIBRARY_PATH pointing to bundled libs
-    // (often built on Ubuntu), which breaks host Python/yt-dlp/node on other distros (e.g. Fedora).
     if std::env::var_os("APPIMAGE").is_some() {
         cmd.env_remove("LD_LIBRARY_PATH")
             .env_remove("LD_PRELOAD")

@@ -34,11 +34,10 @@ import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
-  // Handle Back presses ourselves so exhausting the WebView history moves the app
-  // to the background instead of destroying the Activity and killing playback.
   override val handleBackNavigation: Boolean = false
 
   private var activeWebView: WebView? = null
+  private var webViewContainer: PlaybackKeepAliveContainer? = null
   @Volatile
   private var playbackActive: Boolean = false
   @Volatile
@@ -54,7 +53,6 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
-    // Route hardware volume keys to media volume even before audio starts playing.
     volumeControlStream = AudioManager.STREAM_MUSIC
     captureSpinDeepLink(intent)
 
@@ -79,8 +77,6 @@ class MainActivity : TauriActivity() {
       }
     })
 
-    // Request runtime notification permission on Android 13+ so the persistent
-    // media playback notification is visible in the shade and on the lock screen.
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
         != PackageManager.PERMISSION_GRANTED
@@ -93,10 +89,6 @@ class MainActivity : TauriActivity() {
       }
     }
 
-    // True Edge-to-Edge: keep system bars fully transparent so artwork, artist banners,
-    // and ambient player gradients flow behind the status bar and gesture nav bar.
-    // Only apply IME (keyboard) bottom padding natively, and forward system bar insets
-    // as CSS custom properties (--safe-top / --safe-bottom) for exact layout spacing.
     val content = findViewById<View>(android.R.id.content)
     val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     applySystemBars(isNight)
@@ -117,8 +109,8 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     activeWebView = webView
-    // Allow async HTML5 <audio>.play() after Tauri IPC resolves the stream URL,
-    // and allow loading http://127.0.0.1:<port>/stream/... from https://tauri.localhost.
+    wrapWebViewForBackgroundPlayback(webView)
+    webView.post { wrapWebViewForBackgroundPlayback(webView) }
     webView.settings.mediaPlaybackRequiresUserGesture = false
     webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
     webView.settings.useWideViewPort = true
@@ -139,10 +131,66 @@ class MainActivity : TauriActivity() {
         )
       }
     }
+
+    PlaybackForegroundService.onPlaybackDetached = {
+      runOnUiThread {
+        if (!playbackActive && !PlaybackForegroundService.isPlaybackActive) {
+          webViewContainer?.syncBackgroundVisibility()
+        }
+      }
+    }
+  }
+
+  private class PlaybackKeepAliveContainer(context: android.content.Context) :
+    android.widget.FrameLayout(context) {
+    private var realWindowVisibility: Int = View.VISIBLE
+
+    override fun dispatchWindowVisibilityChanged(visibility: Int) {
+      realWindowVisibility = visibility
+      if (visibility != View.VISIBLE && PlaybackForegroundService.isPlaybackActive) {
+        super.dispatchWindowVisibilityChanged(View.VISIBLE)
+        return
+      }
+      super.dispatchWindowVisibilityChanged(visibility)
+    }
+
+    fun syncBackgroundVisibility() {
+      if (realWindowVisibility != View.VISIBLE && !PlaybackForegroundService.isPlaybackActive) {
+        super.dispatchWindowVisibilityChanged(realWindowVisibility)
+      }
+    }
+  }
+
+  private fun wrapWebViewForBackgroundPlayback(webView: WebView) {
+    val existing = webView.parent as? PlaybackKeepAliveContainer
+    if (existing != null) {
+      webViewContainer = existing
+      return
+    }
+    val parent = webView.parent as? android.view.ViewGroup ?: return
+    val index = parent.indexOfChild(webView)
+    if (index < 0) return
+    val lp = webView.layoutParams
+      ?: android.view.ViewGroup.LayoutParams(
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    val container = PlaybackKeepAliveContainer(this)
+    parent.removeViewAt(index)
+    container.addView(
+      webView,
+      android.widget.FrameLayout.LayoutParams(
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+      )
+    )
+    parent.addView(container, index, lp)
+    webViewContainer = container
   }
 
   override fun onResume() {
     super.onResume()
+    activeWebView?.resumeTimers()
     val pendingApk = pendingInstallApk
     if (pendingApk != null && pendingApk.exists()) {
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
@@ -154,10 +202,15 @@ class MainActivity : TauriActivity() {
 
   override fun onPause() {
     super.onPause()
-    // WryActivity.onPause() calls mWebView.onPause(), which suspends JS execution,
-    // timers, and HTML5 <audio> `ended` events while backgrounded. Keep the WebView
-    // active when music is playing so track-to-track transitions continue seamlessly.
-    if (playbackActive) {
+    if (playbackActive || PlaybackForegroundService.isPlaybackActive) {
+      activeWebView?.onResume()
+      activeWebView?.resumeTimers()
+    }
+  }
+
+  override fun onStop() {
+    super.onStop()
+    if (playbackActive || PlaybackForegroundService.isPlaybackActive) {
       activeWebView?.onResume()
       activeWebView?.resumeTimers()
     }
@@ -297,7 +350,6 @@ class MainActivity : TauriActivity() {
           }
           startActivity(intent)
         } catch (_: Throwable) {
-          // Ignore if no browser is available
         }
       }
     }
@@ -469,7 +521,6 @@ class MainActivity : TauriActivity() {
           .ifBlank { "gyro-lyrics.png" }
           .let { if (it.endsWith(".png", ignoreCase = true)) it else "$it.png" }
         val sharedDir = File(cacheDir, "shared").apply { mkdirs() }
-        // Keep shared cache clean by removing previous temporary cards
         sharedDir.listFiles()?.forEach { old ->
           if (old.isFile && old.name != cleanName) old.delete()
         }
@@ -495,7 +546,6 @@ class MainActivity : TauriActivity() {
             }
             startActivity(chooser)
           } catch (_: Throwable) {
-            // Ignore if no share target is available
           }
         }
         "ok"
@@ -567,14 +617,19 @@ class MainActivity : TauriActivity() {
       durationMs: Long
     ) {
       playbackActive = playing
+      if (playing) {
+        PlaybackForegroundService.isPlaybackActive = true
+      }
       runOnUiThread {
         if (!hasTrack) {
+          PlaybackForegroundService.isPlaybackActive = false
           stopService(Intent(this@MainActivity, PlaybackForegroundService::class.java))
+          webViewContainer?.syncBackgroundVisibility()
           return@runOnUiThread
         }
-        // Do not spin up PlaybackForegroundService when the app is idle/restored paused;
-        // wait until playback actually starts so Android never enforces an idle FGS timeout.
         if (!playing && !PlaybackForegroundService.isRunning) {
+          PlaybackForegroundService.isPlaybackActive = false
+          webViewContainer?.syncBackgroundVisibility()
           return@runOnUiThread
         }
         val intent = Intent(this@MainActivity, PlaybackForegroundService::class.java).apply {
@@ -586,13 +641,18 @@ class MainActivity : TauriActivity() {
           putExtra(PlaybackForegroundService.EXTRA_DURATION_MS, durationMs.coerceAtLeast(0L))
         }
         try {
-          if (playing) {
+          if (playing && !PlaybackForegroundService.isRunning) {
             ContextCompat.startForegroundService(this@MainActivity, intent)
           } else {
             startService(intent)
           }
         } catch (_: Throwable) {
-          // Ignore OS background start restrictions if already backgrounded
+          try {
+            if (playing) {
+              ContextCompat.startForegroundService(this@MainActivity, intent)
+            }
+          } catch (_: Throwable) {
+          }
         }
         if (playing) {
           activeWebView?.onResume()

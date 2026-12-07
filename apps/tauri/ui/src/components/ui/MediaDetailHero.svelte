@@ -92,7 +92,6 @@
     </div>
   </div>
 
-  <!-- Centered circular controls (3-column grid keeps Play mathematically dead-center on all breakpoints) -->
   <div class="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-4 pt-1">
     <div class="flex items-center justify-end gap-3 sm:gap-4">
       {#if leftActions}

@@ -72,8 +72,6 @@ fn collapse_whitespace(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Cleans YouTube/YTM noise and duplicated `feat.` suffixes from track titles
-/// before scrobbling so ListenBrainz/MusicBrainz MBID matching succeeds more often.
 pub(crate) fn clean_scrobble_title(raw: &str) -> String {
     let mut s = collapse_whitespace(raw);
     loop {
@@ -143,7 +141,6 @@ fn unix_now_secs() -> u64 {
         .unwrap_or(0)
 }
 
-/// Minimal pure-Rust RFC 1321 MD5 for Last.fm `api_sig` signing (zero external crates).
 pub(crate) fn md5_hex(input: &[u8]) -> String {
     const S: [u32; 64] = [
         7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5,

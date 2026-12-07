@@ -32,7 +32,6 @@ export function writeNavCollapsed(collapsed: boolean): void {
   try {
     localStorage.setItem(NAV_COLLAPSED_KEY, collapsed ? "1" : "0");
   } catch {
-    // ignore storage errors
   }
 }
 
@@ -52,7 +51,6 @@ export function writeSidebarCollapsed(collapsed: boolean): void {
   try {
     localStorage.setItem(SIDEBAR_COLLAPSED_KEY, collapsed ? "1" : "0");
   } catch {
-    // ignore storage errors
   }
 }
 
@@ -62,7 +60,6 @@ export function readThemeMode(): ThemeMode {
     const saved = localStorage.getItem(THEME_MODE_KEY);
     if (saved === "light" || saved === "dark" || saved === "system") return saved;
   } catch {
-    // ignore storage errors
   }
   return "system";
 }
@@ -73,7 +70,6 @@ export function readThemePalette(): ThemePalette {
     const saved = localStorage.getItem(THEME_PALETTE_KEY) as ThemePalette | null;
     if (saved && VALID_PALETTES.has(saved)) return saved;
   } catch {
-    // ignore storage errors
   }
   return "gyro";
 }
@@ -119,7 +115,6 @@ export function applyThemeToDocument(mode: ThemeMode, palette?: ThemePalette): v
       localStorage.setItem(THEME_MODE_KEY, mode);
       if (palette) localStorage.setItem(THEME_PALETTE_KEY, palette);
     } catch {
-      // ignore storage errors
     }
   }
   if (typeof document === "undefined") return;

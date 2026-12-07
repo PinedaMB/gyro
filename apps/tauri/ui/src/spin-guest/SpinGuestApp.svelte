@@ -104,7 +104,6 @@
       smoothPos = dur > 0 ? Math.min(dur, pos) : pos;
       syncLocalAudio();
     } catch {
-      // ignore transient network errors
     } finally {
       statePending = false;
     }
@@ -133,7 +132,6 @@
       });
       if (r.ok) window.setTimeout(() => void loadState(), 140);
     } catch {
-      // ignore
     }
   }
 
@@ -226,7 +224,6 @@
           }}
         ></audio>
 
-        <!-- Mobile tab switcher -->
         <div
           class="grid lg:hidden grid-cols-2 gap-1 p-1 rounded-full bg-[var(--bg-elevated)]"
           role="tablist"
