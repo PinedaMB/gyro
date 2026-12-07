@@ -78,7 +78,7 @@
     <div class="h-6 w-44 rounded-md bg-[var(--skeleton)]"></div>
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5">
       {#each [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as _}
-        <div class="h-12 rounded-lg bg-[var(--skeleton-soft)] border border-[var(--border)]"></div>
+        <div class="h-12 rounded-lg bg-[var(--skeleton-soft)]"></div>
       {/each}
     </div>
   </section>
@@ -89,7 +89,7 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
-          class="pill-btn !py-1 !px-3 !text-[12px]"
+          class="pill-btn py-1 px-3 text-[12px]"
           aria-expanded={expanded}
           onclick={() => (expanded = !expanded)}
         >
@@ -98,7 +98,7 @@
         {#if !expanded}
           <button
             type="button"
-            class="w-8 h-8 rounded-full inline-flex items-center justify-center border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors disabled:opacity-30"
+            class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors disabled:opacity-30"
             disabled={!canPrev}
             title={t("carousel.prev")}
             aria-label={t("carousel.prev")}
@@ -108,7 +108,7 @@
           </button>
           <button
             type="button"
-            class="w-8 h-8 rounded-full inline-flex items-center justify-center border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors disabled:opacity-30"
+            class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors disabled:opacity-30"
             disabled={!canNext}
             title={t("carousel.next")}
             aria-label={t("carousel.next")}
@@ -126,7 +126,7 @@
           {@const c = genreColor(g)}
           <button
             type="button"
-            class="group h-12 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-[transform,background-color,border-color,color] duration-150 hover:-translate-y-0.5 active:scale-[0.99]"
+            class="group h-12 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] flex items-center text-left transition-[transform,background-color,border-color,color] duration-150 hover:-translate-y-0.5 active:scale-[0.99]"
             style="box-shadow: var(--card-shadow);"
             onclick={() => void player.runSearch(g.name)}
           >
@@ -146,7 +146,7 @@
           {@const c = genreColor(g)}
           <button
             type="button"
-            class="group h-12 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-[transform,background-color,border-color,color] duration-150 hover:-translate-y-0.5 active:scale-[0.99] snap-start"
+            class="group h-12 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] flex items-center text-left transition-[transform,background-color,border-color,color] duration-150 hover:-translate-y-0.5 active:scale-[0.99] snap-start"
             style="box-shadow: var(--card-shadow);"
             onclick={() => void player.runSearch(g.name)}
           >

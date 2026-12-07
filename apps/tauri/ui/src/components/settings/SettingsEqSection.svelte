@@ -43,9 +43,7 @@
         {#each eqPresetList as preset (preset.id)}
           <button
             type="button"
-            class="px-3 py-1 rounded-full text-[12px] font-semibold border transition-colors {player.eqSettings.preset === preset.id
-              ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] border-[var(--accent-border)]'
-              : 'bg-[var(--surface)] border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
+            class="px-3 py-1 rounded-full text-[12px] font-semibold transition-colors {player.eqSettings.preset === preset.id ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]'}"
             onclick={() => player.setEqPreset(preset.id)}
           >
             {t(preset.key)}
@@ -68,11 +66,11 @@
               step="1"
               value={db}
               aria-label={label}
-              class="flex-1 !h-1.5"
+              class="flex-1 h-1.5"
               style="background: linear-gradient(to right, var(--accent-bright) {pct}%, var(--control-track) {pct}%);"
               oninput={(e) => player.setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
             />
-            <span class="w-12 text-right text-[12px] font-bold numeric shrink-0 {db !== 0 ? 'text-[var(--accent-bright)]' : 'text-[var(--text-muted)]'}">
+            <span class="w-12 text-right text-[12px] font-bold numeric shrink-0 {db !== 0 ?'text-[var(--accent-bright)]':'text-[var(--text-muted)]'}">
               {db > 0 ? `+${db}` : db} dB
             </span>
           </div>

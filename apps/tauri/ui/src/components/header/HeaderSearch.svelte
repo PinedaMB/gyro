@@ -230,9 +230,7 @@
   }}
 >
   <div
-    class="flex items-center gap-2.5 h-11 md:h-9 px-3.5 rounded-full bg-[var(--surface)] border border-[var(--border)] transition-all {player.isOffline
-      ? 'opacity-55 cursor-not-allowed'
-      : 'hover:border-[var(--border-strong)] focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]'}"
+    class="flex items-center gap-2.5 h-11 md:h-9 px-3.5 rounded-full bg-[var(--surface)] border border-transparent transition-all {player.isOffline ?'opacity-55 cursor-not-allowed':'focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)]'}"
   >
     <Search size={15} class="text-[var(--text-muted)] shrink-0" />
     <input
@@ -243,7 +241,7 @@
       autocomplete="off"
       autocapitalize="off"
       spellcheck="false"
-      class="w-full bg-transparent outline-none focus-visible:!outline-none text-base md:text-[13.5px] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed"
+      class="w-full bg-transparent outline-none focus-visible:outline-none text-base md:text-[13.5px] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed"
       bind:value={query}
       placeholder={player.isOffline ? t("network.search_disabled") : t("header.search_placeholder")}
       aria-label={player.isOffline ? t("network.search_disabled") : t("header.search_placeholder")}
@@ -265,7 +263,7 @@
       </button>
     {:else if !player.isOffline}
       <kbd
-        class="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[6px] text-[10.5px] font-mono font-semibold text-[var(--text-muted)] bg-[var(--surface)] border border-[var(--border)] shrink-0 leading-none"
+        class="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[6px] text-[10.5px] font-mono font-semibold text-[var(--text-muted)] bg-[var(--surface)] shrink-0 leading-none"
       >
         Ctrl K
       </kbd>
@@ -275,11 +273,11 @@
   {#if popoverOpen && hasPopoverContent}
     <div
       transition:fly={{ y: -6, duration: 160, easing: cubicOut }}
-      class="absolute inset-x-3 top-[calc(100%+4px)] md:inset-x-0 md:top-[calc(100%+8px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_20px_48px_rgba(0,0,0,0.55)] overflow-hidden py-1.5 z-50"
+      class="absolute inset-x-3 top-[calc(100%+4px)] md:inset-x-0 md:top-[calc(100%+8px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover overflow-hidden py-1.5 z-[var(--z-popover)]"
       role="listbox"
     >
       <div
-        class="flex items-center justify-between px-4 pt-1.5 pb-2 mb-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] border-b border-[var(--border)]"
+        class="flex items-center justify-between px-4 pt-1.5 pb-2 mb-1 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] border-b border-[var(--border-hairline)]"
       >
         <span>{showingHistory ? t("header.recent_searches") : t("header.suggestions")}</span>
         {#if showingHistory}
@@ -299,14 +297,12 @@
 
       <div
         bind:this={listboxEl}
-        class="px-1.5 space-y-0.5 max-h-[min(420px,55dvh)] md:max-h-[420px] overflow-y-auto overscroll-contain scroll-y"
+        class="px-1.5 space-y-0.5 max-h-[min(420px,55dvh)] md:max-h-[420px] overscroll-contain scroll-y"
       >
         {#if showingHistory}
           {#each player.recentSearches as entry, i (entry.key)}
             <div
-              class="group flex items-center gap-1 rounded-xl transition-colors {i === selectedIdx
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                : 'hover:bg-[var(--surface-hover)]'}"
+              class="group flex items-center gap-1 rounded-xl transition-colors {i === selectedIdx ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'hover:bg-[var(--surface-hover)]'}"
               role="option"
               aria-selected={i === selectedIdx}
             >
@@ -328,14 +324,14 @@
                   onclick={() => openRecentEntry(entry)}
                 >
                   <CoverImage
-                    class="w-9 h-9 !rounded-full shrink-0 border border-[var(--border)]"
+                    class="w-9 h-9 rounded-full shrink-0"
                     src={entry.artist.avatar_url}
                     alt={entry.artist.name}
                     fallbackIcon="👤"
                   />
                   <div class="min-w-0 flex-1">
                     <div class="text-[13px] font-bold truncate">{entry.artist.name}</div>
-                    <div class="text-[11px] text-[var(--text-muted)]">{t("explore.artist_pill")}</div>
+                    <div class="text-2xs text-[var(--text-muted)]">{t("explore.artist_pill")}</div>
                   </div>
                 </button>
               {:else if entry.kind === "track"}
@@ -346,13 +342,13 @@
                   onclick={() => openRecentEntry(entry)}
                 >
                   <CoverImage
-                    class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                    class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                     src={entry.track.cover_url}
                     alt=""
                   />
                   <div class="min-w-0 flex-1">
                     <div class="text-[13px] font-bold truncate">{entry.track.title}</div>
-                    <div class="text-[11px] text-[var(--text-muted)] truncate">{entry.track.artist}</div>
+                    <div class="text-2xs text-[var(--text-muted)] truncate">{entry.track.artist}</div>
                   </div>
                 </button>
               {:else}
@@ -363,13 +359,13 @@
                   onclick={() => openRecentEntry(entry)}
                 >
                   <CoverImage
-                    class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                    class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                     src={entry.album.cover_url}
                     alt=""
                   />
                   <div class="min-w-0 flex-1">
                     <div class="text-[13px] font-bold truncate">{entry.album.title}</div>
-                    <div class="text-[11px] text-[var(--text-muted)] truncate">
+                    <div class="text-2xs text-[var(--text-muted)] truncate">
                       {t("album.badge_album")}{entry.album.artist ? ` · ${entry.album.artist}` : ""}
                     </div>
                   </div>
@@ -394,9 +390,7 @@
           {#each listItems as term, i (term)}
             {@const [prefix, rest] = splitHighlight(term)}
             <div
-              class="group flex items-center gap-1 rounded-xl transition-colors {i === selectedIdx
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                : 'hover:bg-[var(--surface-hover)]'}"
+              class="group flex items-center gap-1 rounded-xl transition-colors {i === selectedIdx ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'hover:bg-[var(--surface-hover)]'}"
               role="option"
               aria-selected={i === selectedIdx}
             >
@@ -431,7 +425,7 @@
 
         {#if hasRichEntities}
           {#if listItems.length > 0}
-            <div class="my-1.5 mx-2 border-t border-[var(--border)]"></div>
+            <div class="my-1.5 mx-2 border-t border-[var(--border-hairline)]"></div>
           {/if}
 
           {#each suggestions.artists as artist, i (artist.id)}
@@ -440,22 +434,20 @@
               type="button"
               role="option"
               aria-selected={idx === selectedIdx}
-              class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition-colors {idx === selectedIdx
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                : 'hover:bg-[var(--surface-hover)]'}"
+              class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition-colors {idx === selectedIdx ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'hover:bg-[var(--surface-hover)]'}"
               onmouseenter={() => (selectedIdx = idx)}
               onmousedown={(e) => e.preventDefault()}
               onclick={() => pickSuggestedArtist(artist)}
             >
               <CoverImage
-                class="w-9 h-9 !rounded-full shrink-0 border border-[var(--border)]"
+                class="w-9 h-9 rounded-full shrink-0"
                 src={artist.avatar_url}
                 alt={artist.name}
                 fallbackIcon="👤"
               />
               <div class="min-w-0 flex-1">
                 <div class="text-[13px] font-bold truncate">{artist.name}</div>
-                <div class="text-[11px] text-[var(--text-muted)]">{t("explore.artist_pill")}</div>
+                <div class="text-2xs text-[var(--text-muted)]">{t("explore.artist_pill")}</div>
               </div>
             </button>
           {/each}
@@ -466,28 +458,24 @@
               type="button"
               role="option"
               aria-selected={idx === selectedIdx}
-              class="group w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition-colors {idx === selectedIdx
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                : 'hover:bg-[var(--surface-hover)]'}"
+              class="group w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition-colors {idx === selectedIdx ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'hover:bg-[var(--surface-hover)]'}"
               onmouseenter={() => (selectedIdx = idx)}
               onmousedown={(e) => e.preventDefault()}
               onclick={() => pickSuggestedTrack(track)}
             >
               <CoverImage
-                class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                 src={track.cover_url}
                 alt=""
               />
               <div class="min-w-0 flex-1">
                 <div class="text-[13px] font-bold truncate">{track.title}</div>
-                <div class="text-[11px] text-[var(--text-muted)] truncate">{track.artist}</div>
+                <div class="text-2xs text-[var(--text-muted)] truncate">{track.artist}</div>
               </div>
               <Play
                 size={14}
                 fill="currentColor"
-                class="text-[var(--accent-bright)] shrink-0 mr-1 transition-opacity {idx === selectedIdx
-                  ? 'opacity-100'
-                  : 'opacity-0 group-hover:opacity-100'}"
+                class="text-[var(--accent-bright)] shrink-0 mr-1 transition-opacity {idx === selectedIdx ?'opacity-100':'opacity-0 group-hover:opacity-100'}"
               />
             </button>
           {/each}
@@ -498,21 +486,19 @@
               type="button"
               role="option"
               aria-selected={idx === selectedIdx}
-              class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition-colors {idx === selectedIdx
-                ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                : 'hover:bg-[var(--surface-hover)]'}"
+              class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl text-left transition-colors {idx === selectedIdx ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'hover:bg-[var(--surface-hover)]'}"
               onmouseenter={() => (selectedIdx = idx)}
               onmousedown={(e) => e.preventDefault()}
               onclick={() => pickSuggestedAlbum(album)}
             >
               <CoverImage
-                class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                 src={album.cover_url}
                 alt=""
               />
               <div class="min-w-0 flex-1">
                 <div class="text-[13px] font-bold truncate">{album.title}</div>
-                <div class="text-[11px] text-[var(--text-muted)] truncate">
+                <div class="text-2xs text-[var(--text-muted)] truncate">
                   {t("album.badge_album")}{album.artist ? ` · ${album.artist}` : ""}
                 </div>
               </div>

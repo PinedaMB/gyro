@@ -54,11 +54,11 @@
 >
   <div class="flex flex-col flex-1 min-h-0">
     <header
-      class="shrink-0 flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4 border-b border-[var(--border)]"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-4 border-b border-[var(--border-hairline)]"
     >
       <div class="flex items-center gap-2.5 min-w-0">
         <span
-          class="w-9 h-9 rounded-xl bg-[var(--gold-soft)] border border-[var(--gold-border)]/45 text-[var(--gold-bright)] inline-flex items-center justify-center shrink-0"
+          class="w-9 h-9 rounded-xl bg-[var(--gold-soft)] text-[var(--gold-bright)] inline-flex items-center justify-center shrink-0"
         >
           <SpinIcon size={18} spinning={isLive} />
         </span>
@@ -68,13 +68,13 @@
               {t("spin.title")}
             </h2>
             <span
-              class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)]"
+              class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--surface)] text-[var(--text-muted)]"
             >
               {t("spin.beta")}
             </span>
             {#if isLive}
               <span
-                class="inline-flex items-center gap-1.5 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/50"
+                class="inline-flex items-center gap-1.5 text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent-bright)]"
               >
                 <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)] animate-pulse"></span>
                 {t("spin.live")}
@@ -88,7 +88,7 @@
         {#if isLive && player.currentTrack}
           <button
             type="button"
-            class="pill-btn !py-1.5 !px-3 text-[12px]"
+            class="pill-btn py-1.5 px-3 text-[12px]"
             title={t("spin.card_title")}
             aria-label={t("spin.card_title")}
             onclick={() => player.openSpinCard()}
@@ -109,7 +109,7 @@
       </div>
     </header>
 
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-y px-4 py-4 sm:p-5 space-y-4">
+    <div class="flex-1 min-h-0 scroll-y px-4 py-4 sm:p-5 space-y-4">
       <div class="max-w-[420px] md:max-w-[380px] mx-auto w-full">
         <SegmentedControl
           options={tabOptions}

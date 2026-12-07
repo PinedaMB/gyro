@@ -68,11 +68,11 @@
 >
   <div class="flex flex-col flex-1 min-h-0">
     <header
-      class="shrink-0 flex items-center justify-between gap-3 px-4 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border)]"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border-hairline)]"
     >
       <div class="flex items-center gap-3 min-w-0">
         <span
-          class="w-10 h-10 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent-border)]/50 text-[var(--accent-bright)] inline-flex items-center justify-center shrink-0 shadow-[0_6px_18px_rgba(16,185,129,0.18)]"
+          class="w-10 h-10 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-bright)] inline-flex items-center justify-center shrink-0 shadow-[0_6px_18px_rgba(16,185,129,0.18)]"
         >
           <Sparkles size={19} />
         </span>
@@ -82,7 +82,7 @@
               {t("whats_new.title")}
             </h2>
             <span
-              class="px-2 py-0.5 rounded-full text-[11px] font-bold numeric bg-[var(--accent-soft)] text-[var(--accent-bright)] border border-[var(--accent-border)]/40"
+              class="px-2 py-0.5 rounded-full text-2xs font-bold numeric bg-[var(--accent-soft)] text-[var(--accent-bright)]"
             >
               v{currentRelease?.version ?? currentNorm}
             </span>
@@ -103,14 +103,14 @@
       </button>
     </header>
 
-    <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain px-4 sm:px-6 py-4 space-y-4">
+    <div class="flex-1 min-h-0 scroll-y overscroll-contain px-4 sm:px-6 py-4 space-y-4">
       {#if currentRelease}
         <ul class="space-y-3.5">
           {#each currentRelease.items as item, idx (idx)}
             {@const style = categoryStyle(item.category)}
             <li class="flex items-start gap-3">
               <span
-                class="mt-0.5 w-7 h-7 rounded-lg border inline-flex items-center justify-center shrink-0 {style.iconBox}"
+                class="mt-0.5 w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 {style.iconBox}"
                 title={style.label}
                 aria-label={style.label}
               >
@@ -136,7 +136,7 @@
       {/if}
 
       {#if previousReleases.length > 0}
-        <div class="pt-1 border-t border-[var(--border)]">
+        <div class="pt-1 border-t border-[var(--border-hairline)]">
           <button
             type="button"
             class="w-full flex items-center justify-between gap-2 py-2 text-[12.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] transition-colors"
@@ -146,7 +146,7 @@
             <span>{t("whats_new.previous_versions", { count: previousReleases.length })}</span>
             <ChevronDown
               size={15}
-              class="transition-transform duration-200 {showPrevious ? 'rotate-180' : ''}"
+              class="transition-transform duration-200 {showPrevious ?'rotate-180':''}"
             />
           </button>
 
@@ -154,7 +154,7 @@
             <div class="space-y-3 pt-2 pb-1">
               {#each previousReleases as release (release.version)}
                 <section
-                  class="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/70 p-3.5 space-y-2.5"
+                  class="rounded-2xl bg-[var(--surface)]/70 p-3.5 space-y-2.5"
                 >
                   <div class="text-[12.5px] font-extrabold numeric text-[var(--text-muted)]">
                     Gyro v{release.version}
@@ -164,7 +164,7 @@
                       {@const style = categoryStyle(item.category)}
                       <li class="flex items-start gap-2.5">
                         <span
-                          class="mt-0.5 w-6 h-6 rounded-md border inline-flex items-center justify-center shrink-0 {style.iconBox}"
+                          class="mt-0.5 w-6 h-6 rounded-md inline-flex items-center justify-center shrink-0 {style.iconBox}"
                           title={style.label}
                           aria-label={style.label}
                         >
@@ -196,7 +196,7 @@
     </div>
 
     <footer
-      class="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 pt-3.5 pb-[calc(0.95rem+var(--safe-bottom))] sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-elevated)]"
+      class="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 pt-3.5 pb-[calc(0.95rem+var(--safe-bottom))] sm:py-3.5 border-t border-[var(--border-hairline)] bg-[var(--bg-elevated)]"
     >
       <button
         type="button"
@@ -211,7 +211,7 @@
       <button
         type="button"
         autofocus
-        class="pill-btn primary !px-5 !py-2 focus-visible:!outline-none"
+        class="pill-btn primary px-5 py-2 focus-visible:outline-none"
         onclick={() => updater.closeWhatsNew()}
       >
         {t("whats_new.got_it")}

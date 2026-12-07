@@ -7,7 +7,7 @@
   let { size = "md", class: className = "" }: Props = $props();
 </script>
 
-<span class="eq-bars {size === 'sm' ? 'eq-bars-sm' : ''} {className}" aria-hidden="true">
+<span class="eq-bars {size ==='sm'?'eq-bars-sm':''} {className}" aria-hidden="true">
   <span class="eq-bar"></span>
   <span class="eq-bar"></span>
   <span class="eq-bar"></span>

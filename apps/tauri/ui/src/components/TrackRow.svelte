@@ -61,19 +61,7 @@
 <div class="relative" class:has-open-popover={pickerOpen} class:z-30={pickerOpen}>
   <div
     role="group"
-    class="group relative flex min-w-0 items-center gap-2 rounded-xl {mode === 'card'
-      ? 'border px-2.5 py-2 transition-[background-color,border-color,color] duration-150'
-      : 'px-2 py-1.5 transition-colors'} {hidden ? 'opacity-45' : ''} {mode === 'card'
-      ? playing
-        ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]/70'
-        : current
-          ? 'bg-[var(--surface-hover)] border-[var(--border-strong)]'
-          : 'bg-[var(--card-bg)]/65 hover:bg-[var(--surface-hover)] border-[var(--border)] hover:border-[var(--border-strong)]'
-      : playing
-        ? 'bg-[var(--accent-soft)]'
-        : current
-          ? 'bg-[var(--surface-hover)]'
-          : 'hover:bg-[var(--surface-hover)]'}"
+    class="group relative flex min-w-0 items-center gap-2 rounded-xl {mode ==='card'?'border px-2.5 py-2 transition-[background-color,border-color,color] duration-150':'px-2 py-1.5 transition-colors'} {hidden ?'opacity-45':''} {mode ==='card'? playing ?'bg-[var(--accent-soft)]': current ?'bg-[var(--surface-hover)] border-[var(--border-strong)]':'bg-[var(--card-bg)]/65 hover:bg-[var(--surface-hover)] border-transparent': playing ?'bg-[var(--accent-soft)]': current ?'bg-[var(--surface-hover)]':'hover:bg-[var(--surface-hover)]'}"
     oncontextmenu={(e) => contextMenu.openTrackMenu(e, track, { onPlay, onRemove, removeLabel })}
   >
     {@render leading?.()}
@@ -94,11 +82,7 @@
 
       <div class="relative shrink-0">
         <CoverImage
-          class="track-cover {mode === 'card'
-            ? '!w-11 !h-11'
-            : mode === 'compact'
-              ? '!w-10 !h-10'
-              : '!w-10 !h-10 md:!w-11 md:!h-11'} !rounded-[8px]"
+          class="track-cover {mode ==='card'?'w-11 h-11': mode ==='compact'?'w-10 h-10':'w-10 h-10 md:w-11 md:h-11'} rounded-[8px]"
           src={player.trackCoverUrl(track, false)}
           fallbackSrc={player.offlineCoverUrl(track.id)}
           alt=""
@@ -127,11 +111,7 @@
 
       <div class="min-w-0 flex-1">
         <div
-          class="{mode === 'row'
-            ? 'text-[14px] md:text-[15px]'
-            : 'text-[13.5px]'} font-semibold truncate flex items-center gap-1.5 {current
-            ? 'text-[var(--accent-bright)] font-bold'
-            : ''} {hidden ? 'line-through' : ''}"
+          class="{mode ==='row'?'text-[14px] md:text-[15px]':'text-[13.5px]'} font-semibold truncate flex items-center gap-1.5 {current ?'text-[var(--accent-bright)] font-bold':''} {hidden ?'line-through':''}"
           title={track.title}
         >
           {#if hidden}
@@ -140,9 +120,7 @@
           <span class="truncate">{track.title}</span>
         </div>
         <div
-          class="flex items-center gap-1.5 {mode === 'row'
-            ? 'text-[12.5px] md:text-[13px]'
-            : 'text-[12px]'} text-[var(--text-muted)]"
+          class="flex items-center gap-1.5 {mode ==='row'?'text-[12.5px] md:text-[13px]':'text-[12px]'} text-[var(--text-muted)]"
           title={track.artist}
         >
           {#if player.isTrackDownloading(track.id)}
@@ -165,9 +143,7 @@
       </div>
 
       {#if track.view_count && mode === "row"}
-        <span class="hidden lg:inline text-[11.5px] text-[var(--text-muted)] tabular-nums shrink-0 mr-1 transition-opacity duration-150 {pickerOpen
-          ? 'opacity-0'
-          : 'md:group-hover:opacity-0 md:group-has-[:focus-visible]:opacity-0'}">
+        <span class="hidden lg:inline text-[11.5px] text-[var(--text-muted)] tabular-nums shrink-0 mr-1 transition-opacity duration-150 {pickerOpen ?'opacity-0':'md:group-hover:opacity-0 md:group-has-[:focus-visible]:opacity-0'}">
           {t("artist.plays", { count: formatPlays(track.view_count) })}
         </span>
       {/if}
@@ -179,7 +155,7 @@
       {/if}
 
       {#if displayDuration != null}
-        <span class="md:hidden text-[12px] text-[var(--text-muted)] tabular-nums shrink-0 min-w-[34px] text-right">
+        <span class="md:hidden font-mono text-[11.5px] text-[var(--text-muted)] tabular-nums shrink-0 min-w-[34px] text-right">
           {formatDuration(displayDuration)}
         </span>
       {/if}
@@ -191,18 +167,12 @@
 
     <div class="hidden md:flex items-center gap-0.5 shrink-0">
       <div
-        class="{isTight
-          ? pickerOpen
-            ? 'flex'
-            : 'hidden group-hover:flex group-focus-within:flex group-has-[:focus-visible]:flex'
-          : 'flex'} items-center gap-0.5 transition-[opacity,transform] duration-150 ease-out {pickerOpen
-          ? 'opacity-100 translate-x-0 pointer-events-auto'
-          : 'opacity-0 translate-x-1.5 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:pointer-events-auto'}"
+        class="{isTight ? pickerOpen ?'flex':'hidden group-hover:flex group-focus-within:flex group-has-[:focus-visible]:flex':'flex'} items-center gap-0.5 transition-[opacity,transform] duration-150 ease-out {pickerOpen ?'opacity-100 translate-x-0 pointer-events-auto':'opacity-0 translate-x-1.5 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:translate-x-0 group-focus-within:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:translate-x-0 group-has-[:focus-visible]:pointer-events-auto'}"
       >
         {#if onAddToQueue}
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 shrink-0"
+            class="icon-btn w-7 h-7 shrink-0"
             title={t("queue.add")}
             aria-label={t("queue.add")}
             onclick={() => onAddToQueue()}
@@ -212,7 +182,7 @@
         {:else if mode !== "compact"}
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 shrink-0"
+            class="icon-btn w-7 h-7 shrink-0"
             title={t("queue.add")}
             aria-label={t("queue.add")}
             onclick={() => player.enqueueTrack(track)}
@@ -223,7 +193,7 @@
         {#if showPlaylistAction}
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 shrink-0"
+            class="icon-btn w-7 h-7 shrink-0"
             class:active={pickerOpen}
             title={t("collection.add_to_playlist")}
             aria-label={t("collection.add_to_playlist")}
@@ -237,7 +207,7 @@
         {#if onRemove}
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 shrink-0 hover:!text-red-400"
+            class="icon-btn w-7 h-7 shrink-0 hover:text-red-400"
             title={removeLabel}
             aria-label={removeLabel}
             onclick={onRemove}
@@ -249,11 +219,7 @@
 
       <button
         type="button"
-        class="{isTight && !favorite && !pickerOpen
-          ? 'hidden group-hover:inline-flex group-focus-within:inline-flex group-has-[:focus-visible]:inline-flex'
-          : 'inline-flex'} icon-btn !w-7 !h-7 shrink-0 transition-opacity duration-150 ease-out {favorite || pickerOpen
-          ? 'opacity-100'
-          : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:pointer-events-auto'}"
+        class="{isTight && !favorite && !pickerOpen ?'hidden group-hover:inline-flex group-focus-within:inline-flex group-has-[:focus-visible]:inline-flex':'inline-flex'} icon-btn w-7 h-7 shrink-0 transition-opacity duration-150 ease-out {favorite || pickerOpen ?'opacity-100':'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:pointer-events-auto'}"
         class:fav-active={favorite}
         title={favorite ? t("player.favorite_remove") : t("player.favorite_add")}
         aria-label={favorite ? t("player.favorite_remove") : t("player.favorite_add")}
@@ -273,7 +239,7 @@
     {#if onAddToQueue}
       <button
         type="button"
-        class="md:hidden icon-btn !w-9 !h-9 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
+        class="md:hidden icon-btn w-9 h-9 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
         title={t("queue.add")}
         aria-label={t("queue.add")}
         onclick={() => onAddToQueue()}
@@ -284,7 +250,7 @@
     {@render trailing?.()}
     <button
       type="button"
-      class="md:hidden icon-btn !w-9 !h-9 -mr-1 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
+      class="md:hidden icon-btn w-9 h-9 -mr-1 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
       aria-label={t("a11y.track_actions")}
       onclick={() => contextMenu.openTrackSheet(track, { onPlay, onRemove, removeLabel })}
     >
@@ -302,10 +268,10 @@
     <div
       id={pickerId}
       transition:fly={{ y: -6, duration: 150, easing: cubicOut }}
-      class="absolute right-2 top-full mt-1 z-40 w-[236px] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-[0_18px_44px_rgba(0,0,0,0.6)] p-1.5 select-none"
+      class="absolute right-2 top-full mt-1 z-[var(--z-menu)] w-[236px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover p-1.5 select-none"
     >
-      <div class="flex items-center justify-between px-2.5 pt-1 pb-1.5 mb-1 border-b border-[var(--border)]">
-        <span class="text-[11px] font-bold uppercase tracking-[0.06em] text-[var(--text-muted)]">
+      <div class="flex items-center justify-between px-2.5 pt-1 pb-1.5 mb-1 border-b border-[var(--border-hairline)]">
+        <span class="text-2xs font-bold uppercase tracking-[0.06em] text-[var(--text-muted)]">
           {t("collection.add_to_playlist").replace(/:$/, "")}
         </span>
         <button
@@ -319,7 +285,7 @@
       </div>
 
       {#if player.userPlaylists.length > 0}
-        <div class="max-h-44 overflow-y-auto scroll-y space-y-0.5 mb-1">
+        <div class="max-h-44 scroll-y space-y-0.5 mb-1">
           {#each player.userPlaylists as playlist (playlist.id)}
             {@const alreadyIn = playlist.tracks.some((tr) => tr.id === track.id)}
             <button

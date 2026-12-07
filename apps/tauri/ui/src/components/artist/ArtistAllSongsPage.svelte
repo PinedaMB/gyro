@@ -34,7 +34,7 @@
   <div class="space-y-4">
     <button
       type="button"
-      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-all active:scale-95"
+      class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-all active:scale-95"
       onclick={onBack}
     >
       <ArrowLeft size={15} />
@@ -61,7 +61,7 @@
       <div class="flex items-center gap-2.5">
         <button
           type="button"
-          class="pill-btn primary !px-5 !py-2"
+          class="pill-btn primary px-5 py-2"
           disabled={tracks.length === 0}
           onclick={playAll}
         >
@@ -70,7 +70,7 @@
         </button>
         <button
           type="button"
-          class="pill-btn !px-4 !py-2"
+          class="pill-btn px-4 py-2"
           disabled={tracks.length === 0}
           onclick={shufflePlay}
         >

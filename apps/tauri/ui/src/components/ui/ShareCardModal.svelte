@@ -139,10 +139,10 @@
 
 <ModalSheet {open} {title} label={title} closeLabel={t("spin.close")} maxWidth={820} {onClose}>
   <div class="p-4 sm:p-5 md:p-6 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_272px] gap-4 md:gap-6 md:items-stretch">
-    <div class="flex items-center justify-center rounded-2xl bg-[var(--bg)]/50 border border-[var(--border)]/70 p-3 sm:p-4 md:p-5 min-h-[260px]">
+    <div class="flex items-center justify-center rounded-2xl bg-[var(--bg)]/50 /70 p-3 sm:p-4 md:p-5 min-h-[260px]">
       <canvas
         bind:this={canvasEl}
-        class="rounded-2xl [box-shadow:var(--shadow-hero)] {canvasClass}"
+        class="rounded-2xl shadow-hero {canvasClass}"
       ></canvas>
     </div>
 
@@ -156,9 +156,7 @@
                 role="radio"
                 aria-checked={theme === item.id}
                 aria-label={item.id}
-                class="relative w-7 h-7 md:w-8 md:h-8 rounded-full border-2 overflow-hidden transition-transform active:scale-90 {theme === item.id
-                  ? 'border-[var(--accent-bright)] scale-110 shadow-md'
-                  : 'border-[var(--border-strong)] opacity-80 hover:opacity-100'}"
+                class="relative w-7 h-7 md:w-8 md:h-8 rounded-full border-2 overflow-hidden transition-transform active:scale-90 {theme === item.id ?'border-[var(--accent-bright)] scale-110 shadow-md':'border-[var(--border-strong)] opacity-80 hover:opacity-100'}"
                 style="background: {item.id === 'cover' ? coverSwatchGradient(ambientRgb) : item.swatch};"
                 onclick={() => (theme = item.id)}
               >
@@ -173,14 +171,12 @@
             {/each}
           </div>
 
-          <div class="inline-flex md:grid md:grid-flow-col md:auto-cols-fr items-center rounded-full p-0.5 bg-[var(--surface)] border border-[var(--border)] text-[12px] font-bold">
+          <div class="inline-flex md:grid md:grid-flow-col md:auto-cols-fr items-center rounded-full p-0.5 bg-[var(--surface)] text-[12px] font-bold">
             {#each aspects as item (item.id)}
               <button
                 type="button"
                 aria-pressed={aspect === item.id}
-                class="px-2.5 py-1 md:py-1.5 rounded-full transition-colors text-center {aspect === item.id
-                  ? 'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+                class="px-2.5 py-1 md:py-1.5 rounded-full transition-colors text-center {aspect === item.id ?'bg-[var(--accent)] text-[var(--accent-ink,#ffffff)]':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
                 onclick={() => (aspect = item.id)}
               >
                 {item.label}
@@ -200,9 +196,7 @@
             transition:fade={{ duration: 140 }}
             role="status"
             aria-live="polite"
-            class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-semibold border {feedback.kind === 'err'
-              ? 'bg-[var(--danger)]/12 border-[var(--danger)]/30 text-[var(--danger-text)]'
-              : 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'}"
+            class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-semibold border {feedback.kind ==='err'?'bg-[var(--danger)]/12 border-[var(--danger)]/30 text-[var(--danger-text)]':'bg-[var(--accent-soft)] text-[var(--accent-bright)]'}"
           >
             {#if feedback.kind === "ok"}
               <Check size={13} />
@@ -214,7 +208,7 @@
         <div class="flex items-center gap-2 md:flex-col md:items-stretch">
           <button
             type="button"
-            class="pill-btn primary flex-1 md:flex-none md:w-full justify-center !py-2.5"
+            class="pill-btn primary flex-1 md:flex-none md:w-full justify-center py-2.5"
             disabled={busy}
             onclick={() => void handleShare()}
           >
@@ -224,7 +218,7 @@
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="pill-btn justify-center !px-3.5 !py-2.5 md:flex-1"
+              class="pill-btn justify-center px-3.5 py-2.5 md:flex-1"
               disabled={busy}
               title={t("lyrics.card_save")}
               aria-label={t("lyrics.card_save")}
@@ -239,7 +233,7 @@
             </button>
             <button
               type="button"
-              class="pill-btn justify-center !w-10 !h-10 !p-0 md:!w-auto md:!h-auto md:!px-3.5 md:!py-2.5 md:flex-1 shrink-0"
+              class="pill-btn justify-center w-10 h-10 p-0 md:w-auto md:h-auto md:px-3.5 md:py-2.5 md:flex-1 shrink-0"
               disabled={busy}
               title={t("spin.copy")}
               aria-label={t("spin.copy")}

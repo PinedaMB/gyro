@@ -126,7 +126,7 @@
 
 {#snippet headerBar()}
   {#if title}
-    <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border)]">
+    <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border-hairline)]">
       <h2 id={headingId} class="text-[16px] font-extrabold tracking-tight truncate">{title}</h2>
       <div class="flex items-center gap-2 shrink-0">
         {#if headerActions}
@@ -159,12 +159,12 @@
           aria-labelledby={title ? headingId : undefined}
           aria-label={title ? undefined : label}
           tabindex="-1"
-          class="fixed inset-0 z-[90] flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-hidden outline-none {dialogClass}"
+          class="fixed inset-0 z-[var(--z-modal)] flex flex-col bg-[var(--bg)] text-[var(--text)] overflow-hidden outline-none {dialogClass}"
           style="padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);"
         >
           {@render headerBar()}
           {#if scrollBody}
-            <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain">
+            <div class="flex-1 min-h-0 scroll-y overscroll-contain">
               {@render children()}
             </div>
           {:else}
@@ -174,7 +174,7 @@
       {:else if mobileVariant === "centered"}
         <div
           transition:fade|global={{ duration: 180 }}
-          class="fixed inset-0 z-[95] flex items-center justify-center p-5 bg-black/70 backdrop-blur-sm"
+          class="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-5 bg-[var(--scrim-strong)] backdrop-blur-sm"
           role="presentation"
         >
           <button
@@ -192,12 +192,12 @@
             aria-labelledby={title ? headingId : undefined}
             aria-label={title ? undefined : label}
             tabindex="-1"
-            class="relative z-10 w-full max-h-[calc(100dvh-40px)] flex flex-col overflow-hidden rounded-[18px] bg-[var(--bg-elevated)] text-[var(--text)] border border-[var(--border-strong)] [box-shadow:var(--shadow-modal)] outline-none {dialogClass}"
+            class="relative z-10 w-full max-h-[calc(100dvh-40px)] flex flex-col overflow-hidden rounded-[18px] bg-[var(--bg-elevated)] text-[var(--text)] border border-[var(--border-strong)] shadow-modal outline-none {dialogClass}"
             style={`max-width: min(${maxWidth}px, calc(100vw - 32px));`}
           >
             {@render headerBar()}
             {#if scrollBody}
-              <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain">
+              <div class="flex-1 min-h-0 scroll-y overscroll-contain">
                 {@render children()}
               </div>
             {:else}
@@ -208,7 +208,7 @@
       {:else}
         <div
           transition:fade|global={{ duration: 150 }}
-          class="fixed inset-0 z-[90] bg-black/65"
+          class="fixed inset-0 z-[var(--z-modal)] bg-[var(--scrim)]"
           role="presentation"
           onclick={onClose}
         ></div>
@@ -222,7 +222,7 @@
           aria-labelledby={title ? headingId : undefined}
           aria-label={title ? undefined : label}
           tabindex="-1"
-          class="fixed inset-x-0 bottom-0 z-[91] max-h-[88dvh] flex flex-col overflow-hidden rounded-t-[26px] bg-[var(--bg-elevated)] text-[var(--text)] border-t border-[var(--border-strong)] [box-shadow:var(--shadow-sheet)] outline-none {dialogClass}"
+          class="fixed inset-x-0 bottom-0 z-[var(--z-modal-panel)] max-h-[88dvh] flex flex-col overflow-hidden rounded-t-[26px] bg-[var(--bg-elevated)] text-[var(--text)] border-t border-[var(--border-strong)] shadow-sheet outline-none {dialogClass}"
         >
           <div class="shrink-0 flex justify-center pt-2.5 pb-1" aria-hidden="true">
             <div class="w-9 h-1 rounded-full bg-[var(--handle-pill)]"></div>
@@ -230,7 +230,7 @@
           {@render headerBar()}
           {#if scrollBody}
             <div
-              class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain"
+              class="flex-1 min-h-0 scroll-y overscroll-contain"
               style="padding-bottom: calc(1.15rem + var(--safe-bottom));"
             >
               {@render children()}
@@ -248,7 +248,7 @@
     aria-labelledby={title ? headingId : undefined}
     aria-label={title ? undefined : label}
     {...({ closedby: "any" } as Record<string, string>)}
-    class="modal-sheet modal-sheet-desktop max-h-[calc(100dvh-48px)] rounded-[18px] border border-[var(--border-strong)] [box-shadow:var(--shadow-modal)] overflow-hidden bg-[var(--bg-elevated)] text-[var(--text)] p-0 {dialogClass}"
+    class="modal-sheet modal-sheet-desktop max-h-[calc(100dvh-48px)] rounded-[18px] border border-[var(--border-strong)] shadow-modal overflow-hidden bg-[var(--bg-elevated)] text-[var(--text)] p-0 {dialogClass}"
     style={`width: min(${maxWidth}px, calc(100vw - 32px));`}
     onpointerdown={handlePointerDown}
     onpointerup={handlePointerUp}
@@ -257,7 +257,7 @@
     {#if open}
       {@render headerBar()}
       {#if scrollBody}
-        <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain">
+        <div class="flex-1 min-h-0 scroll-y overscroll-contain">
           {@render children()}
         </div>
       {:else}

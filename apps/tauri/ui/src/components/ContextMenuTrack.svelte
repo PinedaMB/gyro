@@ -58,21 +58,19 @@
   let fav = $derived(player.isFavorite(track.id));
 </script>
 
-<div class="flex items-center gap-3 px-2.5 py-2 mb-2 border-b border-[var(--border)]">
+<div class="flex items-center gap-3 px-2.5 py-2 mb-2 border-b border-[var(--border-hairline)]">
   <CoverImage
-    class={device.isMobile
-      ? "track-cover !w-11 !h-11 !rounded-[10px] shrink-0"
-      : "track-cover !w-9 !h-9 !rounded-[7px] shrink-0"}
+    class={device.isMobile ?"track-cover w-11 h-11 rounded-[10px] shrink-0":"track-cover w-9 h-9 rounded-[7px] shrink-0"}
     src={player.trackCoverUrl(track, false)}
     fallbackSrc={player.offlineCoverUrl(track.id)}
     alt=""
     eager={true}
   />
   <div class="min-w-0 flex-1">
-    <div class="{device.isMobile ? 'text-[14.5px]' : 'text-[12.5px]'} font-bold truncate leading-tight">
+    <div class="{device.isMobile ?'text-[14.5px]':'text-[12.5px]'} font-bold truncate leading-tight">
       {track.title}
     </div>
-    <div class="{device.isMobile ? 'text-[12px]' : 'text-[11px]'} text-[var(--text-muted)] truncate mt-0.5">
+    <div class="{device.isMobile ?'text-[12px]':'text-2xs'} text-[var(--text-muted)] truncate mt-0.5">
       {track.artist}{track.album ? ` · ${track.album}` : ""}
     </div>
   </div>
@@ -80,9 +78,7 @@
     <div class="flex items-center gap-1.5 shrink-0">
       <button
         type="button"
-        class="icon-btn !w-9 !h-9 shrink-0 rounded-full {fav
-          ? 'text-[var(--coral)] bg-[var(--coral)]/12'
-          : 'text-[var(--text-muted)] bg-[var(--surface)]'}"
+        class="icon-btn w-9 h-9 shrink-0 rounded-full {fav ?'text-[var(--coral)] bg-[var(--coral)]/12':'text-[var(--text-muted)] bg-[var(--surface)]'}"
         title={fav ? t("player.favorite_remove") : t("player.favorite_add")}
         aria-label={fav ? t("player.favorite_remove") : t("player.favorite_add")}
         onclick={() => {
@@ -93,7 +89,7 @@
       </button>
       <button
         type="button"
-        class="icon-btn !w-9 !h-9 shrink-0 rounded-full bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95 transition-transform"
+        class="icon-btn w-9 h-9 shrink-0 rounded-full bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95 transition-transform"
         title={t("common.close")}
         aria-label={t("common.close")}
         onclick={() => contextMenu.close()}
@@ -109,7 +105,7 @@
     <button
       type="button"
       role="menuitem"
-      class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-2xl bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-bright)] active:scale-95 transition-transform"
+      class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-2xl bg-[var(--accent-soft)] text-[var(--accent-bright)] active:scale-95 transition-transform"
       onclick={() => {
         contextMenu.close();
         if (payload.onPlay) payload.onPlay();
@@ -117,40 +113,40 @@
       }}
     >
       <Play size={17} fill="currentColor" class="translate-x-[1px]" />
-      <span class="text-[11px] font-semibold truncate max-w-full">{t("home.play")}</span>
+      <span class="text-2xs font-semibold truncate max-w-full">{t("home.play")}</span>
     </button>
     <button
       type="button"
       role="menuitem"
-      class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text)] active:scale-95 transition-transform"
+      class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] active:scale-95 transition-transform"
       onclick={() => {
         contextMenu.close();
         player.playNext(track);
       }}
     >
       <ListStart size={17} />
-      <span class="text-[11px] font-semibold truncate max-w-full">{t("party.up_next")}</span>
+      <span class="text-2xs font-semibold truncate max-w-full">{t("party.up_next")}</span>
     </button>
     <button
       type="button"
       role="menuitem"
-      class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text)] active:scale-95 transition-transform"
+      class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] active:scale-95 transition-transform"
       onclick={() => {
         contextMenu.close();
         player.enqueueTrack(track);
       }}
     >
       <ListPlus size={17} />
-      <span class="text-[11px] font-semibold truncate max-w-full">{t("player.tab_queue")}</span>
+      <span class="text-2xs font-semibold truncate max-w-full">{t("player.tab_queue")}</span>
     </button>
     <button
       type="button"
       role="menuitem"
-      class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text)] active:scale-95 transition-transform"
+      class="flex flex-col items-center justify-center gap-1.5 py-2.5 px-1 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] active:scale-95 transition-transform"
       onclick={() => void startTrackRadio(track)}
     >
       <Radio size={17} />
-      <span class="text-[11px] font-semibold truncate max-w-full">Radio</span>
+      <span class="text-2xs font-semibold truncate max-w-full">Radio</span>
     </button>
   </div>
 {:else}
@@ -215,7 +211,7 @@
   >
     <Heart
       size={15}
-      class={fav ? "text-[var(--coral)]" : ""}
+      class={fav ?"text-[var(--coral)]":""}
       fill={fav ? "currentColor" : "none"}
     />
     <span>{fav ? t("player.favorite_remove") : t("player.favorite_add")}</span>
@@ -235,23 +231,21 @@
   </span>
   <ChevronDown
     size={14}
-    class="shrink-0 text-[var(--text-muted)] transition-transform duration-150 {showPlaylists
-      ? 'rotate-180'
-      : ''}"
+    class="shrink-0 text-[var(--text-muted)] transition-transform duration-150 {showPlaylists ?'rotate-180':''}"
   />
 </button>
 
 {#if showPlaylists}
   <div
     transition:fly={{ y: -4, duration: 130, easing: cubicOut }}
-    class="mx-1 my-1.5 p-1.5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-0.5 max-h-40 overflow-y-auto scroll-y"
+    class="mx-1 my-1.5 p-1.5 rounded-2xl bg-[var(--surface)] space-y-0.5 max-h-40 scroll-y"
   >
     {#each player.userPlaylists as pl (pl.id)}
       {@const alreadyIn = pl.tracks.some((tr) => tr.id === track.id)}
       <button
         type="button"
         role="menuitem"
-        class="ctx-item !py-2 !text-[13px] justify-between"
+        class="ctx-item py-2 text-[13px] justify-between"
         onclick={() => {
           contextMenu.close();
           player.addTrackToPlaylist(pl.id, track);
@@ -274,7 +268,7 @@
     <button
       type="button"
       role="menuitem"
-      class="ctx-item !py-2 !text-[13px] text-[var(--accent-bright)]"
+      class="ctx-item py-2 text-[13px] text-[var(--accent-bright)]"
       onclick={() => {
         contextMenu.close();
         player.playlistDraftTrack = track;
@@ -289,7 +283,7 @@
 {/if}
 
 {#if track.artist || track.album_id}
-  <div class="my-1 border-t border-[var(--border)]"></div>
+  <div class="my-1 border-t border-[var(--border-hairline)]"></div>
 {/if}
 
 {#if track.artist}
@@ -324,7 +318,7 @@
   </button>
 {/if}
 
-<div class="my-1 border-t border-[var(--border)]"></div>
+<div class="my-1 border-t border-[var(--border-hairline)]"></div>
 
 <button
   type="button"
@@ -358,7 +352,7 @@
   <button
     type="button"
     role="menuitem"
-    class="ctx-item text-red-400 hover:!bg-red-500/15"
+    class="ctx-item text-red-400 hover:bg-red-500/15"
     onclick={() => {
       contextMenu.close();
       payload.onRemove?.();

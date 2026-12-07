@@ -177,7 +177,7 @@
         </span>
         <div class="flex items-center gap-2 min-w-0">
           <span class="font-extrabold text-[18px] sm:text-[20px] tracking-tight truncate">Gyro</span>
-          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-[var(--gold-soft)] border border-[var(--gold-border)] text-[var(--gold-bright)]">
+          <span class="inline-flex items-center gap-1.5 text-2xs font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-[var(--gold-soft)] text-[var(--gold-bright)]">
             <SpinIcon size={12} spinning={isPlaying} />
             SPIN
           </span>
@@ -225,7 +225,7 @@
         ></audio>
 
         <div
-          class="grid lg:hidden grid-cols-2 gap-1 p-1 rounded-full bg-[var(--bg-elevated)] border border-[var(--border)]"
+          class="grid lg:hidden grid-cols-2 gap-1 p-1 rounded-full bg-[var(--bg-elevated)]"
           role="tablist"
           aria-label={sg("tab.sections")}
         >
@@ -233,9 +233,7 @@
             type="button"
             role="tab"
             aria-selected={mobileTab === "search"}
-            class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-[13px] font-bold transition-colors {mobileTab === 'search'
-              ? 'bg-[var(--accent)] text-white shadow-sm'
-              : 'text-[var(--text-muted)]'}"
+            class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-[13px] font-bold transition-colors {mobileTab ==='search'?'bg-[var(--accent)] text-white shadow-sm':'text-[var(--text-muted)]'}"
             onclick={() => (mobileTab = "search")}
           >
             <Search size={14} />
@@ -245,9 +243,7 @@
             type="button"
             role="tab"
             aria-selected={mobileTab === "queue"}
-            class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-[13px] font-bold transition-colors {mobileTab === 'queue'
-              ? 'bg-[var(--accent)] text-white shadow-sm'
-              : 'text-[var(--text-muted)]'}"
+            class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-[13px] font-bold transition-colors {mobileTab ==='queue'?'bg-[var(--accent)] text-white shadow-sm':'text-[var(--text-muted)]'}"
             onclick={() => (mobileTab = "queue")}
           >
             <ListMusic size={14} />

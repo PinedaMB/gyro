@@ -22,7 +22,7 @@
   ]);
 
   const PALETTE_SWATCHES = [
-    { id: "gyro", labelKey: "settings.palette_gyro", colors: ["#131218", "#1e1c26", "#10b981"] },
+    { id: "gyro", labelKey: "settings.palette_gyro", colors: ["#14121a", "#211e27", "#7bd8b1"] },
     { id: "amoled", labelKey: "settings.palette_amoled", colors: ["#000000", "#101014", "#10b981"] },
     { id: "catppuccin", labelKey: "settings.palette_catppuccin", colors: ["#1e1e2e", "#28283d", "#cba6f7"] },
     { id: "nord", labelKey: "settings.palette_nord", colors: ["#2e3440", "#3b4252", "#88c0d0"] },

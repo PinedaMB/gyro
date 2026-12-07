@@ -108,7 +108,7 @@
 
 <div class="w-full min-h-full flex flex-col">
   <div
-    class="md:hidden sticky top-0 z-20 flex items-center gap-2 px-3 pt-[calc(0.5rem+var(--safe-top))] pb-2.5 bg-[var(--bg-elevated)] border-b border-[var(--border)]"
+    class="md:hidden sticky top-0 z-20 flex items-center gap-2 px-3 pt-[calc(0.5rem+var(--safe-top))] pb-2.5 bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)]"
   >
     <button
       type="button"
@@ -121,7 +121,7 @@
     </button>
 
     <div
-      class="flex-1 min-w-0 flex items-center gap-2 h-10 px-3.5 rounded-full bg-[var(--surface)] border border-[var(--border)] focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)] transition-[transform,background-color,border-color,color,box-shadow]"
+      class="flex-1 min-w-0 flex items-center gap-2 h-10 px-3.5 rounded-full bg-[var(--surface)] border border-transparent focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)] transition-[transform,background-color,border-color,color,box-shadow]"
     >
       <Search size={15} class="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
       <input
@@ -132,7 +132,7 @@
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        class="w-full bg-transparent outline-none focus-visible:!outline-none text-[15px] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed"
+        class="w-full bg-transparent outline-none focus-visible:outline-none text-[15px] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed"
         bind:value={query}
         placeholder={player.isOffline ? t("network.search_disabled") : t("header.search_placeholder")}
         aria-label={t("header.search_placeholder")}
@@ -217,7 +217,7 @@
 
           {#if hasRichEntities}
             {#if suggestions.terms.length > 0}
-              <div class="my-2 mx-2.5 border-t border-[var(--border)]"></div>
+              <div class="my-2 mx-2.5 border-t border-[var(--border-hairline)]"></div>
             {/if}
 
             {#each suggestions.artists as artist (artist.id)}
@@ -231,7 +231,7 @@
                 }}
               >
                 <CoverImage
-                  class="w-10 h-10 !rounded-full shrink-0 border border-[var(--border)]"
+                  class="w-10 h-10 rounded-full shrink-0"
                   src={artist.avatar_url}
                   alt={artist.name}
                   fallbackIcon="👤"
@@ -254,7 +254,7 @@
                 }}
               >
                 <CoverImage
-                  class="track-cover !w-10 !h-10 !rounded-[8px] shrink-0"
+                  class="track-cover w-10 h-10 rounded-[8px] shrink-0"
                   src={track.cover_url}
                   alt=""
                 />
@@ -277,7 +277,7 @@
                 }}
               >
                 <CoverImage
-                  class="track-cover !w-10 !h-10 !rounded-[8px] shrink-0"
+                  class="track-cover w-10 h-10 rounded-[8px] shrink-0"
                   src={album.cover_url}
                   alt=""
                 />
@@ -343,7 +343,7 @@
                       }}
                     >
                       <CoverImage
-                        class="w-10 h-10 !rounded-full shrink-0 border border-[var(--border)]"
+                        class="w-10 h-10 rounded-full shrink-0"
                         src={entry.artist.avatar_url}
                         alt={entry.artist.name}
                         fallbackIcon="👤"
@@ -363,7 +363,7 @@
                       }}
                     >
                       <CoverImage
-                        class="track-cover !w-10 !h-10 !rounded-[8px] shrink-0"
+                        class="track-cover w-10 h-10 rounded-[8px] shrink-0"
                         src={entry.track.cover_url}
                         alt=""
                       />
@@ -382,7 +382,7 @@
                       }}
                     >
                       <CoverImage
-                        class="track-cover !w-10 !h-10 !rounded-[8px] shrink-0"
+                        class="track-cover w-10 h-10 rounded-[8px] shrink-0"
                         src={entry.album.cover_url}
                         alt=""
                       />
@@ -419,7 +419,7 @@
                 {@const c = genreColor(g)}
                 <button
                   type="button"
-                  class="h-11 rounded-[9px] overflow-hidden bg-[var(--card-bg)] hover:bg-[var(--surface-hover)] border border-[var(--border)] hover:border-[var(--border-strong)] flex items-center text-left transition-[transform,background-color,border-color,color,box-shadow] duration-150 active:scale-[0.98]"
+                  class="h-11 rounded-xl overflow-hidden bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)] flex items-center text-left transition-colors duration-150 active:scale-[0.98]"
                   style="box-shadow: var(--card-shadow);"
                   onclick={() => submit(g.name)}
                 >
@@ -431,7 +431,7 @@
           </section>
         {:else if player.recentSearches.length === 0}
           <div class="min-h-[42vh] flex flex-col items-center justify-center text-center gap-3 text-[var(--text-muted)]">
-            <span class="w-14 h-14 rounded-2xl bg-[var(--surface)] border border-[var(--border)] inline-flex items-center justify-center">
+            <span class="w-14 h-14 rounded-2xl bg-[var(--surface)] inline-flex items-center justify-center">
               <Search size={24} />
             </span>
             <p class="text-[14px] max-w-xs">{t("header.search_placeholder")}</p>

@@ -100,13 +100,11 @@
 </script>
 
 <section
-  class="rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border)] p-4 sm:p-5 shadow-[0_12px_32px_rgba(0,0,0,0.28)] min-w-0 {visibleMobile
-    ? 'block'
-    : 'hidden lg:block'}"
+  class="rounded-2xl bg-[var(--bg-elevated)] p-4 sm:p-5 shadow-[0_12px_32px_rgba(0,0,0,0.28)] min-w-0 {visibleMobile ?'block':'hidden lg:block'}"
   aria-label={sg("search.aria")}
 >
   <div class="flex items-center justify-between gap-2 mb-3.5">
-    <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
+    <span class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
       {sg("search.header")}
     </span>
     {#if searching}
@@ -196,9 +194,7 @@
           <button
             type="button"
             disabled={addState === "adding"}
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-semibold border transition-all active:scale-95 shrink-0 {addState === 'added'
-              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-              : 'bg-[var(--accent)] border-transparent text-white hover:bg-[var(--accent-bright)]'}"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-semibold transition-all active:scale-95 shrink-0 {addState ==='added'?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--accent)] text-white hover:bg-[var(--accent-bright)]'}"
             onclick={() => void addTrack(track)}
           >
             {#if addState === "added"}

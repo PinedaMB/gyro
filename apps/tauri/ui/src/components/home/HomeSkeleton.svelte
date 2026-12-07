@@ -3,7 +3,7 @@
 </script>
 
 <div class="mt-6 space-y-7 animate-pulse" aria-busy="true" aria-label={t("a11y.loading_home")}>
-  <div class="rounded-2xl p-5 bg-[var(--surface)] border border-[var(--border)] flex flex-col sm:flex-row items-center gap-5">
+  <div class="rounded-2xl p-5 bg-[var(--surface)] flex flex-col sm:flex-row items-center gap-5">
     <div class="w-36 h-36 rounded-2xl bg-[var(--skeleton)] shrink-0"></div>
     <div class="flex-1 w-full space-y-3">
       <div class="h-5 w-24 rounded-full bg-[var(--skeleton)]"></div>

@@ -52,7 +52,7 @@
   <div class="flex items-center gap-1.5 ml-2.5 pl-3.5 border-l border-[var(--border-strong)]/80 shrink-0">
     <button
       type="button"
-      class="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--surface)]/70 border border-[var(--border)]/70 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] transition-all active:scale-90"
+      class="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--surface)]/70 /70 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-all active:scale-90"
       title={t("window.minimize")}
       aria-label={t("window.minimize")}
       onclick={minimize}
@@ -61,7 +61,7 @@
     </button>
     <button
       type="button"
-      class="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--surface)]/70 border border-[var(--border)]/70 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)] transition-all active:scale-90"
+      class="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--surface)]/70 /70 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-all active:scale-90"
       title={isMaximized ? t("window.restore") : t("window.maximize")}
       aria-label={isMaximized ? t("window.restore") : t("window.maximize")}
       onclick={toggleMaximize}
@@ -74,7 +74,7 @@
     </button>
     <button
       type="button"
-      class="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--surface)]/70 border border-[var(--border)]/70 text-[var(--text-muted)] hover:text-white hover:bg-rose-500/90 hover:border-rose-400/60 transition-all active:scale-90"
+      class="w-7 h-7 rounded-full flex items-center justify-center bg-[var(--surface)]/70 /70 text-[var(--text-muted)] hover:text-white hover:bg-rose-500/90 hover:border-rose-400/60 transition-all active:scale-90"
       title={t("window.close")}
       aria-label={t("window.close")}
       onclick={closeWindow}

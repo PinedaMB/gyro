@@ -186,14 +186,23 @@
   });
 
   function playerFly(node: Element) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return { duration: 0 };
     const phone = window.matchMedia("(width < 48rem)").matches;
-    const reducedMotion = phone && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return fly(node, {
-      x: phone ? 0 : 28,
-      y: phone ? "100%" : 0,
-      duration: reducedMotion ? 0 : 220,
+    if (phone) {
+      return fly(node, { x: 0, y: "100%", duration: 240, easing: cubicOut });
+    }
+    const docked = window.matchMedia("(width >= 64rem)").matches;
+    if (!docked) {
+      return fly(node, { x: "100%", y: 0, duration: 220, easing: cubicOut });
+    }
+    const targetWidth = (node as HTMLElement).offsetWidth || 360;
+    return {
+      duration: 240,
       easing: cubicOut,
-    });
+      css: (t: number) =>
+        `width: ${(t * targetWidth).toFixed(1)}px; opacity: ${Math.min(1, t * 1.35).toFixed(3)}; overflow: hidden;`,
+    };
   }
 
   let collectionMounted = $state(false);
@@ -232,6 +241,14 @@
     }
   });
 
+  let sidebarPreloaded = false;
+  $effect(() => {
+    if (!sidebarPreloaded && player.currentTrack) {
+      sidebarPreloaded = true;
+      void import("./components/SidebarPlayer.svelte");
+    }
+  });
+
   $effect(() => {
     if (player.activeView.kind === "collection") {
       collectionMounted = true;
@@ -260,9 +277,7 @@
 <svelte:window oncontextmenu={(e) => contextMenu.handleGlobalContextMenu(e)} onkeydown={handleGlobalKeydown} />
 
 <div
-  class="h-screen w-screen overflow-hidden flex flex-col bg-[var(--bg)] text-[var(--text)] {isDesktopTauri && !windowEdgeToEdge
-    ? 'border border-[var(--border-strong)]'
-    : ''}"
+  class="h-screen w-screen overflow-hidden flex flex-col bg-[var(--bg)] text-[var(--text)] {isDesktopTauri && !windowEdgeToEdge ?'border border-[var(--border-strong)]':''}"
 >
   <a href="#main-content" class="skip-link">{t("a11y.skip_to_content")}</a>
 
@@ -284,11 +299,12 @@
   <div class="flex-1 min-h-0 flex overflow-hidden relative">
     <NavSidebar />
 
-    <div class="flex-1 min-w-0 h-full relative overflow-hidden" style="contain: layout paint;">
-      <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
-      <main id="main-content" tabindex="-1" class="relative z-10 w-full h-full overflow-hidden focus:outline-none">
+    <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden relative @container/main">
+      <div class="flex-1 min-h-0 relative overflow-hidden" style="contain: layout paint;">
+        <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
+        <main id="main-content" tabindex="-1" class="relative z-10 w-full h-full overflow-hidden focus:outline-none">
         {#if player.activeView.kind === "explore"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/ExploreView.svelte") then { default: ExploreView }}
               <ExploreView />
             {/await}
@@ -296,7 +312,7 @@
         {/if}
 
         {#if player.activeView.kind === "artist"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/ArtistView.svelte") then { default: ArtistView }}
               <ArtistView
                 artistId={player.activeView.artistId}
@@ -307,7 +323,7 @@
         {/if}
 
         {#if player.activeView.kind === "album"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/AlbumView.svelte") then { default: AlbumView }}
               <AlbumView
                 id={player.activeView.id}
@@ -320,7 +336,7 @@
         {/if}
 
         <div
-          class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y"
+          class="w-full h-full overflow-x-hidden scroll-y"
           class:hidden={player.activeView.kind !== "home"}
         >
           <HomeView />
@@ -328,7 +344,7 @@
 
         {#if collectionMounted}
           <div
-            class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y"
+            class="w-full h-full overflow-x-hidden scroll-y"
             class:hidden={player.activeView.kind !== "collection"}
           >
             {#await import("./components/CollectionView.svelte") then { default: CollectionView }}
@@ -338,7 +354,7 @@
         {/if}
 
         {#if player.activeView.kind === "search"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/SearchView.svelte") then { default: SearchView }}
               <SearchView />
             {/await}
@@ -346,18 +362,21 @@
         {/if}
 
         {#if player.activeView.kind === "settings"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/SettingsView.svelte") then { default: SettingsView }}
               <SettingsView />
             {/await}
           </div>
         {/if}
-      </main>
+        </main>
+      </div>
+
+      <MiniPlayer />
     </div>
 
     {#if player.sidebarOpen}
       <div
-        class="lg:hidden {isDesktopTauri ? 'absolute' : 'fixed'} inset-0 z-40 bg-black/65"
+        class="lg:hidden {isDesktopTauri ?'absolute':'fixed'} inset-0 z-[var(--z-drawer)] bg-[var(--scrim)]"
         role="presentation"
         transition:fade={{ duration: 160 }}
         onclick={() => {
@@ -365,9 +384,7 @@
         }}
       ></div>
       <div
-        class="h-full shrink-0 {isDesktopTauri
-          ? 'max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-md:inset-0'
-          : 'max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-md:inset-0'}"
+        class="h-full shrink-0 {isDesktopTauri ?'absolute':'fixed'} inset-0 z-[var(--z-drawer-panel)] md:inset-y-0 md:left-auto md:right-0 lg:static lg:inset-auto lg:z-auto"
         transition:playerFly
       >
         {#await import("./components/SidebarPlayer.svelte") then { default: SidebarPlayer }}
@@ -376,8 +393,6 @@
       </div>
     {/if}
   </div>
-
-  <MiniPlayer />
 
   <SpinStatusBar />
 

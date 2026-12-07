@@ -10,19 +10,13 @@
 </script>
 
 <aside
-  class="hidden md:flex flex-col shrink-0 h-full border-r border-[var(--border)] bg-[var(--bg-sidebar)] select-none transition-[width] duration-200 ease-out overflow-hidden {collapsed
-    ? 'w-[74px]'
-    : 'w-[240px]'}"
+  class="hidden md:flex flex-col shrink-0 h-full border-r border-[var(--border-hairline)] bg-[var(--bg-sidebar)] select-none transition-[width] duration-200 ease-out overflow-hidden {collapsed ?'w-[74px]':'w-[240px]'}"
   style="contain: layout paint;"
 >
   <nav class="p-3 space-y-1" aria-label={t("a11y.main_nav")}>
     <button
       type="button"
-      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
-        ? 'justify-center px-0'
-        : ''} {!isSettings && player.activeTab === 'home'
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
-        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed ?'justify-center px-0':'px-3'} {!isSettings && player.activeTab ==='home'?'bg-[var(--surface-hover)] text-[var(--accent-bright)]':'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.home")}
       aria-label={collapsed ? t("nav.home") : undefined}
       aria-current={!isSettings && player.activeTab === "home" ? "page" : undefined}
@@ -36,11 +30,7 @@
 
     <button
       type="button"
-      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
-        ? 'justify-center px-0'
-        : ''} {!isSettings && player.activeTab === 'explore'
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
-        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed ?'justify-center px-0':'px-3'} {!isSettings && player.activeTab ==='explore'?'bg-[var(--surface-hover)] text-[var(--accent-bright)]':'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.explore")}
       aria-label={collapsed ? t("nav.explore") : undefined}
       aria-current={!isSettings && player.activeTab === "explore" ? "page" : undefined}
@@ -54,11 +44,7 @@
 
     <button
       type="button"
-      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
-        ? 'justify-center px-0'
-        : ''} {!isSettings && player.activeTab === 'collection'
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
-        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed ?'justify-center px-0':'px-3'} {!isSettings && player.activeTab ==='collection'?'bg-[var(--surface-hover)] text-[var(--accent-bright)]':'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("nav.collection")}
       aria-label={collapsed ? t("nav.collection") : undefined}
       aria-current={!isSettings && player.activeTab === "collection" ? "page" : undefined}
@@ -71,9 +57,9 @@
     </button>
   </nav>
 
-  <div class="mx-3 border-t border-[var(--border)]"></div>
+  <div class="mx-3 border-t border-[var(--border-hairline)]"></div>
 
-  <div class="flex-1 min-h-0 overflow-y-auto scroll-y p-3 space-y-1">
+  <div class="flex-1 min-h-0 scroll-y p-3 space-y-1">
     {#if !collapsed}
       <div class="flex items-center justify-between gap-2 px-2.5 pt-1 pb-1.5">
         <span class="text-[10.5px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)] truncate">
@@ -105,9 +91,7 @@
 
     <button
       type="button"
-      class="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed
-        ? 'justify-center px-0'
-        : ''}"
+      class="w-full flex items-center gap-2.5 rounded-xl py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed ?'justify-center px-0':'px-2.5'}"
       title={t("collection.favorites")}
       aria-label={collapsed ? t("collection.favorites") : undefined}
       onclick={() => {
@@ -127,7 +111,7 @@
       {#if !collapsed}
         <span class="min-w-0 flex-1">
           <span class="block text-[13px] font-semibold truncate">{t("collection.favorites")}</span>
-          <span class="block text-[11px] text-[var(--text-muted)] numeric">
+          <span class="block text-2xs text-[var(--text-muted)] numeric">
             {player.favorites.length === 1
               ? t("collection.song_one")
               : t("collection.song_many", { count: player.favorites.length })}
@@ -139,9 +123,7 @@
     {#each player.sortedUserPlaylists as pl (pl.id)}
       <button
         type="button"
-        class="w-full flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed
-          ? 'justify-center px-0'
-          : ''}"
+        class="w-full flex items-center gap-2.5 rounded-xl py-2 text-left transition-colors hover:bg-[var(--surface)] {collapsed ?'justify-center px-0':'px-2.5'}"
         title={pl.name}
         aria-label={collapsed ? pl.name : undefined}
         onclick={() => player.openLocalPlaylist(pl.id)}
@@ -159,7 +141,7 @@
         {#if !collapsed}
           <span class="min-w-0 flex-1">
             <span class="block text-[13px] font-semibold truncate">{pl.name}</span>
-            <span class="block text-[11px] text-[var(--text-muted)] numeric">
+            <span class="block text-2xs text-[var(--text-muted)] numeric">
               {pl.tracks.length === 1
                 ? t("collection.song_one")
                 : t("collection.song_many", { count: pl.tracks.length })}
@@ -170,14 +152,10 @@
     {/each}
   </div>
 
-  <div class="shrink-0 p-3 pt-2 border-t border-[var(--border)]">
+  <div class="shrink-0 p-3 pt-2 border-t border-[var(--border-hairline)]">
     <button
       type="button"
-      class="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed
-        ? 'justify-center px-0'
-        : ''} {isSettings
-        ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm'
-        : 'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
+      class="w-full flex items-center gap-3 rounded-xl py-2.5 text-[13.5px] font-semibold transition-[transform,background-color,color] active:scale-[0.98] {collapsed ?'justify-center px-0':'px-3'} {isSettings ?'bg-[var(--accent-soft)] text-[var(--accent-bright)] shadow-sm':'text-[var(--text-muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]'}"
       title={t("header.settings")}
       aria-label={collapsed ? t("header.settings") : undefined}
       aria-current={isSettings ? "page" : undefined}

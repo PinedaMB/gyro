@@ -44,15 +44,13 @@
 
 <button
   type="button"
-  class={variant === "circle"
-    ? `group p-2.5 rounded-2xl hover:bg-[var(--surface-hover)] flex flex-col items-center text-center gap-2 transition-colors active:scale-[0.985] ${className}`
-    : `group p-2 rounded-2xl hover:bg-[var(--surface-hover)] text-left flex flex-col gap-2 transition-colors active:scale-[0.985] ${className}`}
+  class={variant ==="circle"? `group p-2 rounded-2xl hover:bg-[var(--surface)] flex flex-col items-center text-center gap-2.5 transition-colors active:scale-[0.985] ${className}` : `group p-1.5 rounded-2xl hover:bg-[var(--surface)] text-left flex flex-col gap-2.5 transition-colors active:scale-[0.985] ${className}`}
   {onclick}
   {oncontextmenu}
 >
   {#if variant === "circle"}
     <div
-      class="relative w-full aspect-square rounded-full overflow-hidden border border-[var(--border)] [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-square rounded-full overflow-hidden bg-[var(--surface)] shadow-card"
     >
       <CoverImage
         class="w-full h-full transition-transform duration-300 group-hover:scale-[1.04]"
@@ -63,7 +61,7 @@
         targetPx={256}
       />
     </div>
-    <strong class="w-full text-[13.5px] font-bold truncate {active ? 'text-[var(--accent-bright)]' : ''}">
+    <strong class="w-full text-[13.5px] font-bold truncate {active ?'text-[var(--accent-bright)]':''}">
       {title}
     </strong>
     {#if subtitle}
@@ -73,7 +71,7 @@
     {/if}
   {:else if variant === "video"}
     <div
-      class="relative w-full aspect-video rounded-xl overflow-hidden bg-black/40 border border-[var(--border)] [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-video rounded-xl overflow-hidden bg-black/40 shadow-card"
     >
       <CoverImage
         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -110,9 +108,7 @@
     </div>
     <div class="px-0.5 space-y-0.5 min-w-0 w-full">
       <strong
-        class="block w-full text-[13.5px] md:text-[14px] font-bold {wrapTitleOnMobile
-          ? 'max-md:line-clamp-2 max-md:leading-snug max-md:whitespace-normal md:truncate'
-          : 'truncate'} {active ? 'text-[var(--accent-bright)]' : ''}"
+        class="block w-full text-[13.5px] md:text-[14px] font-bold {wrapTitleOnMobile ?'line-clamp-2 leading-snug whitespace-normal md:line-clamp-none md:leading-normal md:truncate':'truncate'} {active ?'text-[var(--accent-bright)]':''}"
       >
         {title}
       </strong>
@@ -124,7 +120,7 @@
     </div>
   {:else}
     <div
-      class="relative w-full aspect-square rounded-xl overflow-hidden border border-[var(--border)] [box-shadow:var(--shadow-card)]"
+      class="relative w-full aspect-square rounded-xl overflow-hidden bg-[var(--surface)] shadow-card"
     >
       <CoverImage
         class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -144,9 +140,7 @@
       {#if showPlayButton}
         <span
           aria-hidden="true"
-          class="absolute bottom-2 right-2 w-9 h-9 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-[var(--accent-ink,#ffffff)] shadow-lg transition-[transform,opacity] {active
-            ? 'opacity-100 scale-100'
-            : 'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0'}"
+          class="absolute bottom-2 right-2 w-9 h-9 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-[var(--accent-ink,#ffffff)] shadow-lg transition-[transform,opacity] {active ?'opacity-100 scale-100':'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus-visible:opacity-100 group-focus-visible:translate-y-0'}"
         >
           {#if active && playing}
             <EqBars size="sm" />
@@ -160,9 +154,7 @@
     </div>
     <div class="px-0.5 space-y-0.5 min-w-0 w-full">
       <strong
-        class="block w-full text-[13.5px] md:text-[14px] font-bold {wrapTitleOnMobile
-          ? 'max-md:line-clamp-2 max-md:leading-snug max-md:whitespace-normal md:truncate'
-          : 'truncate'} {active ? 'text-[var(--accent-bright)]' : ''}"
+        class="block w-full text-[13.5px] md:text-[14px] font-bold {wrapTitleOnMobile ?'line-clamp-2 leading-snug whitespace-normal md:line-clamp-none md:leading-normal md:truncate':'truncate'} {active ?'text-[var(--accent-bright)]':''}"
       >
         {title}
       </strong>

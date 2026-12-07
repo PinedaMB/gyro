@@ -31,7 +31,7 @@
   {#if device.isMobile}
     <div
       transition:fade={{ duration: 150 }}
-      class="fixed inset-0 z-[99] bg-black/65"
+      class="fixed inset-0 z-[var(--z-menu)] bg-[var(--scrim)]"
       role="presentation"
       onclick={() => contextMenu.close()}
     ></div>
@@ -42,9 +42,7 @@
     in:fly={{ y: device.isMobile ? 260 : -4, duration: device.isMobile ? 210 : 110, easing: cubicOut }}
     out:fly={{ y: device.isMobile ? 220 : 0, duration: device.isMobile ? 150 : 90, opacity: device.isMobile ? 1 : 0, easing: cubicOut }}
     role="menu"
-    class={device.isMobile
-      ? "fixed inset-x-0 bottom-0 z-[100] max-h-[82vh] overflow-y-auto scroll-y rounded-t-[26px] bg-[var(--bg-elevated)] border-t border-[var(--border-strong)] [box-shadow:var(--shadow-sheet)] px-3.5 pt-2.5 select-none text-[14.5px]"
-      : "fixed z-[100] w-[248px] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] [box-shadow:var(--shadow-popover)] p-1.5 select-none text-[13px]"}
+    class={device.isMobile ?"fixed inset-x-0 bottom-0 z-[var(--z-menu)] max-h-[82vh] scroll-y rounded-t-[26px] bg-[var(--bg-elevated)] border-t border-[var(--border-strong)] shadow-sheet px-3.5 pt-2.5 select-none text-[14.5px]":"fixed z-[var(--z-menu)] w-[248px] max-w-[calc(100vw-16px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover p-1.5 select-none text-[13px]"}
     style={device.isMobile
       ? "padding-bottom: calc(1.15rem + var(--safe-bottom));"
       : `left: ${contextMenu.x}px; top: ${contextMenu.y}px;`}

@@ -92,7 +92,7 @@
             void player.loadGenres(true);
           }}
         >
-          <RefreshCw size={16} class={player.homeLoading ? "animate-spin" : ""} />
+          <RefreshCw size={16} class={player.homeLoading ?"animate-spin":""} />
           {#if countryChanged && !player.homeLoading}
             <span class="w-2 h-2 rounded-full bg-[var(--accent-bright)] absolute top-1 right-1"></span>
           {/if}

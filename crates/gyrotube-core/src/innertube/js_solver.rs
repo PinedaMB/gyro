@@ -46,9 +46,9 @@ impl JsChallengeSolver {
         #[cfg(not(feature = "js-solver"))]
         {
             let _ = (http, signature_cipher, transform_n);
-            return direct_url
+            direct_url
                 .map(str::to_string)
-                .ok_or_else(|| "JS solver feature is disabled".to_string());
+                .ok_or_else(|| "JS solver feature is disabled".to_string())
         }
 
         #[cfg(feature = "js-solver")]

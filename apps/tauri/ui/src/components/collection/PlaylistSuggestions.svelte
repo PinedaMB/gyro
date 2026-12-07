@@ -99,7 +99,7 @@
 </script>
 
 {#if supportsSuggestions && !player.isOffline && (visibleSuggestions.length > 0 || loadingSuggestions)}
-  <div class="mt-8 pt-6 border-t border-[var(--border)] space-y-2.5">
+  <div class="mt-8 pt-6 border-t border-[var(--border-hairline)] space-y-2.5">
     <div class="flex items-center justify-between gap-2 px-2">
       <h3 class="text-[16px] font-bold tracking-[-0.015em] text-[var(--text)]">
         {t("header.suggestions")}
@@ -107,10 +107,10 @@
       <button
         type="button"
         disabled={loadingSuggestions}
-        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors disabled:opacity-50 active:scale-95"
+        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors disabled:opacity-50 active:scale-95"
         onclick={() => void fetchSuggestions(true)}
       >
-        <RefreshCw size={12} class={loadingSuggestions ? "animate-spin" : ""} />
+        <RefreshCw size={12} class={loadingSuggestions ?"animate-spin":""} />
         <span>{t("collection.enhance_refresh")}</span>
       </button>
     </div>
@@ -130,9 +130,7 @@
       </div>
     {:else}
       <div
-        class="track-list transition-opacity duration-200 {loadingSuggestions
-          ? 'opacity-55 pointer-events-none'
-          : ''}"
+        class="track-list transition-opacity duration-200 {loadingSuggestions ?'opacity-55 pointer-events-none':''}"
       >
         {#each visibleSuggestions as sug (sug.id)}
           <TrackRow
@@ -143,7 +141,7 @@
             {#snippet trailing()}
               <button
                 type="button"
-                class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--accent)] border border-[var(--border)] hover:border-[var(--accent)] text-[var(--text-muted)] hover:text-white shrink-0 transition-all active:scale-95"
+                class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--accent)] text-[var(--text-muted)] hover:text-white shrink-0 transition-all active:scale-95"
                 title={mode === "favorites" ? t("player.favorite_add") : t("collection.enhance_add")}
                 onclick={() => {
                   if (mode === "favorites") {

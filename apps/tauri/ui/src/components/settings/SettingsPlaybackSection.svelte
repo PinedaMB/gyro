@@ -60,7 +60,7 @@
       {#snippet control()}
         <input
           id="settings-crossfade"
-          class="w-full sm:w-44 !h-1.5 shrink-0"
+          class="w-full sm:w-44 h-1.5 shrink-0"
           type="range"
           min="0"
           max="10"

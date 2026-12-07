@@ -193,6 +193,8 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    color: transparent;
+    font-size: 0;
     opacity: 0;
     transition: opacity 180ms ease-out;
   }

@@ -27,6 +27,7 @@
   import AlbumSidebarHero from "./album/AlbumSidebarHero.svelte";
   import AlbumTrackList from "./album/AlbumTrackList.svelte";
   import OfflineState from "./OfflineState.svelte";
+  import PageContainer from "./ui/PageContainer.svelte";
 
   let {
     id,
@@ -109,19 +110,19 @@
 
   let glowStyle = $derived(
     albumRgb
-      ? `background-image: radial-gradient(ellipse 75% 48% at 24% 26%, rgba(${albumRgb[0]}, ${albumRgb[1]}, ${albumRgb[2]}, 0.22) 0%, rgba(${albumRgb[0]}, ${albumRgb[1]}, ${albumRgb[2]}, 0.07) 48%, transparent 78%);`
+      ? `background-image: radial-gradient(ellipse 85% 52% at 18% 18%, rgba(${albumRgb[0]}, ${albumRgb[1]}, ${albumRgb[2]}, 0.26) 0%, rgba(${albumRgb[0]}, ${albumRgb[1]}, ${albumRgb[2]}, 0.09) 46%, transparent 76%);`
       : "",
   );
 </script>
 
 <div bind:this={rootEl} class="w-full min-h-full" style={player.isOffline ? "" : glowStyle}>
   {#if player.isOffline}
-    <div class="page-clamp">
+    <PageContainer>
       <OfflineState />
-    </div>
+    </PageContainer>
   {:else}
-    <div class="w-full max-w-[1280px] mx-auto px-4 sm:px-8 pt-[calc(0.75rem+var(--safe-top))] sm:pt-6 pb-36 md:pb-28">
-      <div class="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-8 lg:gap-12 items-start">
+    <PageContainer size="wide" padding="detail" bottomSpace="detail">
+      <div class="flex flex-col gap-7">
         <AlbumSidebarHero
           {id}
           title={resolvedTitle}
@@ -133,10 +134,11 @@
 
         <AlbumTrackList
           title={resolvedTitle}
+          {isPlaylist}
           {tracks}
           {loading}
         />
       </div>
-    </div>
+    </PageContainer>
   {/if}
 </div>

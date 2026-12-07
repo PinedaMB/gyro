@@ -78,7 +78,7 @@
 
   const SIZE_CLASSES: Record<"xs" | "sm" | "md" | "lg", string> = {
     xs: "w-6 h-6 text-[10px]",
-    sm: "w-8 h-8 text-[11px]",
+    sm: "w-8 h-8 text-2xs",
     md: "w-10 h-10 text-[13px]",
     lg: "w-14 h-14 text-[17px]",
   };
@@ -129,9 +129,7 @@
 </script>
 
 <span
-  class="relative inline-flex items-center justify-center rounded-full overflow-hidden shrink-0 select-none font-extrabold text-white shadow-sm {SIZE_CLASSES[size]} {ring
-    ? 'ring-2 ring-[var(--bg-elevated)]'
-    : ''} {isHost ? 'ring-2 ring-[var(--gold)]/85' : ''} {extraClass}"
+  class="relative inline-flex items-center justify-center rounded-full overflow-hidden shrink-0 select-none font-extrabold text-white shadow-sm {SIZE_CLASSES[size]} {ring ?'ring-2 ring-[var(--bg-elevated)]':''} {isHost ?'ring-2 ring-[var(--gold)]/85':''} {extraClass}"
   style={!showImg ? `background: ${bgGradient};` : "background: #ffffff;"}
   title={cleanName}
 >

@@ -109,7 +109,7 @@
         <div class="text-[12px] text-[var(--text-muted)] leading-snug">
           {t("settings.spin_profile_sub")}
         </div>
-        <div class="text-[11px] text-[var(--text-muted)]/75 mt-0.5">
+        <div class="text-2xs text-[var(--text-muted)]/75 mt-0.5">
           {t("settings.spin_avatar_hint")}
         </div>
       </div>
@@ -127,7 +127,7 @@
       {#if draftAvatar}
         <button
           type="button"
-          class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400"
+          class="pill-btn hover:bg-red-500/20 hover:text-red-400"
           onclick={() => (draftAvatar = null)}
         >
           <Trash2 size={13} />
@@ -161,7 +161,7 @@
         enterkeyhint="done"
         value={draftName}
         placeholder={t("spin.display_name_placeholder")}
-        class="w-full sm:w-56 px-3 py-2 rounded-xl bg-[var(--bg)]/65 border border-[var(--border)] focus:border-[var(--accent-border)] text-[13px] font-semibold text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/60 transition-colors"
+        class="w-full sm:w-56 px-3 py-2 rounded-xl bg-[var(--bg)]/65 border border-transparent focus:border-[var(--accent-border)] text-[13px] font-semibold text-[var(--text)] outline-none placeholder:text-[var(--text-muted)]/60 transition-colors"
         oninput={(e) => (draftName = (e.currentTarget as HTMLInputElement).value.slice(0, 28))}
         onkeydown={(e) => {
           if (e.key === "Enter" && isDirty) {

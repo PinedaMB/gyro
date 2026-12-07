@@ -48,19 +48,17 @@
 </script>
 
 <section
-  class="rounded-2xl border border-[var(--border)] p-4 sm:p-5 shadow-[0_14px_38px_rgba(0,0,0,0.34)] relative overflow-hidden"
+  class="rounded-2xl p-4 sm:p-5 shadow-[0_14px_38px_rgba(0,0,0,0.34)] relative overflow-hidden"
   style="background: linear-gradient(160deg, rgba(16, 185, 129, 0.14) 0%, var(--bg-elevated) 58%);"
   aria-label={sg("now.label")}
 >
   <div class="flex items-center justify-between gap-2 mb-3.5">
-    <span class="text-[11px] font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
+    <span class="text-2xs font-bold uppercase tracking-[0.09em] text-[var(--text-muted)]">
       {sg("now.label")}
     </span>
     {#if nowPlaying}
       <span
-        class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full {isPlaying
-          ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-          : 'bg-white/[0.06] text-[var(--text-muted)]'}"
+        class="inline-flex items-center gap-1.5 text-2xs font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded-full {isPlaying ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-white/[0.06] text-[var(--text-muted)]'}"
       >
         {#if isPlaying}
           <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-bright)] animate-pulse"></span>
@@ -158,9 +156,7 @@
     <div class="w-full flex flex-col items-center gap-2.5">
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold border transition-all active:scale-95 {listenHere
-          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
-          : 'bg-white/[0.06] border-white/[0.12] text-[var(--text)] hover:bg-white/[0.12]'}"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[13px] font-semibold border transition-all active:scale-95 {listenHere ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-white/[0.06] border-white/[0.12] text-[var(--text)] hover:bg-white/[0.12]'}"
         onclick={onToggleListen}
       >
         {#if listenHere}
@@ -194,7 +190,7 @@
             aria-label={sg("now.local_volume")}
             oninput={(e) => onVolumeChange(Number((e.currentTarget as HTMLInputElement).value))}
           />
-          <span class="text-[11px] font-semibold text-[var(--text-muted)] numeric w-8 text-right">
+          <span class="text-2xs font-semibold text-[var(--text-muted)] numeric w-8 text-right">
             {Math.round(localVolume * 100)}%
           </span>
         </div>

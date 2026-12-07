@@ -38,22 +38,22 @@
 </script>
 
 {#if items.length > 0}
-  <section class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 mb-6 max-md:mb-5">
+  <section class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 mb-5 md:mb-6">
     {#each items as item, idx (item.kind === "favorites" ? "fav" : item.kind === "playlist" ? item.playlist.id : `tr:${item.track.id}:${idx}`)}
       {#if item.kind === "favorites"}
         <div
           role="button"
           tabindex="0"
-          class="group flex items-center gap-2.5 sm:gap-3 pr-2.5 rounded-xl overflow-hidden border border-[var(--border)] hover:border-[var(--border-strong)] bg-[var(--card-bg)] cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
+          class="group flex items-center gap-3 p-2.5 rounded-2xl bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)] cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
           style="box-shadow: var(--card-shadow);"
           onclick={() => player.openLocalPlaylist("favorites")}
           onkeydown={(e) => e.key === "Enter" && player.openLocalPlaylist("favorites")}
         >
           <span
-            class="w-13 h-13 sm:w-14 sm:h-14 shrink-0 inline-flex items-center justify-center text-white"
-            style="background: linear-gradient(135deg, #e01b24, #ff6b81);"
+            class="w-11 h-11 rounded-xl shrink-0 inline-flex items-center justify-center text-[var(--accent-ink,#ffffff)] shadow-sm"
+            style="background: linear-gradient(135deg, var(--accent-bright), var(--accent));"
           >
-            <Heart size={20} fill="currentColor" />
+            <Heart size={19} fill="currentColor" />
           </span>
           <div class="min-w-0 flex-1 py-1.5">
             <div class="flex items-center gap-1">
@@ -86,13 +86,13 @@
         <div
           role="button"
           tabindex="0"
-          class="group flex items-center gap-2.5 sm:gap-3 pr-2.5 rounded-xl overflow-hidden border border-[var(--border)] hover:border-[var(--border-strong)] bg-[var(--card-bg)] cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
+          class="group flex items-center gap-3 p-2.5 rounded-2xl bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)] cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
           style="box-shadow: var(--card-shadow);"
           onclick={() => player.openLocalPlaylist(pl.id)}
           onkeydown={(e) => e.key === "Enter" && player.openLocalPlaylist(pl.id)}
         >
           <span
-            class="w-13 h-13 sm:w-14 sm:h-14 shrink-0 inline-flex items-center justify-center text-white overflow-hidden"
+            class="w-11 h-11 rounded-xl shrink-0 inline-flex items-center justify-center text-white overflow-hidden shadow-sm"
             style="background: {accent};"
           >
             {#if pl.cover_path}
@@ -134,9 +134,7 @@
         {@const playing = active && player.isPlaying}
         <button
           type="button"
-          class="group flex items-center gap-2.5 sm:gap-3 pr-2.5 rounded-xl overflow-hidden border text-left transition-all duration-150 hover:-translate-y-0.5 {active
-            ? 'border-[var(--accent-border)]/70 bg-[var(--accent-soft)]'
-            : 'border-[var(--border)] hover:border-[var(--border-strong)] bg-[var(--card-bg)]'}"
+          class="group flex items-center gap-3 p-2.5 rounded-2xl text-left transition-all duration-150 hover:-translate-y-0.5 {active ?'bg-[var(--accent-soft)]':'bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)]'}"
           style="box-shadow: var(--card-shadow);"
           onclick={() => player.replaceQueueAndPlay([tr], 0, tr.title)}
           oncontextmenu={(e) => {
@@ -146,13 +144,13 @@
           }}
         >
           <CoverImage
-            class="w-13 h-13 sm:w-14 sm:h-14 shrink-0 !rounded-none"
+            class="w-11 h-11 shrink-0 rounded-xl shadow-sm"
             src={player.trackCoverUrl(tr, false)}
             fallbackSrc={player.offlineCoverUrl(tr.id)}
             alt={tr.title}
           />
           <div class="min-w-0 flex-1 py-1.5">
-            <strong class="block text-[13px] sm:text-[13.5px] font-bold truncate {active ? 'text-[var(--accent-bright)]' : ''}">
+            <strong class="block text-[13px] sm:text-[13.5px] font-bold truncate {active ?'text-[var(--accent-bright)]':''}">
               {tr.title}
             </strong>
             <span class="flex items-center gap-1 text-[11.5px] text-[var(--text-muted)]">
@@ -168,9 +166,7 @@
             </span>
           </div>
           <span
-            class="{active
-              ? 'inline-flex opacity-100'
-              : 'hidden sm:inline-flex opacity-0 group-hover:opacity-100'} w-7 h-7 sm:w-8 sm:h-8 rounded-full items-center justify-center shrink-0 bg-[var(--accent)] text-white shadow-md transition-all"
+            class="{active ?'inline-flex opacity-100':'hidden sm:inline-flex opacity-0 group-hover:opacity-100'} w-7 h-7 sm:w-8 sm:h-8 rounded-full items-center justify-center shrink-0 bg-[var(--accent)] text-white shadow-md transition-all"
             aria-hidden="true"
           >
             {#if playing}

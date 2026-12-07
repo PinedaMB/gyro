@@ -103,11 +103,11 @@
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <button type="button" class="pill-btn !px-3.5" onclick={() => (spotifyImportOpen = true)}>
+        <button type="button" class="pill-btn px-3.5" onclick={() => (spotifyImportOpen = true)}>
           <Download size={14} />
           {t("spotify_import.button")}
         </button>
-        <button type="button" class="pill-btn primary !px-3.5 sm:!px-4" onclick={openCreateModal}>
+        <button type="button" class="pill-btn primary px-3.5 sm:px-4" onclick={openCreateModal}>
           <Plus size={15} />
           {t("collection.new_playlist")}
         </button>

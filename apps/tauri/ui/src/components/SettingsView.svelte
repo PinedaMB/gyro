@@ -23,6 +23,8 @@
   import SettingsSpinProfileSection from "./settings/SettingsSpinProfileSection.svelte";
   import SettingsStorageSection from "./settings/SettingsStorageSection.svelte";
   import SpinAvatar from "./spin/SpinAvatar.svelte";
+  import IconButton from "./ui/IconButton.svelte";
+  import PageContainer from "./ui/PageContainer.svelte";
 
   let cacheBytes = $state(0);
   let downloadsBytes = $state(0);
@@ -194,29 +196,27 @@
     routeSection ? (categories.find((c) => c.id === routeSection) ?? null) : null,
   );
 
-  let mobileBottomSpace = $derived(
-    player.isSpinActive || (!player.sidebarOpen && Boolean(player.currentTrack))
-      ? "!pb-24 md:!pb-28"
-      : "!pb-10 md:!pb-28",
+  let hasMobileBottomBar = $derived(
+    player.isSpinActive || (!player.sidebarOpen && Boolean(player.currentTrack)),
   );
 </script>
 
-<div class="page-clamp !max-w-[960px] space-y-5 {mobileBottomSpace}">
+<PageContainer size="narrow" bottomSpace={hasMobileBottomBar ? "tall" : "default"} class="space-y-5">
   <header class="flex items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
-      <button
-        type="button"
-        class="w-9 h-9 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-all active:scale-95 shrink-0"
+      <IconButton
+        variant="surface"
+        class="text-[var(--text-muted)] hover:text-[var(--text)]"
         title={t("nav.back")}
         aria-label={t("nav.back")}
         onclick={() => player.goBack()}
       >
         <ArrowLeft size={16} />
-      </button>
+      </IconButton>
       <div class="min-w-0">
         {#if activeMobileCategory}
           <div class="md:hidden">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)] leading-none">
+            <div class="text-2xs font-semibold uppercase tracking-wider text-[var(--text-muted)] leading-none">
               {t("settings.title")}
             </div>
             <h1 class="text-[21px] font-extrabold tracking-[-0.02em] leading-tight truncate mt-0.5">
@@ -236,9 +236,7 @@
 
     <button
       type="button"
-      class="px-2.5 py-1 rounded-full text-[11px] font-bold numeric shrink-0 transition-colors {updater.status === 'available'
-        ? 'bg-[var(--accent-soft)] border border-[var(--accent-border)] text-[var(--accent-bright)]'
-        : 'bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)]'}"
+      class="px-2.5 py-1 rounded-full text-2xs font-bold numeric shrink-0 transition-colors {updater.status ==='available'?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] text-[var(--text-muted)]'}"
       onclick={() => {
         const isDesktop = typeof window !== "undefined" && window.innerWidth >= 768;
         player.openSettingsSection("about", !isDesktop);
@@ -248,8 +246,8 @@
     </button>
   </header>
 
-  <div class={activeMobileCategory ? "hidden md:block" : ""}>
-    <div class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-[var(--surface)] border border-[var(--border)] focus-within:border-[var(--accent-border)] transition-colors">
+  <div class={activeMobileCategory ?"hidden md:block":""}>
+    <div class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-[var(--surface)] border border-transparent focus-within:border-[var(--accent-border)] transition-colors">
       <Search size={15} class="text-[var(--text-muted)] shrink-0" />
       <input
         type="search"
@@ -259,15 +257,15 @@
         class="flex-1 min-w-0 bg-transparent text-[13.5px] text-[var(--text)] placeholder:text-[var(--text-muted)]/65 outline-none"
       />
       {#if searchQuery}
-        <button
-          type="button"
-          class="icon-btn !w-6 !h-6 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
+        <IconButton
+          size="xs"
+          class="text-[var(--text-muted)] hover:text-[var(--text)]"
           title={t("header.clear")}
           aria-label={t("header.clear")}
           onclick={() => (searchQuery = "")}
         >
           <X size={13} />
-        </button>
+        </IconButton>
       {/if}
     </div>
   </div>
@@ -293,11 +291,11 @@
         <SettingsAboutSection />
       {/if}
     {:else if filteredCategories.length === 0}
-      <div class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-8 text-center text-[13px] text-[var(--text-muted)]">
+      <div class="rounded-2xl bg-[var(--surface)] p-8 text-center text-[13px] text-[var(--text-muted)]">
         {t("settings.search_empty", { query: searchQuery.trim() })}
       </div>
     {:else}
-      <nav aria-label={t("settings.categories_label")} class="rounded-2xl bg-[var(--surface)] border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden" style="box-shadow: var(--card-shadow);">
+      <nav aria-label={t("settings.categories_label")} class="rounded-2xl bg-[var(--surface)] divide-y divide-[var(--border)] overflow-hidden" style="box-shadow: var(--card-shadow);">
         {#each filteredCategories as cat (cat.id)}
           {@const Icon = cat.icon}
           <button
@@ -316,7 +314,7 @@
                   size="sm"
                 />
               {:else}
-                <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
+                <span class="w-9 h-9 rounded-xl bg-[var(--bg)]/60 inline-flex items-center justify-center text-[var(--accent-bright)] shrink-0">
                   <Icon size={17} />
                 </span>
               {/if}
@@ -346,8 +344,7 @@
   <div class="hidden md:grid md:grid-cols-[248px_minmax(0,1fr)] md:gap-6 md:items-start">
     <nav
       aria-label={t("settings.categories_label")}
-      class="sticky top-4 rounded-2xl bg-[var(--surface)] border border-[var(--border)] p-1.5 space-y-1"
-      style="box-shadow: var(--card-shadow);"
+      class="sticky top-4 rounded-2xl bg-[var(--surface-panel)] shadow-card p-1.5 space-y-1"
     >
       {#if filteredCategories.length === 0}
         <p class="px-3 py-4 text-[12px] text-[var(--text-muted)] text-center">
@@ -359,9 +356,7 @@
           {@const active = effectiveDesktopSection === cat.id}
           <button
             type="button"
-            class="w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors border {active
-              ? 'bg-[var(--accent-soft)] border-[var(--accent-border)]/50 text-[var(--text)]'
-              : 'border-transparent hover:bg-[var(--surface-hover)]/70 text-[var(--text-muted)] hover:text-[var(--text)]'}"
+            class="w-full px-3 py-2.5 rounded-xl flex items-center gap-3 text-left transition-colors {active ?'bg-[var(--accent-soft)] text-[var(--text)]':'hover:bg-[var(--surface-hover)]/70 text-[var(--text-muted)] hover:text-[var(--text)]'}"
             onclick={() => player.openSettingsSection(cat.id, false)}
           >
             {#if cat.id === "spin" && spinConfigured}
@@ -372,9 +367,7 @@
               />
             {:else}
               <span
-                class="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 {active
-                  ? 'bg-[var(--accent)]/15 text-[var(--accent-bright)]'
-                  : 'bg-[var(--bg)]/55 text-[var(--text-muted)]'}"
+                class="w-8 h-8 rounded-xl inline-flex items-center justify-center shrink-0 {active ?'bg-[var(--accent)]/15 text-[var(--accent-bright)]':'bg-[var(--bg)]/55 text-[var(--text-muted)]'}"
               >
                 <Icon size={16} />
               </span>
@@ -388,7 +381,7 @@
                   <span class="w-1.5 h-1.5 rounded-full bg-[var(--gold-bright)] shrink-0"></span>
                 {/if}
               </div>
-              <div class="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+              <div class="text-2xs text-[var(--text-muted)] truncate mt-0.5">
                 {cat.summary}
               </div>
             </div>
@@ -418,4 +411,4 @@
       {/if}
     </div>
   </div>
-</div>
+</PageContainer>

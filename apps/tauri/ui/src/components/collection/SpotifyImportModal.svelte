@@ -199,7 +199,7 @@
       </div>
       <button
         type="button"
-        class="icon-btn !w-8 !h-8 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
+        class="icon-btn w-8 h-8 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
         aria-label={t("lyrics.cancel")}
         onclick={handleClose}
       >
@@ -225,12 +225,12 @@
               type="url"
               bind:value={spotifyUrl}
               placeholder="https://open.spotify.com/playlist/..."
-              class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] focus:border-[var(--accent-border)] text-[13px] text-[var(--text)] outline-none"
+              class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-[var(--surface)] border border-transparent focus:border-[var(--accent-border)] text-[13px] text-[var(--text)] outline-none"
               onkeydown={(e) => e.key === "Enter" && void loadSpotifyLink()}
             />
             <button
               type="button"
-              class="pill-btn primary !px-4 shrink-0"
+              class="pill-btn primary px-4 shrink-0"
               disabled={!spotifyUrl.trim() || fetching}
               onclick={() => void loadSpotifyLink()}
             >
@@ -248,7 +248,7 @@
         <div class="space-y-2">
           <button
             type="button"
-            class="w-full py-5 px-4 rounded-2xl border border-dashed border-[var(--border-strong)] hover:border-[var(--accent-border)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] flex flex-col items-center justify-center gap-2 transition-colors"
+            class="w-full py-5 px-4 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] flex flex-col items-center justify-center gap-2 transition-colors"
             onclick={() => fileInputEl?.click()}
           >
             <Upload size={20} class="text-[var(--accent-bright)]" />
@@ -275,7 +275,7 @@
     {/if}
 
     {#if queuedTracks.length > 0}
-      <div class="p-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--border)] space-y-3">
+      <div class="p-3.5 rounded-2xl bg-[var(--surface)] space-y-3">
         <div class="flex items-center gap-3">
           <span class="w-10 h-10 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-bright)] inline-flex items-center justify-center shrink-0">
             <Music2 size={18} />
@@ -286,7 +286,7 @@
               bind:value={playlistName}
               disabled={importing}
               placeholder={t("collection.modal_name_ph")}
-              class="w-full px-2.5 py-1 rounded-lg bg-[var(--bg)]/60 border border-[var(--border)] focus:border-[var(--accent-border)] text-[13.5px] font-bold text-[var(--text)] outline-none"
+              class="w-full px-2.5 py-1 rounded-lg bg-[var(--bg)]/60 border border-transparent focus:border-[var(--accent-border)] text-[13.5px] font-bold text-[var(--text)] outline-none"
             />
             <div class="text-[12px] text-[var(--text-muted)] numeric px-0.5">
               {t("spotify_import.tracks_ready", { count: queuedTracks.length })}
@@ -321,7 +321,7 @@
       </button>
       <button
         type="button"
-        class="pill-btn primary !px-4"
+        class="pill-btn primary px-4"
         disabled={queuedTracks.length === 0 || importing || fetching}
         onclick={() => void startImport()}
       >

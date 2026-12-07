@@ -207,7 +207,7 @@
 </script>
 
 {#snippet renderWords(words: LyricWord[])}
-  {#each groupKaraokeWords(words) as cluster, cIdx}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ? "karaoke-word-nowrap" : "karaoke-word-group"}>{#each cluster.segments as seg, sIdx}{#if hasJoiningScript(seg.text)}<span
+  {#each groupKaraokeWords(words) as cluster, cIdx}{#if cluster.kind === "space"}{cluster.text}{:else}<span class={cluster.nowrap ?"karaoke-word-nowrap":"karaoke-word-group"}>{#each cluster.segments as seg, sIdx}{#if hasJoiningScript(seg.text)}<span
           class="karaoke-word-pending"
           data-k-key={`${cIdx}:${sIdx}`}
         >{seg.text}</span>{:else}{#each seg.chars as ch, offset (offset)}<span
@@ -224,7 +224,7 @@
   {line.text}
 {/if}
 {#if line.bg_text}
-  <span class="{isParty ? 'party-bg-subline mt-1' : 'sb-bg-subline mt-0.5'} block">
+  <span class="{isParty ?'party-bg-subline mt-1':'sb-bg-subline mt-0.5'} block">
     {#if active && line.bg_words && line.bg_words.length > 0}
       <span bind:this={bgContainer}>
         {@render renderWords(line.bg_words)}
@@ -236,18 +236,14 @@
 {/if}
 {#if showRomanization && line.romanized}
   <span
-    class="block font-medium leading-snug text-[var(--text-muted)] {isParty
-      ? 'text-[14px] lg:text-[17px] mt-1'
-      : 'text-[12px] mt-0.5'}"
+    class="block font-medium leading-snug text-[var(--text-muted)] {isParty ?'text-[14px] lg:text-[17px] mt-1':'text-[12px] mt-0.5'}"
   >
     {line.romanized}
   </span>
 {/if}
 {#if showTranslation && resolvedTranslation}
   <span
-    class="block font-medium leading-snug text-[var(--accent-bright)]/85 {isParty
-      ? 'text-[15px] lg:text-[18px] mt-1'
-      : 'text-[12.5px] mt-0.5'}"
+    class="block font-medium leading-snug text-[var(--accent-bright)]/85 {isParty ?'text-[15px] lg:text-[18px] mt-1':'text-[12.5px] mt-0.5'}"
   >
     {resolvedTranslation}
   </span>

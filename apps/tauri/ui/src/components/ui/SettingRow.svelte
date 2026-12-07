@@ -32,19 +32,12 @@
 
 {#snippet topContent()}
   <div
-    class={stackOnMobile
-      ? "flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-      : "flex items-center justify-between gap-3 sm:gap-4"}
+    class={stackOnMobile ?"flex flex-col sm:flex-row sm:items-center justify-between gap-3":"flex items-center justify-between gap-3 sm:gap-4"}
   >
     <div class="flex items-center gap-3 min-w-0 flex-1">
       {#if icon}
         <span
-          class="{dense
-            ? 'w-8 h-8'
-            : 'w-9 h-9'} rounded-xl bg-[var(--bg)]/60 border border-[var(--border)] inline-flex items-center justify-center shrink-0 {iconTone ===
-          'muted'
-            ? 'text-[var(--text-muted)]'
-            : 'text-[var(--accent-bright)]'}"
+          class="{dense ?'w-8 h-8':'w-9 h-9'} rounded-xl bg-[var(--bg)]/60 inline-flex items-center justify-center shrink-0 {iconTone ==='muted'?'text-[var(--text-muted)]':'text-[var(--accent-bright)]'}"
           aria-hidden="true"
         >
           {@render icon()}
@@ -54,22 +47,18 @@
         {#if titleFor}
           <label
             for={titleFor}
-            class="block font-semibold leading-snug cursor-pointer {dense
-              ? 'text-[13.5px]'
-              : 'text-[14px]'}"
+            class="block font-semibold leading-snug cursor-pointer {dense ?'text-[13.5px]':'text-[14px]'}"
           >
             {title}
           </label>
         {:else}
-          <div class="font-semibold leading-snug {dense ? 'text-[13.5px]' : 'text-[14px]'}">
+          <div class="font-semibold leading-snug {dense ?'text-[13.5px]':'text-[14px]'}">
             {title}
           </div>
         {/if}
         {#if subtitle}
           <div
-            class="text-[12px] text-[var(--text-muted)] leading-snug {subtitleNumeric
-              ? 'numeric'
-              : ''}"
+            class="text-[12px] text-[var(--text-muted)] leading-snug {subtitleNumeric ?'numeric':''}"
           >
             {subtitle}
           </div>
@@ -77,7 +66,7 @@
       </div>
     </div>
     {#if control}
-      <div class="shrink-0 {stackOnMobile ? 'flex sm:justify-end w-full sm:w-auto' : ''}">
+      <div class="shrink-0 {stackOnMobile ?'flex sm:justify-end w-full sm:w-auto':''}">
         {@render control()}
       </div>
     {/if}
@@ -85,9 +74,7 @@
 {/snippet}
 
 <div
-  class="{dense
-    ? 'p-3.5'
-    : 'p-3.5 sm:p-4'} transition-colors hover:bg-[var(--surface-hover)]/35 {className}"
+  class="{dense ?'p-3.5':'p-3.5 sm:p-4'} transition-colors hover:bg-[var(--surface-hover)]/35 {className}"
 >
   {#if extra}
     <div class="space-y-3">
