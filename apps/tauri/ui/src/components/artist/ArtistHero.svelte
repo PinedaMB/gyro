@@ -76,7 +76,6 @@
   );
 </script>
 
-<!-- Mobile full-bleed banner hero (< md): preserved intact for Android/mobile -->
 <section
   class="md:hidden relative w-full flex flex-col justify-between overflow-hidden {hasBanner ?'min-h-[410px] sm:min-h-[500px]':'min-h-[200px] sm:min-h-[240px]'}"
 >
@@ -217,7 +216,6 @@
   </div>
 </section>
 
-<!-- Desktop Editorial Artist Hero (md+ · Pulse-inspired 5+7 split) -->
 <section class="hidden md:block w-full max-w-[1400px] mx-auto px-6 pt-5 pb-6">
   <div class="mb-5">
     <button
