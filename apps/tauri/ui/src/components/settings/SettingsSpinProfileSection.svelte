@@ -127,7 +127,7 @@
       {#if draftAvatar}
         <button
           type="button"
-          class="pill-btn hover:!bg-red-500/20 hover:!border-red-500/40 hover:!text-red-400"
+          class="pill-btn hover:bg-red-500/20 hover:border-red-500/40 hover:text-red-400"
           onclick={() => (draftAvatar = null)}
         >
           <Trash2 size={13} />

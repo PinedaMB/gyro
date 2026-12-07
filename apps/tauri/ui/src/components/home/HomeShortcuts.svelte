@@ -146,7 +146,7 @@
           }}
         >
           <CoverImage
-            class="w-11 h-11 shrink-0 !rounded-xl shadow-sm"
+            class="w-11 h-11 shrink-0 rounded-xl shadow-sm"
             src={player.trackCoverUrl(tr, false)}
             fallbackSrc={player.offlineCoverUrl(tr.id)}
             alt={tr.title}

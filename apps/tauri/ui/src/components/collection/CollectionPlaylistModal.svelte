@@ -384,7 +384,7 @@
       <button type="button" class="pill-btn" disabled={importing} onclick={onClose}>
         {t("collection.modal_cancel")}
       </button>
-      <button type="submit" class="pill-btn primary !px-5" disabled={!canSubmit}>
+      <button type="submit" class="pill-btn primary px-5" disabled={!canSubmit}>
         {#if importing}
           <Loader2 size={14} class="animate-spin" />
           {t("url.importing")}

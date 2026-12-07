@@ -107,7 +107,7 @@
 </script>
 
 <aside
-  class="w-full md:w-[388px] lg:w-[360px] xl:w-[388px] shrink-0 h-full flex flex-col border-l max-md:border-l-0 border-[var(--border-hairline)] bg-[var(--bg-sidebar)] overflow-hidden relative select-none"
+  class="w-full md:w-[360px] xl:w-[388px] shrink-0 h-full flex flex-col border-l-0 md:border-l border-[var(--border-hairline)] bg-[var(--bg-sidebar)] overflow-hidden relative select-none"
   style="contain: layout paint; background-image: linear-gradient(180deg, rgba(var(--ambient-rgb), 0.22) 0%, rgba(var(--ambient-rgb), 0.08) 52%, transparent 100%);{swipeDownY > 0
     ? ` transform: translateY(${swipeDownY}px); transition: none;`
     : ' transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);'}"
@@ -143,10 +143,9 @@
     </div>
   {/if}
 
-  <!-- Mobile pull-down handle -->
   <div
     data-player-header
-    class="relative z-10 lg:hidden shrink-0 flex justify-center pt-[calc(0.55rem+var(--safe-top))] pb-0.5"
+    class="relative z-10 md:hidden shrink-0 flex justify-center pt-[calc(0.55rem+var(--safe-top))] pb-0.5"
     aria-hidden="true"
   >
     <div class="w-10 h-1 rounded-full bg-[var(--border-strong)]"></div>
@@ -177,7 +176,7 @@
     bind:this={scrollPaneEl}
     class="relative z-10 flex-1 min-h-0 px-7 pb-4 flex flex-col {player.sidebarTab === 'lyrics'
       ? 'overflow-hidden'
-      : 'overflow-y-auto scroll-y'}"
+      : 'scroll-y'}"
   >
     {#if player.sidebarTab === "player"}
       <SidebarPlayerControls

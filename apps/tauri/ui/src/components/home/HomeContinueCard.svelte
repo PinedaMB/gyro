@@ -57,7 +57,7 @@
               onclick={() => void player.togglePlay()}
             >
               <CoverImage
-                class="track-cover !w-28 !h-28 xl:!w-32 xl:!h-32 !rounded-xl"
+                class="track-cover w-28 h-28 xl:w-32 xl:h-32 rounded-xl"
                 src={player.trackCoverUrl(track, false)}
                 fallbackSrc={player.offlineCoverUrl(track.id)}
                 alt={track.title}
@@ -158,7 +158,7 @@
         onclick={() => void player.togglePlay()}
       >
         <CoverImage
-          class="track-cover !w-12 !h-12 sm:!w-14 sm:!h-14 !rounded-xl"
+          class="track-cover w-12 h-12 sm:w-14 sm:h-14 rounded-xl"
           src={player.trackCoverUrl(track, false)}
           fallbackSrc={player.offlineCoverUrl(track.id)}
           alt={track.title}

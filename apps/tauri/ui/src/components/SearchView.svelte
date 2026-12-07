@@ -134,7 +134,7 @@
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        class="w-full bg-transparent outline-none focus-visible:!outline-none text-[15px] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed"
+        class="w-full bg-transparent outline-none focus-visible:outline-none text-[15px] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed"
         bind:value={query}
         placeholder={player.isOffline ? t("network.search_disabled") : t("header.search_placeholder")}
         aria-label={t("header.search_placeholder")}
@@ -234,7 +234,7 @@
                 }}
               >
                 <CoverImage
-                  class="w-10 h-10 !rounded-full shrink-0 border border-[var(--border)]"
+                  class="w-10 h-10 rounded-full shrink-0 border border-[var(--border)]"
                   src={artist.avatar_url}
                   alt={artist.name}
                   fallbackIcon="👤"
@@ -257,7 +257,7 @@
                 }}
               >
                 <CoverImage
-                  class="track-cover !w-10 !h-10 !rounded-[8px] shrink-0"
+                  class="track-cover w-10 h-10 rounded-[8px] shrink-0"
                   src={track.cover_url}
                   alt=""
                 />
@@ -280,7 +280,7 @@
                 }}
               >
                 <CoverImage
-                  class="track-cover !w-10 !h-10 !rounded-[8px] shrink-0"
+                  class="track-cover w-10 h-10 rounded-[8px] shrink-0"
                   src={album.cover_url}
                   alt=""
                 />
@@ -347,7 +347,7 @@
                       }}
                     >
                       <CoverImage
-                        class="w-10 h-10 !rounded-full shrink-0 border border-[var(--border)]"
+                        class="w-10 h-10 rounded-full shrink-0 border border-[var(--border)]"
                         src={entry.artist.avatar_url}
                         alt={entry.artist.name}
                         fallbackIcon="👤"
@@ -367,7 +367,7 @@
                       }}
                     >
                       <CoverImage
-                        class="track-cover !w-10 !h-10 !rounded-[8px] shrink-0"
+                        class="track-cover w-10 h-10 rounded-[8px] shrink-0"
                         src={entry.track.cover_url}
                         alt=""
                       />
@@ -386,7 +386,7 @@
                       }}
                     >
                       <CoverImage
-                        class="track-cover !w-10 !h-10 !rounded-[8px] shrink-0"
+                        class="track-cover w-10 h-10 rounded-[8px] shrink-0"
                         src={entry.album.cover_url}
                         alt=""
                       />

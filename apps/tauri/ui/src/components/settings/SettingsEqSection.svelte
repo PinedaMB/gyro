@@ -68,7 +68,7 @@
               step="1"
               value={db}
               aria-label={label}
-              class="flex-1 !h-1.5"
+              class="flex-1 h-1.5"
               style="background: linear-gradient(to right, var(--accent-bright) {pct}%, var(--control-track) {pct}%);"
               oninput={(e) => player.setEqBand(idx, Number((e.currentTarget as HTMLInputElement).value))}
             />

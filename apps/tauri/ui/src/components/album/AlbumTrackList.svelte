@@ -58,7 +58,7 @@
             type="text"
             bind:value={filterText}
             placeholder={t("filter.placeholder")}
-            class="w-full bg-transparent outline-none focus-visible:!outline-none text-[12.5px] placeholder:text-[var(--text-muted)]"
+            class="w-full bg-transparent outline-none focus-visible:outline-none text-[12.5px] placeholder:text-[var(--text-muted)]"
           />
           {#if filterText}
             <button

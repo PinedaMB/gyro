@@ -27,6 +27,7 @@
   import AlbumSidebarHero from "./album/AlbumSidebarHero.svelte";
   import AlbumTrackList from "./album/AlbumTrackList.svelte";
   import OfflineState from "./OfflineState.svelte";
+  import PageContainer from "./ui/PageContainer.svelte";
 
   let {
     id,
@@ -116,11 +117,11 @@
 
 <div bind:this={rootEl} class="w-full min-h-full" style={player.isOffline ? "" : glowStyle}>
   {#if player.isOffline}
-    <div class="page-clamp">
+    <PageContainer>
       <OfflineState />
-    </div>
+    </PageContainer>
   {:else}
-    <div class="w-full max-w-[1280px] mx-auto px-4 sm:px-8 pt-[calc(0.75rem+var(--safe-top))] sm:pt-5 pb-36 md:pb-24">
+    <PageContainer size="default" padding="detail" bottomSpace="detail">
       <div class="flex flex-col gap-8">
         <AlbumSidebarHero
           {id}
@@ -137,6 +138,6 @@
           {loading}
         />
       </div>
-    </div>
+    </PageContainer>
   {/if}
 </div>

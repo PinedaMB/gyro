@@ -38,7 +38,7 @@
   {#if showCollectionCta}
     <button
       type="button"
-      class="pill-btn primary mt-1 !px-5 !py-2.5 !text-[13.5px] shadow-[0_6px_20px_rgba(16,185,129,0.28)]"
+      class="pill-btn primary mt-1 px-5 py-2.5 text-[13.5px] shadow-[0_6px_20px_rgba(16,185,129,0.28)]"
       onclick={() => player.navigateTab("collection")}
     >
       <Library size={15} />

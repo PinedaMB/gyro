@@ -62,7 +62,7 @@
       <div class="flex items-center gap-2.5">
         <button
           type="button"
-          class="pill-btn primary !px-5 !py-2"
+          class="pill-btn primary px-5 py-2"
           disabled={tracks.length === 0}
           onclick={playAll}
         >
@@ -71,7 +71,7 @@
         </button>
         <button
           type="button"
-          class="pill-btn !px-4 !py-2"
+          class="pill-btn px-4 py-2"
           disabled={tracks.length === 0}
           onclick={shufflePlay}
         >

@@ -288,14 +288,14 @@
     <div class="flex items-center gap-1.5">
       <button
         type="button"
-        class="pill-btn !px-3 !py-1.5 !text-[12px]"
+        class="pill-btn px-3 py-1.5 text-[12px]"
         onclick={cancelSelecting}
       >
         {t("lyrics.cancel")}
       </button>
       <button
         type="button"
-        class="pill-btn primary !px-3.5 !py-1.5 !text-[12px]"
+        class="pill-btn primary px-3.5 py-1.5 text-[12px]"
         disabled={selectedIndices.length === 0}
         onclick={() => (cardModalOpen = true)}
       >
@@ -312,7 +312,7 @@
     <div class="flex items-center gap-2.5 min-w-0">
       {#if player.currentTrack}
         <CoverImage
-          class="track-cover !w-9 !h-9 !rounded-[8px] shrink-0"
+          class="track-cover w-9 h-9 rounded-[8px] shrink-0"
           src={player.trackCoverUrl(player.currentTrack, false)}
           fallbackSrc={player.offlineCoverUrl(player.currentTrack.id)}
           alt=""
@@ -621,7 +621,7 @@
       <div class="flex items-center justify-center gap-4">
         <button
           type="button"
-          class="icon-btn !w-9 !h-9 text-[var(--text-muted)] hover:text-[var(--text)]"
+          class="icon-btn w-9 h-9 text-[var(--text-muted)] hover:text-[var(--text)]"
           title={t("player.previous")}
           aria-label={t("player.previous")}
           onclick={() => void player.prev()}
@@ -645,7 +645,7 @@
 
         <button
           type="button"
-          class="icon-btn !w-9 !h-9 text-[var(--text-muted)] hover:text-[var(--text)]"
+          class="icon-btn w-9 h-9 text-[var(--text-muted)] hover:text-[var(--text)]"
           title={t("player.next")}
           aria-label={t("player.next")}
           onclick={() => void player.next()}

@@ -263,7 +263,7 @@
     {#if player.currentTrack}
       <div class="flex items-center gap-2.5 min-w-0 flex-1">
         <CoverImage
-          class="track-cover !w-10 !h-10 !rounded-[9px] shrink-0 shadow-md"
+          class="track-cover w-10 h-10 rounded-[9px] shrink-0 shadow-md"
           src={player.currentTrack.cover_url}
           fallbackSrc={player.currentTrack.cover_large_url}
           alt={player.currentTrack.title}
@@ -346,7 +346,7 @@
         {#key player.currentTrack?.id ?? "none"}
           <div in:scale={{ start: 0.94, duration: 280, easing: cubicOut }}>
             <AnimatedCover
-              class="party-cover !w-[292px] !h-[292px] !rounded-[22px] border border-white/12 shadow-[0_26px_64px_rgba(0,0,0,0.58)]"
+              class="w-[292px] h-[292px] rounded-3xl object-cover border border-[var(--border-strong)] shadow-modal"
               src={player.currentTrack?.cover_large_url}
               fallbackSrc={player.currentTrack?.cover_url}
               videoUrl={!device.isMobile ? (player.animatedCover?.square_url ?? null) : null}
@@ -393,7 +393,7 @@
           <span>{formatDuration(player.positionSecs)}</span>
           <button
             type="button"
-            class="icon-btn !w-9 !h-9 transition-transform active:scale-90 {isFav
+            class="icon-btn w-9 h-9 transition-transform active:scale-90 {isFav
               ? 'text-[var(--coral)]'
               : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
             disabled={!player.currentTrack}
@@ -410,7 +410,7 @@
       <div class="flex items-center justify-center gap-4">
         <button
           type="button"
-          class="icon-btn !w-10 !h-10 relative {player.shuffle
+          class="icon-btn w-10 h-10 relative {player.shuffle
             ? 'active'
             : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           title={t("player.shuffle")}
@@ -424,7 +424,7 @@
 
         <button
           type="button"
-          class="icon-btn !w-11 !h-11"
+          class="icon-btn w-11 h-11"
           disabled={!player.currentTrack}
           title={t("player.previous")}
           onclick={() => void player.prev()}
@@ -434,7 +434,7 @@
 
         <button
           type="button"
-          class="play-circle !w-[62px] !h-[62px]"
+          class="play-circle w-[62px] h-[62px]"
           disabled={!player.currentTrack}
           title={t("player.play_pause")}
           onclick={() => void player.togglePlay()}
@@ -448,7 +448,7 @@
 
         <button
           type="button"
-          class="icon-btn !w-11 !h-11"
+          class="icon-btn w-11 h-11"
           disabled={!player.currentTrack}
           title={t("player.next")}
           onclick={() => void player.next()}
@@ -458,7 +458,7 @@
 
         <button
           type="button"
-          class="icon-btn !w-10 !h-10 relative {player.repeat
+          class="icon-btn w-10 h-10 relative {player.repeat
             ? 'active'
             : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           title={t("player.repeat")}
@@ -478,7 +478,7 @@
           class="w-full max-w-[340px] flex items-center gap-3 p-3 rounded-2xl bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] text-left transition-colors"
           onclick={() => void player.next()}
         >
-          <CoverImage class="up-next-cover !w-11 !h-11 !rounded-[8px]" src={player.nextTrack.cover_url} alt="" />
+          <CoverImage class="up-next-cover w-11 h-11 rounded-[8px]" src={player.nextTrack.cover_url} alt="" />
           <div class="min-w-0 flex-1">
             <span class="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-[var(--text-muted)]">
               {t("party.up_next")}
@@ -714,7 +714,7 @@
     <div class="flex items-center justify-between max-w-[340px] w-full mx-auto">
       <button
         type="button"
-        class="icon-btn !w-10 !h-10 relative {player.shuffle
+        class="icon-btn w-10 h-10 relative {player.shuffle
           ? 'active'
           : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
         title={t("player.shuffle")}
@@ -728,7 +728,7 @@
 
       <button
         type="button"
-        class="icon-btn !w-11 !h-11"
+        class="icon-btn w-11 h-11"
         disabled={!player.currentTrack}
         title={t("player.previous")}
         onclick={() => void player.prev()}
@@ -738,7 +738,7 @@
 
       <button
         type="button"
-        class="play-circle !w-14 !h-14"
+        class="play-circle w-14 h-14"
         disabled={!player.currentTrack}
         title={t("player.play_pause")}
         onclick={() => void player.togglePlay()}
@@ -752,7 +752,7 @@
 
       <button
         type="button"
-        class="icon-btn !w-11 !h-11"
+        class="icon-btn w-11 h-11"
         disabled={!player.currentTrack}
         title={t("player.next")}
         onclick={() => void player.next()}
@@ -762,7 +762,7 @@
 
       <button
         type="button"
-        class="icon-btn !w-10 !h-10 relative {player.repeat
+        class="icon-btn w-10 h-10 relative {player.repeat
           ? 'active'
           : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
         title={t("player.repeat")}

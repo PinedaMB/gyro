@@ -142,7 +142,7 @@
     bind:this={tooltipEl}
     transition:fade={{ duration: 110 }}
     role="tooltip"
-    class="fixed z-[200] pointer-events-none select-none max-w-[280px] px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[12px] font-medium leading-snug text-[var(--text)] shadow-[0_10px_28px_rgba(0,0,0,0.45)] whitespace-nowrap truncate"
+    class="fixed z-[var(--z-tooltip)] pointer-events-none select-none max-w-[280px] px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-[12px] font-medium leading-snug text-[var(--text)] shadow-popover whitespace-nowrap truncate"
     style="left: {x}px; top: {y}px; transform: translate(-50%, {placement === 'top' ? '-100%' : '0'});"
   >
     {text}

@@ -244,7 +244,7 @@
             : "transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;"}
         >
           <AnimatedCover
-            class="cover-large !w-[264px] !h-[264px] !rounded-2xl shadow-[0_22px_50px_rgba(15,23,42,0.34)] transition-transform duration-300 hover:scale-[1.015]"
+            class="cover-large w-[264px] h-[264px] rounded-2xl shadow-[0_22px_50px_rgba(15,23,42,0.34)] transition-transform duration-300 hover:scale-[1.015]"
             src={player.trackCoverUrl(player.currentTrack, true)}
             fallbackSrc={player.currentTrack ? (player.offlineCoverUrl(player.currentTrack.id) ?? player.currentTrack.cover_url) : null}
             videoUrl={player.animatedCoverTallUrl ? null : player.animatedCoverSquareUrl}
@@ -412,7 +412,7 @@
 
       <button
         type="button"
-        class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+        class="icon-btn w-9 h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
         disabled={!player.currentTrack || controlsLocked}
         title={controlsLocked ? lockedTitle : t("player.previous")}
         aria-label={controlsLocked ? lockedTitle : t("player.previous")}
@@ -423,7 +423,7 @@
 
       <button
         type="button"
-        class="play-circle !w-[58px] !h-[58px] shrink-0 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
+        class="play-circle w-[58px] h-[58px] shrink-0 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
         disabled={!player.currentTrack || controlsLocked}
         aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
         title={controlsLocked ? lockedTitle : t("player.play_pause")}
@@ -441,7 +441,7 @@
 
       <button
         type="button"
-        class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+        class="icon-btn w-9 h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
         disabled={!player.currentTrack || controlsLocked}
         title={controlsLocked ? lockedTitle : t("player.next")}
         aria-label={controlsLocked ? lockedTitle : t("player.next")}

@@ -158,7 +158,7 @@
                       {idx + 1}
                     </span>
                     <CoverImage
-                      class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                      class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                       src={player.trackCoverUrl(entry.track)}
                       alt=""
                     />
@@ -193,7 +193,7 @@
                       {idx + 1}
                     </span>
                     <CoverImage
-                      class="w-9 h-9 !rounded-full shrink-0 border border-[var(--border)]"
+                      class="w-9 h-9 rounded-full shrink-0 border border-[var(--border)]"
                       src={artistFallbackCover(artist)}
                       alt={artist.name}
                       fallbackIcon="👤"

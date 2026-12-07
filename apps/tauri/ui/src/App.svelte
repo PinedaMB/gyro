@@ -303,12 +303,12 @@
     <NavSidebar />
 
     <!-- Center column: scrollable main view + docked bottom player & SPIN bar (never under NavSidebar) -->
-    <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden relative">
+    <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden relative @container/main">
       <div class="flex-1 min-h-0 relative overflow-hidden" style="contain: layout paint;">
         <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
         <main id="main-content" tabindex="-1" class="relative z-10 w-full h-full overflow-hidden focus:outline-none">
         {#if player.activeView.kind === "explore"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/ExploreView.svelte") then { default: ExploreView }}
               <ExploreView />
             {/await}
@@ -316,7 +316,7 @@
         {/if}
 
         {#if player.activeView.kind === "artist"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/ArtistView.svelte") then { default: ArtistView }}
               <ArtistView
                 artistId={player.activeView.artistId}
@@ -327,7 +327,7 @@
         {/if}
 
         {#if player.activeView.kind === "album"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/AlbumView.svelte") then { default: AlbumView }}
               <AlbumView
                 id={player.activeView.id}
@@ -340,7 +340,7 @@
         {/if}
 
         <div
-          class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y"
+          class="w-full h-full overflow-x-hidden scroll-y"
           class:hidden={player.activeView.kind !== "home"}
         >
           <HomeView />
@@ -348,7 +348,7 @@
 
         {#if collectionMounted}
           <div
-            class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y"
+            class="w-full h-full overflow-x-hidden scroll-y"
             class:hidden={player.activeView.kind !== "collection"}
           >
             {#await import("./components/CollectionView.svelte") then { default: CollectionView }}
@@ -358,7 +358,7 @@
         {/if}
 
         {#if player.activeView.kind === "search"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/SearchView.svelte") then { default: SearchView }}
               <SearchView />
             {/await}
@@ -366,7 +366,7 @@
         {/if}
 
         {#if player.activeView.kind === "settings"}
-          <div class="w-full h-full overflow-y-auto overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y">
             {#await import("./components/SettingsView.svelte") then { default: SettingsView }}
               <SettingsView />
             {/await}
@@ -378,10 +378,9 @@
       <MiniPlayer />
     </div>
 
-    <!-- Right player sidebar (docked on lg+, slide-over sheet on < lg; stays below HeaderBar on desktop) -->
     {#if player.sidebarOpen}
       <div
-        class="lg:hidden {isDesktopTauri ? 'absolute' : 'fixed'} inset-0 z-40 bg-black/65"
+        class="lg:hidden {isDesktopTauri ? 'absolute' : 'fixed'} inset-0 z-[var(--z-drawer)] bg-[var(--scrim)]"
         role="presentation"
         transition:fade={{ duration: 160 }}
         onclick={() => {
@@ -390,8 +389,8 @@
       ></div>
       <div
         class="h-full shrink-0 {isDesktopTauri
-          ? 'max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-md:inset-0'
-          : 'max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-50 max-md:inset-0'}"
+          ? 'absolute'
+          : 'fixed'} inset-0 z-[var(--z-drawer-panel)] md:inset-y-0 md:left-auto md:right-0 lg:static lg:inset-auto lg:z-auto"
         transition:playerFly
       >
         {#await import("./components/SidebarPlayer.svelte") then { default: SidebarPlayer }}

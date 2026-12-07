@@ -301,7 +301,7 @@
   label="Naomi Alejandra"
   maxWidth={320}
   mobileVariant="centered"
-  dialogClass="!rounded-[28px] !border-pink-400/30 !overflow-hidden"
+  dialogClass="rounded-[28px]! border-pink-400/30! overflow-hidden!"
   onClose={() => (easterEggOpen = false)}
 >
   <div class="egg-card relative px-6 pt-10 pb-7 text-center overflow-hidden">

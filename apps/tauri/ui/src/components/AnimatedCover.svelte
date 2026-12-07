@@ -505,7 +505,7 @@
 <div class="relative overflow-hidden {className}">
   {#if showStaticFallback}
     <CoverImage
-      class="w-full h-full !rounded-none"
+      class="w-full h-full rounded-none"
       {src}
       {fallbackSrc}
       {alt}

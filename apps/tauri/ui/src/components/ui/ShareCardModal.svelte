@@ -218,7 +218,7 @@
         <div class="flex items-center gap-2 md:flex-col md:items-stretch">
           <button
             type="button"
-            class="pill-btn primary flex-1 md:flex-none md:w-full justify-center !py-2.5"
+            class="pill-btn primary flex-1 md:flex-none md:w-full justify-center py-2.5"
             disabled={busy}
             onclick={() => void handleShare()}
           >
@@ -228,7 +228,7 @@
           <div class="flex items-center gap-2">
             <button
               type="button"
-              class="pill-btn justify-center !px-3.5 !py-2.5 md:flex-1"
+              class="pill-btn justify-center px-3.5 py-2.5 md:flex-1"
               disabled={busy}
               title={t("lyrics.card_save")}
               aria-label={t("lyrics.card_save")}
@@ -243,7 +243,7 @@
             </button>
             <button
               type="button"
-              class="pill-btn justify-center !w-10 !h-10 !p-0 md:!w-auto md:!h-auto md:!px-3.5 md:!py-2.5 md:flex-1 shrink-0"
+              class="pill-btn justify-center w-10 h-10 p-0 md:w-auto md:h-auto md:px-3.5 md:py-2.5 md:flex-1 shrink-0"
               disabled={busy}
               title={t("spin.copy")}
               aria-label={t("spin.copy")}

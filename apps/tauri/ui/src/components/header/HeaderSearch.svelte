@@ -244,7 +244,7 @@
       autocomplete="off"
       autocapitalize="off"
       spellcheck="false"
-      class="w-full bg-transparent outline-none focus-visible:!outline-none text-base md:text-[13.5px] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed"
+      class="w-full bg-transparent outline-none focus-visible:outline-none text-base md:text-[13.5px] placeholder:text-[var(--text-muted)] disabled:cursor-not-allowed"
       bind:value={query}
       placeholder={player.isOffline ? t("network.search_disabled") : t("header.search_placeholder")}
       aria-label={player.isOffline ? t("network.search_disabled") : t("header.search_placeholder")}
@@ -329,7 +329,7 @@
                   onclick={() => openRecentEntry(entry)}
                 >
                   <CoverImage
-                    class="w-9 h-9 !rounded-full shrink-0 border border-[var(--border)]"
+                    class="w-9 h-9 rounded-full shrink-0 border border-[var(--border)]"
                     src={entry.artist.avatar_url}
                     alt={entry.artist.name}
                     fallbackIcon="👤"
@@ -347,7 +347,7 @@
                   onclick={() => openRecentEntry(entry)}
                 >
                   <CoverImage
-                    class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                    class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                     src={entry.track.cover_url}
                     alt=""
                   />
@@ -364,7 +364,7 @@
                   onclick={() => openRecentEntry(entry)}
                 >
                   <CoverImage
-                    class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                    class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                     src={entry.album.cover_url}
                     alt=""
                   />
@@ -449,7 +449,7 @@
               onclick={() => pickSuggestedArtist(artist)}
             >
               <CoverImage
-                class="w-9 h-9 !rounded-full shrink-0 border border-[var(--border)]"
+                class="w-9 h-9 rounded-full shrink-0 border border-[var(--border)]"
                 src={artist.avatar_url}
                 alt={artist.name}
                 fallbackIcon="👤"
@@ -475,7 +475,7 @@
               onclick={() => pickSuggestedTrack(track)}
             >
               <CoverImage
-                class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                 src={track.cover_url}
                 alt=""
               />
@@ -507,7 +507,7 @@
               onclick={() => pickSuggestedAlbum(album)}
             >
               <CoverImage
-                class="track-cover !w-9 !h-9 !rounded-[7px] shrink-0"
+                class="track-cover w-9 h-9 rounded-[7px] shrink-0"
                 src={album.cover_url}
                 alt=""
               />

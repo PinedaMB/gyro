@@ -7,6 +7,7 @@
   import type { Track, UserPlaylist } from "../../lib/types";
   import PlaylistSidebarHero from "./PlaylistSidebarHero.svelte";
   import PlaylistTrackList, { type SortBy } from "./PlaylistTrackList.svelte";
+  import PageContainer from "../ui/PageContainer.svelte";
 
   interface Props {
     mode: "favorites" | "playlist";
@@ -115,8 +116,8 @@
   class="w-full min-h-full"
   style="background-image: radial-gradient(ellipse 75% 48% at 24% 26%, {accentColor}30 0%, {accentColor}0d 48%, transparent 78%);"
 >
-  <div class="w-full max-w-[1280px] mx-auto px-4 sm:px-8 pt-[calc(0.75rem+var(--safe-top))] sm:pt-6 pb-36 md:pb-28">
-    <div class="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-5 lg:gap-12 items-start">
+  <PageContainer size="default" padding="detail" bottomSpace="detail">
+    <div class="grid grid-cols-1 @4xl/main:grid-cols-[300px_minmax(0,1fr)] gap-5 @4xl/main:gap-10 items-start">
       <PlaylistSidebarHero
         {mode}
         {playlist}
@@ -142,5 +143,5 @@
         onPlayTrack={playTrack}
       />
     </div>
-  </div>
+  </PageContainer>
 </div>

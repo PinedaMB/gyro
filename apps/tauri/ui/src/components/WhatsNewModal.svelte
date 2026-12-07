@@ -214,7 +214,7 @@
       <button
         type="button"
         autofocus
-        class="pill-btn primary !px-5 !py-2 focus-visible:!outline-none"
+        class="pill-btn primary px-5 py-2 focus-visible:outline-none"
         onclick={() => updater.closeWhatsNew()}
       >
         {t("whats_new.got_it")}

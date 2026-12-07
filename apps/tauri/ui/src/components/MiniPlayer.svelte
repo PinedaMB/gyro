@@ -88,7 +88,7 @@
       >
         <div class="relative shrink-0">
           <CoverImage
-            class="track-cover !w-[42px] !h-[42px] !rounded-[9px] shadow-sm"
+            class="track-cover w-[42px] h-[42px] rounded-[9px] shadow-sm"
             src={player.trackCoverUrl(track, false)}
             fallbackSrc={player.offlineCoverUrl(track.id)}
             alt=""
@@ -115,7 +115,7 @@
       <div class="flex items-center gap-1 shrink-0">
         <button
           type="button"
-          class="icon-btn !w-9 !h-9"
+          class="icon-btn w-9 h-9"
           class:fav-active={favorited}
           title={favorited ? t("player.favorite_remove") : t("player.favorite_add")}
           aria-label={favorited ? t("player.favorite_remove") : t("player.favorite_add")}
@@ -127,7 +127,7 @@
 
         <button
           type="button"
-          class="icon-btn !w-9 !h-9 hidden sm:inline-flex {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+          class="icon-btn w-9 h-9 hidden sm:inline-flex {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
           disabled={controlsLocked}
           title={controlsLocked ? lockedTitle : t("player.previous")}
           aria-label={controlsLocked ? lockedTitle : t("player.previous")}
@@ -138,7 +138,7 @@
 
         <button
           type="button"
-          class="play-circle !w-10 !h-10 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
+          class="play-circle w-10 h-10 {controlsLocked ? 'opacity-45 cursor-not-allowed' : ''}"
           disabled={player.isLoadingAudio || controlsLocked}
           aria-busy={player.isLoadingAudio || player.spinPendingAction === "play_pause"}
           title={controlsLocked ? lockedTitle : t("player.play_pause")}
@@ -156,7 +156,7 @@
 
         <button
           type="button"
-          class="icon-btn !w-9 !h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+          class="icon-btn w-9 h-9 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
           disabled={controlsLocked}
           title={controlsLocked ? lockedTitle : t("player.next")}
           aria-label={controlsLocked ? lockedTitle : t("player.next")}
@@ -178,7 +178,7 @@
         >
           <div class="relative shrink-0">
             <CoverImage
-              class="track-cover !w-12 !h-12 !rounded-lg shadow-sm"
+              class="track-cover w-12 h-12 rounded-lg shadow-sm"
               src={player.trackCoverUrl(track, false)}
               fallbackSrc={player.offlineCoverUrl(track.id)}
               alt=""
@@ -204,7 +204,7 @@
 
         <button
           type="button"
-          class="icon-btn !w-8 !h-8 shrink-0"
+          class="icon-btn w-8 h-8 shrink-0"
           class:fav-active={favorited}
           title={favorited ? t("player.favorite_remove") : t("player.favorite_add")}
           aria-label={favorited ? t("player.favorite_remove") : t("player.favorite_add")}
@@ -220,7 +220,7 @@
         <div class="flex items-center gap-3">
           <button
             type="button"
-            class="icon-btn !w-8 !h-8 {player.shuffle ? '!text-[var(--accent-bright)]' : ''} {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+            class="icon-btn w-8 h-8 {player.shuffle ? 'text-[var(--accent-bright)]' : ''} {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
             disabled={controlsLocked}
             aria-pressed={player.shuffle}
             title={t("player.shuffle")}
@@ -232,7 +232,7 @@
 
           <button
             type="button"
-            class="icon-btn !w-8 !h-8 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+            class="icon-btn w-8 h-8 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
             disabled={controlsLocked}
             title={controlsLocked ? lockedTitle : t("player.previous")}
             aria-label={controlsLocked ? lockedTitle : t("player.previous")}
@@ -261,7 +261,7 @@
 
           <button
             type="button"
-            class="icon-btn !w-8 !h-8 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+            class="icon-btn w-8 h-8 {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
             disabled={controlsLocked}
             title={controlsLocked ? lockedTitle : t("player.next")}
             aria-label={controlsLocked ? lockedTitle : t("player.next")}
@@ -272,7 +272,7 @@
 
           <button
             type="button"
-            class="icon-btn !w-8 !h-8 {player.repeat ? '!text-[var(--accent-bright)]' : ''} {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
+            class="icon-btn w-8 h-8 {player.repeat ? 'text-[var(--accent-bright)]' : ''} {controlsLocked ? 'opacity-40 cursor-not-allowed' : ''}"
             disabled={controlsLocked}
             aria-pressed={player.repeat}
             title={t("player.repeat")}
@@ -324,7 +324,7 @@
 
         <button
           type="button"
-          class="icon-btn !w-9 !h-9"
+          class="icon-btn w-9 h-9"
           title={t("player.tab_queue")}
           aria-label={t("player.tab_queue")}
           onclick={() => player.openPlayerSheet()}

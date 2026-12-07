@@ -48,7 +48,7 @@
   {#if !device.isAndroid}
     <button
       type="button"
-      class="icon-btn !w-9 !h-9 {openPopover === 'volume' || player.volume === 0
+      class="icon-btn w-9 h-9 {openPopover === 'volume' || player.volume === 0
         ? 'active'
         : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
       title="{t('player.volume')} ({volumePct}%)"
@@ -68,7 +68,7 @@
 
   <button
     type="button"
-    class="icon-btn !w-9 !h-9 transition-transform active:scale-90 {isFav
+    class="icon-btn w-9 h-9 transition-transform active:scale-90 {isFav
       ? 'text-[var(--coral)]'
       : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
     disabled={!player.currentTrack}
@@ -82,7 +82,7 @@
 
   <button
     type="button"
-    class="icon-btn !w-9 !h-9 {startingRadio
+    class="icon-btn w-9 h-9 {startingRadio
       ? 'active'
       : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
     disabled={!player.currentTrack || startingRadio || player.isOffline}
@@ -107,7 +107,7 @@
 
   <button
     type="button"
-    class="icon-btn !w-9 !h-9 relative {openPopover === 'timer' || sleepRemainingSecs != null
+    class="icon-btn w-9 h-9 relative {openPopover === 'timer' || sleepRemainingSecs != null
       ? 'active'
       : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
     title={sleepRemainingSecs != null
@@ -128,7 +128,7 @@
   <button
     type="button"
     disabled={player.videoMode}
-    class="icon-btn !w-9 !h-9 {player.partyMode
+    class="icon-btn w-9 h-9 {player.partyMode
       ? 'active'
       : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
     title={t("header.party_mode")}
@@ -164,7 +164,7 @@
       <div class="flex items-center gap-3">
         <button
           type="button"
-          class="icon-btn !w-8 !h-8 shrink-0 bg-[var(--surface)] hover:bg-[var(--surface-hover)] {player.volume === 0
+          class="icon-btn w-8 h-8 shrink-0 bg-[var(--surface)] hover:bg-[var(--surface-hover)] {player.volume === 0
             ? 'text-[var(--coral)]'
             : 'text-[var(--text)]'}"
           onclick={toggleMute}

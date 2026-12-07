@@ -105,7 +105,7 @@
 
     <button
       type="button"
-      class="play-circle !w-14 !h-14 sm:!w-[60px] sm:!h-[60px] disabled:opacity-35 disabled:cursor-not-allowed"
+      class="play-circle w-14 h-14 sm:w-[60px] sm:h-[60px] disabled:opacity-35 disabled:cursor-not-allowed"
       disabled={playDisabled}
       title={playLabel}
       aria-label={playLabel}

@@ -32,7 +32,7 @@
 </script>
 
 <div
-  class="fixed {bottomClass} left-1/2 -translate-x-1/2 z-[110] w-max max-w-[min(420px,calc(100vw-2rem))] flex flex-col items-center gap-2 pointer-events-none transition-[bottom] duration-200"
+  class="fixed {bottomClass} left-1/2 -translate-x-1/2 z-[var(--z-toast)] w-max max-w-[min(420px,calc(100vw-2rem))] flex flex-col items-center gap-2 pointer-events-none transition-[bottom] duration-200"
   aria-live="polite"
   aria-atomic="false"
 >
@@ -42,7 +42,7 @@
       in:fly={{ y: 12, duration: 180, easing: cubicOut }}
       out:fade={{ duration: 130 }}
       role={toast.kind === "error" ? "alert" : "status"}
-      class="pointer-events-auto flex items-center gap-2.5 pl-2.5 pr-2 py-2 rounded-2xl bg-[var(--bg-elevated)] border {tone.border} [box-shadow:var(--shadow-popover)] text-[var(--text)]"
+      class="pointer-events-auto flex items-center gap-2.5 pl-2.5 pr-2 py-2 rounded-2xl bg-[var(--bg-elevated)] border {tone.border} shadow-popover text-[var(--text)]"
     >
       <span
         class="w-6 h-6 rounded-xl inline-flex items-center justify-center shrink-0 {tone.icon}"

@@ -165,7 +165,7 @@
           : t("collection.empty_playlist")}
       </p>
       <button
-        class="pill-btn primary !px-4 !py-2"
+        class="pill-btn primary px-4 py-2"
         disabled={player.isOffline}
         onclick={() => player.navigateTab("explore")}
       >
@@ -185,7 +185,7 @@
               type="text"
               bind:value={filterText}
               placeholder={t("filter.placeholder")}
-              class="w-full min-w-0 bg-transparent outline-none focus-visible:!outline-none text-[13px] sm:text-[12.5px] placeholder:text-[var(--text-muted)]"
+              class="w-full min-w-0 bg-transparent outline-none focus-visible:outline-none text-[13px] sm:text-[12.5px] placeholder:text-[var(--text-muted)]"
             />
             {#if filterText}
               <button

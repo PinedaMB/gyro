@@ -101,7 +101,7 @@
 >
   {#snippet artwork()}
     <CoverImage
-      class="album-cover !w-44 !h-44 sm:!w-[216px] sm:!h-[216px] lg:!w-[248px] lg:!h-[248px] !rounded-2xl border border-[var(--border-strong)] [box-shadow:var(--shadow-hero)]"
+      class="album-cover w-44 h-44 sm:w-[216px] sm:h-[216px] lg:w-[248px] lg:h-[248px] rounded-2xl border border-[var(--border-strong)] [box-shadow:var(--shadow-hero)]"
       src={coverUrl}
       fallbackSrc={tracks[0]?.cover_large_url ?? tracks[0]?.cover_url}
       alt={title}
@@ -190,7 +190,7 @@
   <div class="flex items-end gap-8">
     <div class="w-52 h-52 lg:w-56 lg:h-56 rounded-2xl overflow-hidden bg-[var(--surface-panel)] [box-shadow:var(--shadow-hero)] shrink-0">
       <CoverImage
-        class="w-full h-full object-cover !rounded-2xl"
+        class="w-full h-full object-cover rounded-2xl"
         src={coverUrl}
         fallbackSrc={tracks[0]?.cover_large_url ?? tracks[0]?.cover_url}
         alt={title}

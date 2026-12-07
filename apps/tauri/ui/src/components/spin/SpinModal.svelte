@@ -89,7 +89,7 @@
         {#if isLive && player.currentTrack}
           <button
             type="button"
-            class="pill-btn !py-1.5 !px-3 text-[12px]"
+            class="pill-btn py-1.5 px-3 text-[12px]"
             title={t("spin.card_title")}
             aria-label={t("spin.card_title")}
             onclick={() => player.openSpinCard()}

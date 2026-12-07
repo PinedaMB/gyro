@@ -173,7 +173,7 @@
       role="listbox"
       aria-label={ariaLabel}
       tabindex="-1"
-      class="absolute z-50 max-h-72 overflow-y-auto scroll-y bg-[var(--bg-elevated)] border border-[var(--border-strong)] [box-shadow:var(--shadow-popover)] p-1.5 {effectiveAlign ===
+      class="absolute z-[var(--z-popover)] max-h-72 scroll-y bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover p-1.5 {effectiveAlign ===
       'stretch'
         ? 'left-0 right-0 rounded-xl space-y-0.5'
         : effectiveAlign === 'left'

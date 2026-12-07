@@ -200,7 +200,7 @@
                       player.openAlbum(latestRelease.id, latestRelease.title, latestRelease.cover_url)}
                   >
                     <CoverImage
-                      class="!w-32 !h-32 xl:!w-36 xl:!h-36 !rounded-2xl transition-transform duration-300 group-hover:scale-[1.03]"
+                      class="w-32 h-32 xl:w-36 xl:h-36 rounded-2xl transition-transform duration-300 group-hover:scale-[1.03]"
                       src={latestRelease.cover_url}
                       alt={latestRelease.title}
                       targetPx={320}

@@ -95,10 +95,10 @@
       <div class="relative shrink-0">
         <CoverImage
           class="track-cover {mode === 'card'
-            ? '!w-11 !h-11'
+            ? 'w-11 h-11'
             : mode === 'compact'
-              ? '!w-10 !h-10'
-              : '!w-10 !h-10 md:!w-11 md:!h-11'} !rounded-[8px]"
+              ? 'w-10 h-10'
+              : 'w-10 h-10 md:w-11 md:h-11'} rounded-[8px]"
           src={player.trackCoverUrl(track, false)}
           fallbackSrc={player.offlineCoverUrl(track.id)}
           alt=""
@@ -203,7 +203,7 @@
         {#if onAddToQueue}
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 shrink-0"
+            class="icon-btn w-7 h-7 shrink-0"
             title={t("queue.add")}
             aria-label={t("queue.add")}
             onclick={() => onAddToQueue()}
@@ -213,7 +213,7 @@
         {:else if mode !== "compact"}
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 shrink-0"
+            class="icon-btn w-7 h-7 shrink-0"
             title={t("queue.add")}
             aria-label={t("queue.add")}
             onclick={() => player.enqueueTrack(track)}
@@ -224,7 +224,7 @@
         {#if showPlaylistAction}
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 shrink-0"
+            class="icon-btn w-7 h-7 shrink-0"
             class:active={pickerOpen}
             title={t("collection.add_to_playlist")}
             aria-label={t("collection.add_to_playlist")}
@@ -238,7 +238,7 @@
         {#if onRemove}
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 shrink-0 hover:!text-red-400"
+            class="icon-btn w-7 h-7 shrink-0 hover:text-red-400"
             title={removeLabel}
             aria-label={removeLabel}
             onclick={onRemove}
@@ -252,7 +252,7 @@
         type="button"
         class="{isTight && !favorite && !pickerOpen
           ? 'hidden group-hover:inline-flex group-focus-within:inline-flex group-has-[:focus-visible]:inline-flex'
-          : 'inline-flex'} icon-btn !w-7 !h-7 shrink-0 transition-opacity duration-150 ease-out {favorite || pickerOpen
+          : 'inline-flex'} icon-btn w-7 h-7 shrink-0 transition-opacity duration-150 ease-out {favorite || pickerOpen
           ? 'opacity-100'
           : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-has-[:focus-visible]:pointer-events-auto'}"
         class:fav-active={favorite}
@@ -275,7 +275,7 @@
     {#if onAddToQueue}
       <button
         type="button"
-        class="md:hidden icon-btn !w-9 !h-9 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
+        class="md:hidden icon-btn w-9 h-9 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
         title={t("queue.add")}
         aria-label={t("queue.add")}
         onclick={() => onAddToQueue()}
@@ -286,7 +286,7 @@
     {@render trailing?.()}
     <button
       type="button"
-      class="md:hidden icon-btn !w-9 !h-9 -mr-1 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
+      class="md:hidden icon-btn w-9 h-9 -mr-1 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95"
       aria-label={t("a11y.track_actions")}
       onclick={() => contextMenu.openTrackSheet(track, { onPlay, onRemove, removeLabel })}
     >

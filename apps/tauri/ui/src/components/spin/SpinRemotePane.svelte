@@ -167,7 +167,7 @@
       </div>
       <button
         type="button"
-        class="pill-btn shrink-0 !py-1.5 !px-3 text-[12px]"
+        class="pill-btn shrink-0 py-1.5 px-3 text-[12px]"
         onclick={openProfileSettings}
       >
         <Pencil size={12} />
@@ -189,7 +189,7 @@
       </div>
       <button
         type="button"
-        class="pill-btn primary shrink-0 !py-1.5 !px-3 text-[12px]"
+        class="pill-btn primary shrink-0 py-1.5 px-3 text-[12px]"
         onclick={openProfileSettings}
       >
         {t("spin.create_profile")}
@@ -293,7 +293,7 @@
                   {#if !person.is_host}
                     <button
                       type="button"
-                      class="icon-btn !w-7 !h-7 text-[var(--text-muted)] hover:!text-red-400 shrink-0"
+                      class="icon-btn w-7 h-7 text-[var(--text-muted)] hover:text-red-400 shrink-0"
                       title={t("spin.kick_guest")}
                       aria-label={t("spin.kick_guest")}
                       onclick={() => void player.kickSpinGuest(person.id)}
@@ -361,7 +361,7 @@
           {#if player.spinRemoteConn.status === "connected"}
             <button
               type="button"
-              class="pill-btn flex-1 justify-center !py-2"
+              class="pill-btn flex-1 justify-center py-2"
               onclick={() => void player.requestSpinResync()}
             >
               <RefreshCw size={13} />
@@ -370,7 +370,7 @@
           {/if}
           <button
             type="button"
-            class="pill-btn flex-1 justify-center !py-2 hover:!text-red-400 hover:!border-red-500/40"
+            class="pill-btn flex-1 justify-center py-2 hover:text-red-400 hover:border-red-500/40"
             onclick={() => void player.disconnectSpinRemote()}
           >
             <LogOut size={13} />
@@ -503,7 +503,7 @@
               />
               <button
                 type="button"
-                class="icon-btn !w-7 !h-7 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
+                class="icon-btn w-7 h-7 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
                 title={t("spin.paste_code")}
                 aria-label={t("spin.paste_code")}
                 onclick={() => void pasteFromClipboard()}
@@ -513,7 +513,7 @@
             </div>
             <button
               type="submit"
-              class="pill-btn primary shrink-0 !px-4 !py-2"
+              class="pill-btn primary shrink-0 px-4 py-2"
               disabled={busy || player.spinStatus.local_active || !joinCode.trim()}
             >
               <LogIn size={14} />
@@ -543,7 +543,7 @@
                   </button>
                   <button
                     type="button"
-                    class="icon-btn !w-6 !h-6 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
+                    class="icon-btn w-6 h-6 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
                     title={t("common.close")}
                     aria-label={t("common.close")}
                     onclick={() => player.removeRecentSpinRoom(room.code)}

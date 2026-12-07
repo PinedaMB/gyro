@@ -557,7 +557,7 @@
             </button>
             <button
               type="button"
-              class="play-circle !w-12 !h-12"
+              class="play-circle w-12 h-12"
               title={t("player.play_pause")}
               onclick={() => void player.togglePlay()}
             >

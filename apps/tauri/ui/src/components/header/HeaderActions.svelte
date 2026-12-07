@@ -21,7 +21,7 @@
   <button
     type="button"
     disabled={player.isOffline}
-    class="icon-btn !w-9 !h-9 md:hidden"
+    class="icon-btn w-9 h-9 md:hidden"
     title={t("header.search_placeholder")}
     aria-label={t("header.search_placeholder")}
     onclick={() => player.openSearch()}
@@ -44,7 +44,7 @@
       onclick={() => player.toggleSpin()}
     >
       <SpinIcon size={15} spinning={spinLive} />
-      <span class="hidden min-[380px]:inline">SPIN</span>
+      <span class="hidden sm:inline">SPIN</span>
       {#if spinLive}
         <span
           class="w-2 h-2 rounded-full bg-[var(--gold-bright)] ring-2 ring-[var(--bg-elevated)] absolute -top-0.5 -right-0.5 animate-pulse"
@@ -71,7 +71,7 @@
   <!-- Settings shortcut stays in mobile header; desktop moved to NavSidebar footer -->
   <button
     type="button"
-    class="icon-btn !w-9 !h-9 md:hidden"
+    class="icon-btn w-9 h-9 md:hidden"
     class:active={player.activeView.kind === "settings"}
     title={t("header.settings")}
     aria-label={t("header.settings")}

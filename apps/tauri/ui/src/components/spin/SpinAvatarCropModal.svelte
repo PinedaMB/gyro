@@ -322,7 +322,7 @@
         <div class="w-full max-w-[264px] flex items-center gap-2.5">
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 text-[var(--text-muted)]"
+            class="icon-btn w-7 h-7 text-[var(--text-muted)]"
             title={t("settings.spin_crop_zoom")}
             aria-label={t("settings.spin_crop_zoom")}
             onclick={() => setZoom(zoom - 0.2)}
@@ -336,13 +336,13 @@
             step="0.02"
             value={zoom}
             aria-label={t("settings.spin_crop_zoom")}
-            class="flex-1 !h-1.5"
+            class="flex-1 h-1.5"
             style="background: linear-gradient(to right, var(--accent-bright) {zoomPct}%, var(--control-track) {zoomPct}%);"
             oninput={(e) => setZoom(Number((e.currentTarget as HTMLInputElement).value))}
           />
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 text-[var(--text-muted)]"
+            class="icon-btn w-7 h-7 text-[var(--text-muted)]"
             title={t("settings.spin_crop_zoom")}
             aria-label={t("settings.spin_crop_zoom")}
             onclick={() => setZoom(zoom + 0.2)}
@@ -351,7 +351,7 @@
           </button>
           <button
             type="button"
-            class="icon-btn !w-7 !h-7 text-[var(--text-muted)]"
+            class="icon-btn w-7 h-7 text-[var(--text-muted)]"
             title={t("settings.spin_crop_reset")}
             aria-label={t("settings.spin_crop_reset")}
             onclick={resetCrop}

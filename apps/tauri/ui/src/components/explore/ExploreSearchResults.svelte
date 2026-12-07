@@ -110,7 +110,7 @@
     {#if totalCount === 0}
       <button
         type="button"
-        class="pill-btn mt-1 !px-4 !py-2 !text-[13px]"
+        class="pill-btn mt-1 px-4 py-2 text-[13px]"
         onclick={() => player.clearSearch()}
       >
         {t("header.clear_search")}
@@ -118,7 +118,7 @@
     {:else}
       <button
         type="button"
-        class="pill-btn primary mt-1 !px-4 !py-2 !text-[13px]"
+        class="pill-btn primary mt-1 px-4 py-2 text-[13px]"
         onclick={() => (filter = "all")}
       >
         {t("explore.all")}
@@ -157,7 +157,7 @@
         >
           <div class="flex items-center gap-4">
             <CoverImage
-              class="!w-20 !h-20 !rounded-full shrink-0 shadow-sm"
+              class="w-20 h-20 rounded-full shrink-0 shadow-sm"
               src={topArtist.avatar_url}
               alt={topArtist.name}
               fallbackIcon="👤"

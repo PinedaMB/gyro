@@ -23,6 +23,8 @@
   import SettingsSpinProfileSection from "./settings/SettingsSpinProfileSection.svelte";
   import SettingsStorageSection from "./settings/SettingsStorageSection.svelte";
   import SpinAvatar from "./spin/SpinAvatar.svelte";
+  import IconButton from "./ui/IconButton.svelte";
+  import PageContainer from "./ui/PageContainer.svelte";
 
   let cacheBytes = $state(0);
   let downloadsBytes = $state(0);
@@ -194,26 +196,23 @@
     routeSection ? (categories.find((c) => c.id === routeSection) ?? null) : null,
   );
 
-  let mobileBottomSpace = $derived(
-    player.isSpinActive || (!player.sidebarOpen && Boolean(player.currentTrack))
-      ? "!pb-24 md:!pb-28"
-      : "!pb-10 md:!pb-28",
+  let hasMobileBottomBar = $derived(
+    player.isSpinActive || (!player.sidebarOpen && Boolean(player.currentTrack)),
   );
 </script>
 
-<div class="page-clamp !max-w-[960px] space-y-5 {mobileBottomSpace}">
-  <!-- Header -->
+<PageContainer size="narrow" bottomSpace={hasMobileBottomBar ? "tall" : "default"} class="space-y-5">
   <header class="flex items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
-      <button
-        type="button"
-        class="w-9 h-9 rounded-full inline-flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] bg-[var(--surface)] hover:bg-[var(--surface-hover)] border border-[var(--border)] transition-all active:scale-95 shrink-0"
+      <IconButton
+        variant="surface"
+        class="text-[var(--text-muted)] hover:text-[var(--text)]"
         title={t("nav.back")}
         aria-label={t("nav.back")}
         onclick={() => player.goBack()}
       >
         <ArrowLeft size={16} />
-      </button>
+      </IconButton>
       <div class="min-w-0">
         {#if activeMobileCategory}
           <div class="md:hidden">
@@ -261,15 +260,15 @@
         class="flex-1 min-w-0 bg-transparent text-[13.5px] text-[var(--text)] placeholder:text-[var(--text-muted)]/65 outline-none"
       />
       {#if searchQuery}
-        <button
-          type="button"
-          class="icon-btn !w-6 !h-6 text-[var(--text-muted)] hover:text-[var(--text)] shrink-0"
+        <IconButton
+          size="xs"
+          class="text-[var(--text-muted)] hover:text-[var(--text)]"
           title={t("header.clear")}
           aria-label={t("header.clear")}
           onclick={() => (searchQuery = "")}
         >
           <X size={13} />
-        </button>
+        </IconButton>
       {/if}
     </div>
   </div>
@@ -422,4 +421,4 @@
       {/if}
     </div>
   </div>
-</div>
+</PageContainer>

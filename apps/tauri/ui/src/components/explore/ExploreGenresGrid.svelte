@@ -89,7 +89,7 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
-          class="pill-btn !py-1 !px-3 !text-[12px]"
+          class="pill-btn py-1 px-3 text-[12px]"
           aria-expanded={expanded}
           onclick={() => (expanded = !expanded)}
         >

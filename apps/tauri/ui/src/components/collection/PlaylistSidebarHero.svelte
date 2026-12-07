@@ -112,7 +112,7 @@
 
   {#snippet artwork()}
     <div
-      class="relative w-44 h-44 sm:w-[216px] sm:h-[216px] lg:w-[248px] lg:h-[248px] rounded-2xl flex items-center justify-center text-white overflow-hidden border border-[var(--border-strong)] [box-shadow:var(--shadow-hero)]"
+      class="relative w-44 h-44 sm:w-[216px] sm:h-[216px] @4xl/main:w-[248px] @4xl/main:h-[248px] rounded-2xl flex items-center justify-center text-white overflow-hidden border border-[var(--border-strong)] shadow-hero"
       style={mode === "favorites"
         ? "background: linear-gradient(135deg, #e01b24 0%, #ff6b81 100%);"
         : `background: linear-gradient(135deg, ${accentColor} 0%, ${accentColor}b8 100%);`}
@@ -125,7 +125,7 @@
         ></div>
         <div class="relative z-10 drop-shadow-[0_10px_24px_rgba(0,0,0,0.35)]">
           {#if mode === "favorites"}
-            <Heart size={68} fill="currentColor" class="lg:w-[82px] lg:h-[82px]" />
+            <Heart size={68} fill="currentColor" class="@4xl/main:w-[82px] @4xl/main:h-[82px]" />
           {:else}
             <PlaylistIcon name={playlist?.icon_name} size={68} />
           {/if}
@@ -210,8 +210,8 @@
     {#if mode === "favorites" && tracks.length > 0}
       <button
         type="button"
-        class="inline-flex pill-btn !px-4 !py-1.5 !text-[12.5px] {markedDownloaded || allDownloaded
-          ? '!bg-[var(--accent-soft)] !border-[var(--accent-border)] !text-[var(--accent-bright)]'
+        class="inline-flex pill-btn px-4 py-1.5 text-[12.5px] {markedDownloaded || allDownloaded
+          ? 'bg-[var(--accent-soft)] border-[var(--accent-border)] text-[var(--accent-bright)]'
           : ''}"
         disabled={isDownloadingAny || (!markedDownloaded && player.isOffline)}
         title={markedDownloaded ? t("offline.remove_downloads") : t("offline.download")}

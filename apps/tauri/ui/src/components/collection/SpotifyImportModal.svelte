@@ -200,7 +200,7 @@
       </div>
       <button
         type="button"
-        class="icon-btn !w-8 !h-8 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
+        class="icon-btn w-8 h-8 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
         aria-label={t("lyrics.cancel")}
         onclick={handleClose}
       >
@@ -231,7 +231,7 @@
             />
             <button
               type="button"
-              class="pill-btn primary !px-4 shrink-0"
+              class="pill-btn primary px-4 shrink-0"
               disabled={!spotifyUrl.trim() || fetching}
               onclick={() => void loadSpotifyLink()}
             >
@@ -322,7 +322,7 @@
       </button>
       <button
         type="button"
-        class="pill-btn primary !px-4"
+        class="pill-btn primary px-4"
         disabled={queuedTracks.length === 0 || importing || fetching}
         onclick={() => void startImport()}
       >

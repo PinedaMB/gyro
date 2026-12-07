@@ -62,8 +62,8 @@
 <div class="flex items-center gap-3 px-2.5 py-2 mb-2 border-b border-[var(--border)]">
   <CoverImage
     class={device.isMobile
-      ? "track-cover !w-11 !h-11 !rounded-[10px] shrink-0"
-      : "track-cover !w-9 !h-9 !rounded-[7px] shrink-0"}
+      ? "track-cover w-11 h-11 rounded-[10px] shrink-0"
+      : "track-cover w-9 h-9 rounded-[7px] shrink-0"}
     src={player.trackCoverUrl(track, false)}
     fallbackSrc={player.offlineCoverUrl(track.id)}
     alt=""
@@ -81,7 +81,7 @@
     <div class="flex items-center gap-1.5 shrink-0">
       <button
         type="button"
-        class="icon-btn !w-9 !h-9 shrink-0 rounded-full {fav
+        class="icon-btn w-9 h-9 shrink-0 rounded-full {fav
           ? 'text-[var(--coral)] bg-[var(--coral)]/12'
           : 'text-[var(--text-muted)] bg-[var(--surface)]'}"
         title={fav ? t("player.favorite_remove") : t("player.favorite_add")}
@@ -94,7 +94,7 @@
       </button>
       <button
         type="button"
-        class="icon-btn !w-9 !h-9 shrink-0 rounded-full bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95 transition-transform"
+        class="icon-btn w-9 h-9 shrink-0 rounded-full bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95 transition-transform"
         title={t("common.close")}
         aria-label={t("common.close")}
         onclick={() => contextMenu.close()}
@@ -253,7 +253,7 @@
       <button
         type="button"
         role="menuitem"
-        class="ctx-item !py-2 !text-[13px] justify-between"
+        class="ctx-item py-2 text-[13px] justify-between"
         onclick={() => {
           contextMenu.close();
           player.addTrackToPlaylist(pl.id, track);
@@ -276,7 +276,7 @@
     <button
       type="button"
       role="menuitem"
-      class="ctx-item !py-2 !text-[13px] text-[var(--accent-bright)]"
+      class="ctx-item py-2 text-[13px] text-[var(--accent-bright)]"
       onclick={() => {
         contextMenu.close();
         player.playlistDraftTrack = track;
@@ -360,7 +360,7 @@
   <button
     type="button"
     role="menuitem"
-    class="ctx-item text-red-400 hover:!bg-red-500/15"
+    class="ctx-item text-red-400 hover:bg-red-500/15"
     onclick={() => {
       contextMenu.close();
       payload.onRemove?.();

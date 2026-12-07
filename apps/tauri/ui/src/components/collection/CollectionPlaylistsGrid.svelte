@@ -146,7 +146,7 @@
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button
-            class="icon-btn !w-8 !h-8 transition-opacity {pinned
+            class="icon-btn w-8 h-8 transition-opacity {pinned
               ? 'text-[var(--accent-bright)] opacity-100'
               : 'text-[var(--text-muted)] opacity-85 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100'}"
             title={pinned ? t("collection.unpin") : t("collection.pin")}
@@ -158,7 +158,7 @@
             <Pin size={13} class={pinned ? "fill-current" : ""} />
           </button>
           <button
-            class="icon-btn !w-8 !h-8 text-[var(--text-muted)] opacity-85 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 transition-opacity"
+            class="icon-btn w-8 h-8 text-[var(--text-muted)] opacity-85 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 transition-opacity"
             title={t("collection.modal_edit")}
             onclick={(e) => {
               e.stopPropagation();
