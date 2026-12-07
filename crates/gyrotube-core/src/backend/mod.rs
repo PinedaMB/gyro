@@ -30,9 +30,9 @@ use crate::audio_cache;
 use crate::i18n::tr;
 use crate::innertube::{CatalogItem, InnerTubeClient, TrackKind};
 use crate::models::{
-    Album, Artist, ArtistDetails, Genre, LyricsData, Playlist, SearchResults, SponsorSegment,
-    StreamInfo, Track, VideoStreamInfo, cache_dir, clean_track_title, color_to_hex, parse_lrc,
-    pick_cover_thumbs,
+    Album, AlbumExtras, Artist, ArtistDetails, Genre, LyricsData, Playlist, SearchResults,
+    SponsorSegment, StreamInfo, Track, VideoStreamInfo, cache_dir, clean_track_title, color_to_hex,
+    parse_lrc, pick_cover_thumbs,
 };
 
 const MUSIC_PROOF_TTL: Duration = Duration::from_secs(15 * 60);

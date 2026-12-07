@@ -354,3 +354,196 @@ pub fn parse_artist_enrichment_json(artist_id: &str, resp: &Value) -> ArtistEnri
     out
 }
 
+pub type DiscographyEndpoint = (String, Option<String>);
+
+fn extract_browse_endpoint(val: &Value) -> Option<DiscographyEndpoint> {
+    let ep = val.get("browseEndpoint")?;
+    let browse_id = ep.get("browseId")?.as_str()?.trim();
+    if browse_id.is_empty() {
+        return None;
+    }
+    let params = ep
+        .get("params")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string);
+    Some((browse_id.to_string(), params))
+}
+
+fn collect_carousel_endpoints(
+    v: &Value,
+    albums_ep: &mut Option<DiscographyEndpoint>,
+    singles_ep: &mut Option<DiscographyEndpoint>,
+) {
+    match v {
+        Value::Object(map) => {
+            if let Some(shelf) = map.get("musicCarouselShelfRenderer") {
+                let header = &shelf["header"]["musicCarouselShelfBasicHeaderRenderer"];
+                let title = runs_text(&header["title"]).to_lowercase();
+                let endpoint = extract_browse_endpoint(
+                    &header["moreContentButton"]["buttonRenderer"]["navigationEndpoint"],
+                )
+                .or_else(|| {
+                    extract_browse_endpoint(&header["title"]["runs"][0]["navigationEndpoint"])
+                });
+                if let Some(ep) = endpoint {
+                    if title.contains("single") || title.contains("sencillo") || title.contains("ep")
+                    {
+                        if singles_ep.is_none() {
+                            *singles_ep = Some(ep);
+                        }
+                    } else if (title.contains("album") || title.contains("álbum"))
+                        && albums_ep.is_none()
+                    {
+                        *albums_ep = Some(ep);
+                    }
+                }
+            }
+            for child in map.values() {
+                collect_carousel_endpoints(child, albums_ep, singles_ep);
+            }
+        }
+        Value::Array(arr) => {
+            for item in arr {
+                collect_carousel_endpoints(item, albums_ep, singles_ep);
+            }
+        }
+        _ => {}
+    }
+}
+
+pub fn extract_artist_discography_endpoints(
+    resp: &Value,
+) -> (Option<DiscographyEndpoint>, Option<DiscographyEndpoint>) {
+    let mut albums_ep = None;
+    let mut singles_ep = None;
+    collect_carousel_endpoints(resp, &mut albums_ep, &mut singles_ep);
+    (albums_ep, singles_ep)
+}
+
+fn collect_two_row_albums(
+    v: &Value,
+    default_artist: &str,
+    seen: &mut HashSet<String>,
+    out: &mut Vec<Album>,
+) {
+    match v {
+        Value::Object(map) => {
+            if let Some(r) = map.get("musicTwoRowItemRenderer")
+                && let Some((mut album, _)) = parse_two_row_album(r)
+                && seen.insert(album.id.clone())
+            {
+                if album.artist.trim().is_empty() && !default_artist.is_empty() {
+                    album.artist = default_artist.to_string();
+                }
+                out.push(album);
+            }
+            for child in map.values() {
+                collect_two_row_albums(child, default_artist, seen, out);
+            }
+        }
+        Value::Array(arr) => {
+            for item in arr {
+                collect_two_row_albums(item, default_artist, seen, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+pub fn parse_artist_discography_grid_json(resp: &Value, default_artist: &str) -> Vec<Album> {
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    collect_two_row_albums(resp, default_artist, &mut seen, &mut out);
+    out
+}
+
+fn find_first_object<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
+    match v {
+        Value::Object(map) => {
+            if let Some(found) = map.get(key)
+                && found.is_object()
+            {
+                return Some(found);
+            }
+            for child in map.values() {
+                if let Some(found) = find_first_object(child, key) {
+                    return Some(found);
+                }
+            }
+            None
+        }
+        Value::Array(arr) => {
+            for item in arr {
+                if let Some(found) = find_first_object(item, key) {
+                    return Some(found);
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+pub fn parse_album_extras_json(album_id: &str, resp: &Value) -> AlbumExtras {
+    let mut extras = AlbumExtras::default();
+
+    if let Some(header) = find_first_object(resp, "musicResponsiveHeaderRenderer")
+        .or_else(|| find_first_object(resp, "musicDetailHeaderRenderer"))
+    {
+        let desc = runs_text(
+            &header["description"]["musicDescriptionShelfRenderer"]["description"],
+        );
+        let desc = if desc.is_empty() {
+            runs_text(&header["description"])
+        } else {
+            desc
+        };
+        if !desc.is_empty() {
+            extras.description = Some(desc);
+        }
+
+        let subtitle = runs_text(&header["subtitle"]);
+        for token in subtitle.split(|c: char| !c.is_ascii_digit()) {
+            if token.len() == 4
+                && let Ok(y) = token.parse::<u16>()
+                && (1900..=2100).contains(&y)
+            {
+                extras.year = Some(y);
+                break;
+            }
+        }
+    }
+
+    let mut shelves = Vec::new();
+    collect_shelves(resp, &mut shelves);
+
+    let mut seen_versions = HashSet::new();
+    let mut seen_related = HashSet::new();
+    seen_versions.insert(album_id.to_string());
+    seen_related.insert(album_id.to_string());
+
+    for (shelf_title, entries) in shelves {
+        let lower = shelf_title.to_lowercase();
+        let is_versions = lower.contains("version") || lower.contains("versión");
+        for entry in entries {
+            if let Some(r) = entry.get("musicTwoRowItemRenderer")
+                && let Some((album, _)) = parse_two_row_album(r)
+            {
+                if is_versions {
+                    if seen_versions.insert(album.id.clone()) {
+                        extras.other_versions.push(album);
+                    }
+                } else if !seen_versions.contains(&album.id)
+                    && seen_related.insert(album.id.clone())
+                {
+                    extras.related_albums.push(album);
+                }
+            }
+        }
+    }
+
+    extras
+}
+

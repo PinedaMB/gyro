@@ -43,7 +43,11 @@
 
   let upNextTracks = $derived.by(() => {
     const idx = player.currentIndex ?? -1;
-    return player.queue.slice(idx + 1, idx + 4);
+    const upcoming = player.queue.slice(idx + 1, idx + 4);
+    if (upcoming.length > 0) return upcoming;
+    if (player.queue.length === 0) return [];
+    const start = Math.max(0, Math.min(idx, player.queue.length - 1));
+    return player.queue.slice(start, start + 3);
   });
 
   let relatedTracks = $derived(

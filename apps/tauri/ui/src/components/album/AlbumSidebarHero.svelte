@@ -15,10 +15,27 @@
     isPlaylist?: boolean;
     tracks: Track[];
     loading?: boolean;
+    year?: number | null;
+    description?: string | null;
   }
 
-  let { id, title, coverUrl = null, isPlaylist = false, tracks, loading = false }: Props = $props();
+  let {
+    id,
+    title,
+    coverUrl = null,
+    isPlaylist = false,
+    tracks,
+    loading = false,
+    year = null,
+    description = null,
+  }: Props = $props();
   let startingRadio = $state(false);
+  let descExpanded = $state(false);
+
+  $effect(() => {
+    void id;
+    descExpanded = false;
+  });
 
   async function startPlaylistRadio() {
     if (!isPlaylist || startingRadio || !isTauriRuntime()) return;
@@ -195,8 +212,8 @@
     </div>
 
     <div class="min-w-0 flex-1 flex flex-col gap-2 pb-1">
-      <span class="text-2xs font-bold uppercase tracking-[0.1em] text-[var(--accent-bright)]">
-        {isPlaylist ? t("album.badge_playlist") : t("album.badge_album")}
+      <span class="text-2xs font-bold uppercase tracking-[0.1em] text-[var(--accent-bright)] tabular-nums">
+        {isPlaylist ? t("album.badge_playlist") : t("album.badge_album")}{year ? ` · ${year}` : ""}
       </span>
 
       <h1 class="text-[34px] lg:text-[42px] font-extrabold tracking-[-0.03em] leading-[1.06] text-[var(--text)] text-balance">
@@ -218,6 +235,23 @@
             <span aria-hidden="true">·</span>
           {/if}
           <span>{metaText}</span>
+        </div>
+      {/if}
+
+      {#if description}
+        <div class="max-w-2xl pt-0.5">
+          <p class="text-[13px] leading-relaxed text-[var(--text-muted)] {descExpanded ? '' : 'line-clamp-2'}">
+            {description}
+          </p>
+          {#if description.length > 120}
+            <button
+              type="button"
+              class="mt-1 text-2xs font-bold uppercase tracking-wider text-[var(--accent-bright)] hover:underline"
+              onclick={() => (descExpanded = !descExpanded)}
+            >
+              {descExpanded ? t("artist.show_less") : t("artist.more")}
+            </button>
+          {/if}
         </div>
       {/if}
 

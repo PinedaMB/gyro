@@ -21,6 +21,7 @@
   import { player } from "../lib/stores/player.svelte";
   import ArtistAllSongsPage from "./artist/ArtistAllSongsPage.svelte";
   import ArtistDiscography from "./artist/ArtistDiscography.svelte";
+  import ArtistDiscographyPage from "./artist/ArtistDiscographyPage.svelte";
   import ArtistHero from "./artist/ArtistHero.svelte";
   import ArtistPopularTracks from "./artist/ArtistPopularTracks.svelte";
   import CoverImage from "./CoverImage.svelte";
@@ -30,7 +31,7 @@
 
   let details = $state<ArtistDetails | null>(null);
   let loading = $state(false);
-  let showingAllSongs = $state(false);
+  let activeSubpage = $state<"main" | "songs" | "albums" | "singles">("main");
   let rootEl = $state<HTMLDivElement | null>(null);
   let loadedId: string | null = null;
 
@@ -54,7 +55,7 @@
     const name = artistName;
     if (loadedId === id && (details !== null || loading)) return;
     loadedId = id;
-    showingAllSongs = false;
+    activeSubpage = "main";
     scrollPaneTop("auto");
 
     const cached = artistCache.get(id);
@@ -83,12 +84,17 @@
   });
 
   function openAllSongs() {
-    showingAllSongs = true;
+    activeSubpage = "songs";
+    scrollPaneTop("smooth");
+  }
+
+  function openDiscography(tab: "albums" | "singles") {
+    activeSubpage = tab;
     scrollPaneTop("smooth");
   }
 
   function backToArtist() {
-    showingAllSongs = false;
+    activeSubpage = "main";
     scrollPaneTop("smooth");
   }
 </script>
@@ -98,10 +104,18 @@
   <div class="page-clamp">
     <OfflineState />
   </div>
-{:else if showingAllSongs && details}
+{:else if activeSubpage === "songs" && details}
   <ArtistAllSongsPage
     artistName={details.name}
     tracks={details.tracks}
+    onBack={backToArtist}
+  />
+{:else if (activeSubpage === "albums" || activeSubpage === "singles") && details}
+  <ArtistDiscographyPage
+    artistName={details.name}
+    albums={details.albums}
+    singles={details.singles ?? []}
+    initialTab={activeSubpage}
     onBack={backToArtist}
   />
 {:else}
@@ -244,7 +258,7 @@
             onShowAll={openAllSongs}
           />
         {/if}
-        <ArtistDiscography {details} />
+        <ArtistDiscography {details} onOpenDiscography={openDiscography} />
       {/if}
     </div>
   </div>

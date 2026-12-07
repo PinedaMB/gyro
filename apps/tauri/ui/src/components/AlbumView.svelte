@@ -1,10 +1,11 @@
 <script module lang="ts">
-  import type { Track } from "../lib/types";
+  import type { AlbumExtras, Track } from "../lib/types";
 
   interface CachedAlbum {
     title: string;
     tracks: Track[];
     rgb: [number, number, number] | null;
+    extras: AlbumExtras | null;
   }
 
   const ALBUM_CACHE_MAX = 20;
@@ -23,10 +24,13 @@
 <script lang="ts">
   import { api, isTauriRuntime } from "../lib/api";
   import { extractDominantRgb } from "../lib/audioEngine";
+  import { resolveLocale } from "../lib/i18n.svelte";
   import { player } from "../lib/stores/player.svelte";
   import AlbumSidebarHero from "./album/AlbumSidebarHero.svelte";
   import AlbumTrackList from "./album/AlbumTrackList.svelte";
+  import Carousel from "./Carousel.svelte";
   import OfflineState from "./OfflineState.svelte";
+  import MediaCard from "./ui/MediaCard.svelte";
   import PageContainer from "./ui/PageContainer.svelte";
 
   let {
@@ -40,8 +44,10 @@
   let resolvedTitle = $state("");
   let loading = $state(false);
   let albumRgb = $state<[number, number, number] | null>(null);
+  let extras = $state<AlbumExtras | null>(null);
   let rootEl = $state<HTMLDivElement | null>(null);
   let loadedKey: string | null = null;
+  let isSpanish = $derived(resolveLocale() === "es");
 
   function scrollPaneTop(behavior: ScrollBehavior = "auto") {
     rootEl?.closest(".scroll-y")?.scrollTo({ top: 0, behavior });
@@ -60,6 +66,7 @@
       resolvedTitle = cached.title || title;
       tracks = cached.tracks;
       albumRgb = cached.rgb;
+      extras = cached.extras;
       loading = false;
       return;
     }
@@ -67,6 +74,7 @@
     resolvedTitle = title;
     tracks = [];
     albumRgb = null;
+    extras = null;
 
     if (coverUrl) {
       void extractDominantRgb(coverUrl).then((rgb) => {
@@ -80,11 +88,28 @@
 
     if (!isTauriRuntime()) return;
     loading = true;
+    if (!isPl) {
+      void api
+        .getAlbumExtras(targetId)
+        .then((ex) => {
+          if (loadedKey === key) {
+            extras = ex;
+            const entry = albumCache.get(key);
+            if (entry) entry.extras = ex;
+          }
+        })
+        .catch(() => {});
+    }
     const req = isPl ? api.getPlaylistTracks(targetId) : api.getAlbumTracks(targetId);
     void req
       .then(([name, list]) => {
         const finalTitle = name || title;
-        cacheAlbum(key, { title: finalTitle, tracks: list, rgb: loadedKey === key ? albumRgb : null });
+        cacheAlbum(key, {
+          title: finalTitle,
+          tracks: list,
+          rgb: loadedKey === key ? albumRgb : null,
+          extras: loadedKey === key ? extras : null,
+        });
         if (loadedKey === key) {
           if (name) resolvedTitle = name;
           tracks = list;
@@ -130,6 +155,8 @@
           {isPlaylist}
           {tracks}
           {loading}
+          year={extras?.year ?? null}
+          description={extras?.description ?? null}
         />
 
         <AlbumTrackList
@@ -138,6 +165,36 @@
           {tracks}
           {loading}
         />
+
+        {#if !isPlaylist && extras && extras.other_versions.length > 0}
+          <Carousel title={isSpanish ? "Otras versiones" : "Other versions"}>
+            {#each extras.other_versions as ver (ver.id)}
+              <MediaCard
+                variant="square"
+                title={ver.title}
+                subtitle={ver.year ? `${ver.artist || resolvedTitle} · ${ver.year}` : ver.artist}
+                imageUrl={ver.cover_url}
+                wrapTitleOnMobile={false}
+                onclick={() => player.openAlbum(ver.id, ver.title, ver.cover_url)}
+              />
+            {/each}
+          </Carousel>
+        {/if}
+
+        {#if !isPlaylist && extras && extras.related_albums.length > 0}
+          <Carousel title={isSpanish ? "Lanzamientos para ti" : "Releases for you"}>
+            {#each extras.related_albums as rel (rel.id)}
+              <MediaCard
+                variant="square"
+                title={rel.title}
+                subtitle={rel.year ? `${rel.artist} · ${rel.year}` : rel.artist}
+                imageUrl={rel.cover_url}
+                wrapTitleOnMobile={false}
+                onclick={() => player.openAlbum(rel.id, rel.title, rel.cover_url)}
+              />
+            {/each}
+          </Carousel>
+        {/if}
       </div>
     </PageContainer>
   {/if}

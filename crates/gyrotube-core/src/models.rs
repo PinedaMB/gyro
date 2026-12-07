@@ -71,6 +71,14 @@ pub struct ArtistDetails {
     pub similar_artists: Vec<Artist>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AlbumExtras {
+    pub description: Option<String>,
+    pub year: Option<u16>,
+    pub other_versions: Vec<Album>,
+    pub related_albums: Vec<Album>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VideoStreamInfo {
     pub url: String,

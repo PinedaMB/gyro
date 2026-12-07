@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  AlbumExtras,
   Artist,
   ArtistDetails,
   ExternalPlaylistPreview,
@@ -64,6 +65,8 @@ export const api = {
     call("get_artist", { artistId, fallbackName }),
   getAlbumTracks: (albumId: string): Promise<[string, Track[]]> =>
     call("get_album_tracks", { albumId }),
+  getAlbumExtras: (albumId: string): Promise<AlbumExtras> =>
+    call("get_album_extras", { albumId }),
   getPlaylistTracks: (playlistId: string): Promise<[string, Track[]]> =>
     call("get_playlist_tracks", { playlistId }),
   getRadioTracks: (trackId: string): Promise<Track[]> =>

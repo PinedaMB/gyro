@@ -28,6 +28,12 @@ impl InnerTubeClient {
         parse_album_browse_json(&resp)
     }
 
+    pub async fn fetch_album_extras(&self, album_id: &str) -> Result<AlbumExtras, String> {
+        let body = json!({ "browseId": album_id });
+        let resp = self.ytm_post("browse", body, None).await?;
+        Ok(parse_album_extras_json(album_id, &resp))
+    }
+
     pub async fn fetch_playlist_tracks(&self, playlist_id: &str) -> Result<PlaylistBrowsePage, String> {
         let clean = playlist_id.strip_prefix("VL").unwrap_or(playlist_id);
         let browse_id = format!("VL{clean}");
@@ -193,10 +199,97 @@ impl InnerTubeClient {
         Ok(LyricsData::Plain(plain))
     }
 
+    async fn fetch_discography_grid(
+        &self,
+        browse_id: &str,
+        params: Option<&str>,
+        default_artist: &str,
+    ) -> Vec<Album> {
+        let mut body = json!({ "browseId": browse_id });
+        if let Some(p) = params
+            && let Some(obj) = body.as_object_mut()
+        {
+            obj.insert("params".into(), Value::String(p.to_string()));
+        }
+        let Ok(resp) = self.ytm_post("browse", body, None).await else {
+            return Vec::new();
+        };
+        let mut items = parse_artist_discography_grid_json(&resp, default_artist);
+        let mut seen: HashSet<String> = items.iter().map(|a| a.id.clone()).collect();
+        let mut continuation = extract_continuation(&resp);
+
+        for _ in 0..2 {
+            let Some(token) = continuation.take() else {
+                break;
+            };
+            let Ok(next_resp) = self
+                .ytm_post("browse", json!({ "continuation": token }), None)
+                .await
+            else {
+                break;
+            };
+            for album in parse_artist_discography_grid_json(&next_resp, default_artist) {
+                if seen.insert(album.id.clone()) {
+                    items.push(album);
+                }
+            }
+            continuation = extract_continuation(&next_resp);
+        }
+
+        items
+    }
+
     pub async fn fetch_artist_enrichment(&self, artist_id: &str) -> Result<ArtistEnrichment, String> {
         let resp = self
             .ytm_post("browse", json!({ "browseId": artist_id }), None)
             .await?;
-        Ok(parse_artist_enrichment_json(artist_id, &resp))
+        let mut enrichment = parse_artist_enrichment_json(artist_id, &resp);
+        let default_artist = enrichment.name.clone().unwrap_or_default();
+        let (albums_ep, singles_ep) = extract_artist_discography_endpoints(&resp);
+
+        let albums_fut = async {
+            let (bid, params) = albums_ep?;
+            Some(
+                self.fetch_discography_grid(&bid, params.as_deref(), &default_artist)
+                    .await,
+            )
+        };
+        let singles_fut = async {
+            let (bid, params) = singles_ep?;
+            Some(
+                self.fetch_discography_grid(&bid, params.as_deref(), &default_artist)
+                    .await,
+            )
+        };
+
+        let (full_albums, full_singles) = tokio::join!(albums_fut, singles_fut);
+
+        if let Some(full) = full_albums
+            && !full.is_empty()
+        {
+            let mut merged = Vec::with_capacity(full.len() + enrichment.albums.len());
+            let mut seen = HashSet::new();
+            for a in full.into_iter().chain(enrichment.albums) {
+                if seen.insert(a.id.clone()) {
+                    merged.push(a);
+                }
+            }
+            enrichment.albums = merged;
+        }
+
+        if let Some(full) = full_singles
+            && !full.is_empty()
+        {
+            let mut merged = Vec::with_capacity(full.len() + enrichment.singles.len());
+            let mut seen = HashSet::new();
+            for s in full.into_iter().chain(enrichment.singles) {
+                if seen.insert(s.id.clone()) {
+                    merged.push(s);
+                }
+            }
+            enrichment.singles = merged;
+        }
+
+        Ok(enrichment)
     }
 }

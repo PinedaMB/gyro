@@ -1,7 +1,7 @@
 use gyrotube_core::backend::{AnimatedCoverUrls, HomeFeed};
 use gyrotube_core::models::{
-    ArtistDetails, ExternalPlaylistPreview, Genre, LyricsData, LyricsSyncKind, Playlist,
-    RelatedFeed, SearchResults, SyncedLyricLine, Track,
+    AlbumExtras, ArtistDetails, ExternalPlaylistPreview, Genre, LyricsData, LyricsSyncKind,
+    Playlist, RelatedFeed, SearchResults, SyncedLyricLine, Track,
 };
 use serde::Serialize;
 use tauri::State;
@@ -91,6 +91,14 @@ pub async fn get_album_tracks(
     album_id: String,
 ) -> Result<(String, Vec<Track>), String> {
     state.backend.fetch_album_tracks(&album_id).await
+}
+
+#[tauri::command]
+pub async fn get_album_extras(
+    state: State<'_, AppCoreState>,
+    album_id: String,
+) -> Result<AlbumExtras, String> {
+    state.backend.fetch_album_extras(&album_id).await
 }
 
 #[tauri::command]

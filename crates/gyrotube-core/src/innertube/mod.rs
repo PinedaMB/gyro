@@ -14,8 +14,8 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 
 use crate::models::{
-    Album, Artist, AudioQuality, LyricsData, Playlist, RelatedFeed, SearchSuggestions, StreamInfo,
-    SyncedLyricLine, Track, clean_track_title, pick_cover_thumbs,
+    Album, AlbumExtras, Artist, AudioQuality, LyricsData, Playlist, RelatedFeed, SearchSuggestions,
+    StreamInfo, SyncedLyricLine, Track, clean_track_title, pick_cover_thumbs,
 };
 
 const YTM_CLIENT_NAME: &str = "WEB_REMIX";

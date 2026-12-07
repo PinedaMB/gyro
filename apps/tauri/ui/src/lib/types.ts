@@ -26,6 +26,13 @@ export interface Album {
   cover_url?: string | null;
 }
 
+export interface AlbumExtras {
+  description: string | null;
+  year: number | null;
+  other_versions: Album[];
+  related_albums: Album[];
+}
+
 export interface Playlist {
   id: string;
   name: string;

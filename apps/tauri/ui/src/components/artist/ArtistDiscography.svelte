@@ -5,15 +5,36 @@
   import Carousel from "../Carousel.svelte";
   import MediaCard from "../ui/MediaCard.svelte";
 
-  let { details }: { details: ArtistDetails } = $props();
+  let {
+    details,
+    onOpenDiscography,
+  }: {
+    details: ArtistDetails;
+    onOpenDiscography?: (tab: "albums" | "singles") => void;
+  } = $props();
+
+  const PREVIEW_LIMIT = 10;
 
   let singles = $derived(details.singles ?? []);
   let videos = $derived(details.videos ?? []);
+  let previewAlbums = $derived(details.albums.slice(0, PREVIEW_LIMIT));
+  let previewSingles = $derived(singles.slice(0, PREVIEW_LIMIT));
 </script>
 
 {#if details.albums.length > 0}
   <Carousel title={t("artist.albums")}>
-    {#each details.albums as album (album.id)}
+    {#snippet headerAction()}
+      {#if onOpenDiscography && (details.albums.length > 6 || singles.length > 6)}
+        <button
+          type="button"
+          class="pill-btn text-[12px] py-1 px-3"
+          onclick={() => onOpenDiscography("albums")}
+        >
+          {t("artist.show_all", { count: details.albums.length })}
+        </button>
+      {/if}
+    {/snippet}
+    {#each previewAlbums as album (album.id)}
       <MediaCard
         variant="square"
         title={album.title}
@@ -28,7 +49,18 @@
 
 {#if singles.length > 0}
   <Carousel title={t("artist.singles")}>
-    {#each singles as single (single.id)}
+    {#snippet headerAction()}
+      {#if onOpenDiscography && singles.length > 6}
+        <button
+          type="button"
+          class="pill-btn text-[12px] py-1 px-3"
+          onclick={() => onOpenDiscography("singles")}
+        >
+          {t("artist.show_all", { count: singles.length })}
+        </button>
+      {/if}
+    {/snippet}
+    {#each previewSingles as single (single.id)}
       <MediaCard
         variant="square"
         title={single.title}

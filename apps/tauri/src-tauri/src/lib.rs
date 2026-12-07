@@ -316,6 +316,7 @@ pub fn run() {
             commands::get_search_suggestions,
             commands::get_artist,
             commands::get_album_tracks,
+            commands::get_album_extras,
             commands::get_playlist_tracks,
             commands::get_radio_tracks,
             commands::get_playlist_radio,

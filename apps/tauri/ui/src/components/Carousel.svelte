@@ -8,10 +8,11 @@
     id?: string;
     minCardWidth?: number;
     gap?: number;
+    headerAction?: Snippet;
     children: Snippet;
   }
 
-  let { title, id, minCardWidth = 188, gap = 14, children }: Props = $props();
+  let { title, id, minCardWidth = 188, gap = 14, headerAction, children }: Props = $props();
 
   let scroller = $state<HTMLDivElement | null>(null);
   let canPrev = $state(false);
@@ -78,28 +79,35 @@
   {#if title}
     <div class="flex items-center justify-between gap-2">
       <h2 class="section-title">{title}</h2>
-      {#if canPrev || canNext}
-        <div class="flex items-center gap-1.5">
-          <button
-            type="button"
-            class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:pointer-events-none transition-colors active:scale-95"
-            disabled={!canPrev}
-            title={t("carousel.prev")}
-            aria-label={t("carousel.prev")}
-            onclick={() => scrollPage(-1)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            type="button"
-            class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:pointer-events-none transition-colors active:scale-95"
-            disabled={!canNext}
-            title={t("carousel.next")}
-            aria-label={t("carousel.next")}
-            onclick={() => scrollPage(1)}
-          >
-            <ChevronRight size={16} />
-          </button>
+      {#if headerAction || canPrev || canNext}
+        <div class="flex items-center gap-2">
+          {#if headerAction}
+            {@render headerAction()}
+          {/if}
+          {#if canPrev || canNext}
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:pointer-events-none transition-colors active:scale-95"
+                disabled={!canPrev}
+                title={t("carousel.prev")}
+                aria-label={t("carousel.prev")}
+                onclick={() => scrollPage(-1)}
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                type="button"
+                class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] disabled:opacity-25 disabled:pointer-events-none transition-colors active:scale-95"
+                disabled={!canNext}
+                title={t("carousel.next")}
+                aria-label={t("carousel.next")}
+                onclick={() => scrollPage(1)}
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          {/if}
         </div>
       {/if}
     </div>

@@ -77,6 +77,7 @@ import {
   readInitialSidebarOpen,
   readNavCollapsed,
   readThemeMode,
+  readSessionBackup,
   readThemePalette,
   SessionPersister,
   writeChartCountry,
@@ -367,6 +368,7 @@ class PlayerStore {
   private lastLocalSpinUpdate = 0;
   private lastPositionPersistAt = 0;
   private persister = new SessionPersister();
+  private sessionHydrated = false;
   private routeDepth = 0;
   private routerBound = false;
   private engine: AudioEngineBackend;
@@ -498,15 +500,35 @@ class PlayerStore {
       this.followedArtists = initial.followed_artists ?? [];
 
       const s = initial.session;
+      const backup = readSessionBackup();
+      const useBackup =
+        this.queue.length === 0 &&
+        s.queue.length === 0 &&
+        backup !== null &&
+        backup.queue.length > 0;
+      const restoredQueue = useBackup ? backup.queue : s.queue;
+      const restoredUnshuffled = useBackup ? backup.unshuffled_queue : s.unshuffled_queue;
+      const rawIndex = useBackup ? backup.current_index : s.current_index;
+      const validIndex =
+        rawIndex != null && rawIndex >= 0 && rawIndex < restoredQueue.length
+          ? rawIndex
+          : restoredQueue.length > 0
+            ? 0
+            : null;
+      const restoredSource = useBackup ? backup.source_name : s.source_name;
+      const restoredPos = useBackup ? backup.position_secs : s.position_secs;
+
       this.sidebarOpen = !s.sidebar_collapsed;
       writeSidebarCollapsed(s.sidebar_collapsed);
-      this.queue = s.queue;
-      this.unshuffledQueue = s.unshuffled_queue;
-      this.currentIndex = s.current_index;
-      this.sourceName = s.source_name || "Not playing";
+      if (this.queue.length === 0) {
+        this.queue = restoredQueue;
+        this.unshuffledQueue = restoredUnshuffled;
+        this.currentIndex = validIndex;
+        this.sourceName = restoredSource || "Not playing";
+        this.shuffle = useBackup ? backup.shuffle : s.shuffle;
+        this.repeat = useBackup ? backup.repeat : s.repeat;
+      }
       this.volume = device.isAndroid ? 1.0 : (s.user_volume ?? 1.0);
-      this.shuffle = s.shuffle;
-      this.repeat = s.repeat;
       this.crossfadeSecs = s.crossfade_secs ?? 0;
       this.autoplayRelated = s.autoplay_related ?? true;
       this.audioQuality =
@@ -515,6 +537,10 @@ class PlayerStore {
       this.language = s.language ?? "Auto";
       setI18nLanguage(this.language);
       this.themeMode = (s.theme_mode as ThemeMode) || "system";
+      this.sessionHydrated = true;
+      if (useBackup) {
+        this.flushSessionNow();
+      }
 
       if (typeof window !== "undefined" && window.innerWidth < 1024) {
         this.sidebarOpen = false;
@@ -536,7 +562,7 @@ class PlayerStore {
         void this.syncMprisState();
         this.videoMode = this.videoFeatureEnabled && Boolean(restored.is_video);
         this.durationSecs = restored.duration_secs ?? 0;
-        const savedPos = Number.isFinite(s.position_secs) ? Math.max(0, s.position_secs) : 0;
+        const savedPos = Number.isFinite(restoredPos) ? Math.max(0, restoredPos) : 0;
         this.positionSecs =
           this.durationSecs > 2 && savedPos >= this.durationSecs - 2 ? 0 : savedPos;
         const cover = restored.cover_large_url || restored.cover_url;
@@ -572,14 +598,18 @@ class PlayerStore {
       }
       if (typeof window !== "undefined") {
         const flushPosition = () => {
-          if (this.currentTrack && this.positionSecs > 0) {
+          if (this.sessionHydrated) {
             this.flushSessionNow();
           }
         };
         window.addEventListener("pagehide", flushPosition);
         window.addEventListener("beforeunload", flushPosition);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) flushPosition();
+        });
       }
     } catch (err) {
+      this.sessionHydrated = true;
       this.showToast(String(err));
     }
     void this.loadHome();
@@ -2692,7 +2722,7 @@ class PlayerStore {
     next.splice(insertAt, 0, track);
     this.queue = next;
     this.showToast(t("toast.playing_next", { title: track.title }));
-    void this.persistSession();
+    this.flushSessionNow();
     void this.syncSpinSnapshot();
   }
 
@@ -2709,7 +2739,7 @@ class PlayerStore {
     if (this.currentIndex == null) {
       void this.playIndex(0);
     } else {
-      void this.persistSession();
+      this.flushSessionNow();
       void this.syncSpinSnapshot();
       void this.syncMprisState();
     }
@@ -2737,7 +2767,7 @@ class PlayerStore {
       this.currentIndex = 0;
       this.shuffle = false;
       this.sourceName = `Radio · ${current.title}`;
-      void this.persistSession();
+      this.flushSessionNow();
       void this.syncSpinSnapshot();
       this.showToast(t("toast.radio_started", { count: unique.length }));
     } catch (err) {
@@ -2756,7 +2786,7 @@ class PlayerStore {
     this.currentIndex = res.currentIndex;
     if (res.shouldStop) this.engine.stop();
     if (res.playIndexAfter != null) void this.playIndex(res.playIndexAfter);
-    void this.persistSession();
+    this.flushSessionNow();
     void this.syncSpinSnapshot();
   }
 
@@ -2777,7 +2807,7 @@ class PlayerStore {
     if (!res) return;
     this.queue = res.queue;
     this.currentIndex = res.currentIndex;
-    void this.persistSession();
+    this.flushSessionNow();
     void this.syncSpinSnapshot();
   }
 
@@ -2794,7 +2824,7 @@ class PlayerStore {
       this.shuffle = false;
       const addedByCurrent = this.spinTrackAddedBy[current.id];
       this.spinTrackAddedBy = addedByCurrent ? { [current.id]: addedByCurrent } : {};
-      void this.persistSession();
+      this.flushSessionNow();
       void this.syncSpinSnapshot();
       this.showToast(t("toast.queue_cleared"));
       return;
@@ -2808,7 +2838,7 @@ class PlayerStore {
     this.ambientRgb = null;
     this.animatedCoverGen++;
     this.animatedCover = null;
-    void this.persistSession();
+    this.flushSessionNow();
   }
 
   private schedulePrefetchNext(expectedGen: number): void {
@@ -3683,10 +3713,18 @@ class PlayerStore {
   }
 
   public async persistSession(): Promise<void> {
+    if (!this.sessionHydrated) {
+      if (this.queue.length === 0) return;
+      this.sessionHydrated = true;
+    }
     this.persister.schedule(() => this.buildSessionSnapshot());
   }
 
   public flushSessionNow(): void {
+    if (!this.sessionHydrated) {
+      if (this.queue.length === 0) return;
+      this.sessionHydrated = true;
+    }
     this.persister.flushNow(() => this.buildSessionSnapshot());
   }
 }

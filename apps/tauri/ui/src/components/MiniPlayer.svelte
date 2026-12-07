@@ -324,7 +324,10 @@
           class="icon-btn w-9 h-9"
           title={t("player.tab_queue")}
           aria-label={t("player.tab_queue")}
-          onclick={() => player.openPlayerSheet()}
+          onclick={() => {
+            player.sidebarTab = "queue";
+            player.openPlayerSheet();
+          }}
         >
           <ListMusic size={17} />
         </button>

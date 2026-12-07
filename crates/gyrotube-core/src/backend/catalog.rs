@@ -100,6 +100,10 @@ impl Backend {
         Ok(feed)
     }
 
+    pub async fn fetch_album_extras(&self, album_id: &str) -> Result<AlbumExtras, String> {
+        self.innertube.fetch_album_extras(album_id).await
+    }
+
     pub async fn fetch_album_tracks(&self, album_id: &str) -> Result<(String, Vec<Track>), String> {
         if let Ok(ytm) = self.primary().await
             && let Ok(album) = ytm.get_album(AlbumID::from_raw(album_id)).await
@@ -442,12 +446,37 @@ impl Backend {
                 ..
             } = artist.top_releases;
 
+            let songs_browse_id = songs
+                .as_ref()
+                .map(|s| playlist_browse_id(s.browse_id.get_raw()));
+            let albums_more = albums
+                .as_ref()
+                .and_then(|a| Some((a.browse_id.clone()?, a.params.clone()?)));
+            let singles_more = singles
+                .as_ref()
+                .and_then(|s| Some((s.browse_id.clone()?, s.params.clone()?)));
+
+            let tracks_fut = async {
+                let bid = songs_browse_id?;
+                let ytm = self.primary().await.ok()?;
+                ytm.get_playlist_tracks(bid).await.ok()
+            };
+            let albums_fut = async {
+                let (bid, params) = albums_more?;
+                let ytm = self.primary().await.ok()?;
+                ytm.get_artist_albums(bid, params).await.ok()
+            };
+            let singles_fut = async {
+                let (bid, params) = singles_more?;
+                let ytm = self.primary().await.ok()?;
+                ytm.get_artist_albums(bid, params).await.ok()
+            };
+
+            let (full_playlist_items, full_albums, full_singles) =
+                tokio::join!(tracks_fut, albums_fut, singles_fut);
+
             let tracks: Vec<Track> = if let Some(s) = songs {
-                let full_tracks = if let Ok(ytm) = self.primary().await
-                    && let Ok(items) = ytm
-                        .get_playlist_tracks(playlist_browse_id(s.browse_id.get_raw()))
-                        .await
-                {
+                let full_tracks = if let Some(items) = full_playlist_items {
                     items
                         .into_iter()
                         .filter_map(|item| match item {
@@ -536,6 +565,20 @@ impl Backend {
 
             let mut studio_albums = Vec::new();
             let mut seen_album_ids = HashSet::new();
+            if let Some(full) = full_albums {
+                for item in full {
+                    let id = item.browse_id.get_raw().to_string();
+                    if seen_album_ids.insert(id.clone()) {
+                        studio_albums.push(Album {
+                            id,
+                            title: item.title,
+                            artist: name.clone(),
+                            year: item.year.as_deref().and_then(|y| y.parse::<u16>().ok()),
+                            cover_url: best_ytm_thumb(&item.thumbnails),
+                        });
+                    }
+                }
+            }
             if let Some(a) = albums {
                 for item in a.results {
                     let id = item.album_id.get_raw().to_string();
@@ -558,6 +601,20 @@ impl Backend {
 
             let mut single_releases = Vec::new();
             let mut seen_single_ids = HashSet::new();
+            if let Some(full) = full_singles {
+                for item in full {
+                    let id = item.browse_id.get_raw().to_string();
+                    if !seen_album_ids.contains(&id) && seen_single_ids.insert(id.clone()) {
+                        single_releases.push(Album {
+                            id,
+                            title: item.title,
+                            artist: name.clone(),
+                            year: item.year.as_deref().and_then(|y| y.parse::<u16>().ok()),
+                            cover_url: best_ytm_thumb(&item.thumbnails),
+                        });
+                    }
+                }
+            }
             if let Some(s) = singles {
                 for item in s.results {
                     let id = item.album_id.get_raw().to_string();

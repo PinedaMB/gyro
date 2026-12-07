@@ -7,6 +7,55 @@ const THEME_MODE_KEY = "gyrotube.themeMode";
 const THEME_PALETTE_KEY = "gyrotube.themePalette";
 const NAV_COLLAPSED_KEY = "gyrotube.navCollapsed";
 const SIDEBAR_COLLAPSED_KEY = "gyrotube.sidebarCollapsed";
+const SESSION_BACKUP_KEY = "gyrotube.sessionBackup";
+
+export interface SessionQueueBackup {
+  queue: SessionState["queue"];
+  unshuffled_queue: SessionState["unshuffled_queue"];
+  current_index: SessionState["current_index"];
+  source_name: string;
+  position_secs: number;
+  shuffle: boolean;
+  repeat: boolean;
+}
+
+export function writeSessionBackup(session: SessionState): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const payload: SessionQueueBackup = {
+      queue: session.queue,
+      unshuffled_queue: session.unshuffled_queue,
+      current_index: session.current_index,
+      source_name: session.source_name,
+      position_secs: session.position_secs,
+      shuffle: session.shuffle,
+      repeat: session.repeat,
+    };
+    localStorage.setItem(SESSION_BACKUP_KEY, JSON.stringify(payload));
+  } catch {
+  }
+}
+
+export function readSessionBackup(): SessionQueueBackup | null {
+  if (typeof localStorage === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(SESSION_BACKUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SessionQueueBackup>;
+    if (!Array.isArray(parsed.queue)) return null;
+    return {
+      queue: parsed.queue,
+      unshuffled_queue: Array.isArray(parsed.unshuffled_queue) ? parsed.unshuffled_queue : parsed.queue,
+      current_index: typeof parsed.current_index === "number" ? parsed.current_index : null,
+      source_name: typeof parsed.source_name === "string" ? parsed.source_name : "Not playing",
+      position_secs: typeof parsed.position_secs === "number" && Number.isFinite(parsed.position_secs) ? parsed.position_secs : 0,
+      shuffle: Boolean(parsed.shuffle),
+      repeat: Boolean(parsed.repeat),
+    };
+  } catch {
+    return null;
+  }
+}
 
 const VALID_PALETTES = new Set<ThemePalette>([
   "gyro",
@@ -158,24 +207,47 @@ export function writeChartCountry(country: string | null): string | null {
 
 export class SessionPersister {
   private timer: number | null = null;
+  private inFlight = false;
+  private queued: SessionState | null = null;
+
+  private dispatch(snapshot: SessionState): void {
+    writeSessionBackup(snapshot);
+    if (!isTauriRuntime()) return;
+    if (this.inFlight) {
+      this.queued = snapshot;
+      return;
+    }
+    this.inFlight = true;
+    void api
+      .saveSession(snapshot)
+      .catch(() => {})
+      .finally(() => {
+        this.inFlight = false;
+        if (this.queued) {
+          const next = this.queued;
+          this.queued = null;
+          this.dispatch(next);
+        }
+      });
+  }
 
   public schedule(buildSession: () => SessionState, delayMs = 350): void {
+    writeSessionBackup(buildSession());
     if (!isTauriRuntime()) return;
     if (this.timer !== null) {
       window.clearTimeout(this.timer);
     }
     this.timer = window.setTimeout(() => {
       this.timer = null;
-      void api.saveSession(buildSession()).catch(() => {});
+      this.dispatch(buildSession());
     }, delayMs);
   }
 
   public flushNow(buildSession: () => SessionState): void {
-    if (!isTauriRuntime()) return;
     if (this.timer !== null) {
       window.clearTimeout(this.timer);
       this.timer = null;
     }
-    void api.saveSession(buildSession()).catch(() => {});
+    this.dispatch(buildSession());
   }
 }
