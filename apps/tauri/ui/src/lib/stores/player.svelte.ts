@@ -450,6 +450,15 @@ class PlayerStore {
           return;
         }
         if (this.spinStatus.remote_role !== "guest") {
+          const idx = this.currentIndex;
+          const hasNextInQueue =
+            idx != null &&
+            this.queue.slice(idx + 1).some((t) => !this.hiddenTrackIds.has(t.id));
+          const hasRepeat = this.repeat && this.queue.some((t) => !this.hiddenTrackIds.has(t.id));
+          const hasAutoplay = this.autoplayRelated && this.suggestedTracks.length > 0;
+          if (!hasNextInQueue && !hasRepeat && !hasAutoplay) {
+            return;
+          }
           this.advancedFromGen = this.loadGen;
           void this.next(true);
         }
@@ -2929,6 +2938,7 @@ class PlayerStore {
         startPositionSecs,
         useCrossfade,
         startPaused || waitForVideo,
+        track.duration_secs ?? undefined,
       );
       if (this.loadGen !== gen) return;
       if (this.inFlightTransitionGen === gen) {

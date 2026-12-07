@@ -217,6 +217,7 @@ impl SpscRing {
         r
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     fn pop_add(&self, out: &mut [f32], gain: f32) -> usize {
         let r = self.apply_pending_clear();
         let w = self.write_pos.load(Ordering::Acquire);
@@ -227,6 +228,21 @@ impl SpscRing {
         for (i, slot) in out.iter_mut().take(avail).enumerate() {
             let bits = self.buf[(r.wrapping_add(i)) & RING_MASK].load(Ordering::Relaxed);
             *slot += f32::from_bits(bits) * gain;
+        }
+        self.read_pos.store(r.wrapping_add(avail), Ordering::Release);
+        avail
+    }
+
+    fn pop_slice(&self, out: &mut [f32]) -> usize {
+        let r = self.apply_pending_clear();
+        let w = self.write_pos.load(Ordering::Acquire);
+        let avail = w.saturating_sub(r).min(out.len()) & !1;
+        if avail == 0 {
+            return 0;
+        }
+        for (i, slot) in out.iter_mut().take(avail).enumerate() {
+            let bits = self.buf[(r.wrapping_add(i)) & RING_MASK].load(Ordering::Relaxed);
+            *slot = f32::from_bits(bits);
         }
         self.read_pos.store(r.wrapping_add(avail), Ordering::Release);
         avail
@@ -245,16 +261,17 @@ pub struct Deck {
     base_position_ms: Arc<AtomicU64>,
     played_frames: Arc<AtomicU64>,
     duration_ms: Arc<AtomicU64>,
-    output_rate: u32,
+    output_rate: Arc<AtomicU32>,
     loudness_db: Option<f32>,
 }
 
 impl Deck {
     pub fn spawn(
         source: NativeStreamSource,
-        output_rate: u32,
+        output_rate: Arc<AtomicU32>,
         start_secs: f64,
         start_paused: bool,
+        duration_hint_secs: Option<f64>,
     ) -> Result<Self, String> {
         let ring = Arc::new(SpscRing::new());
         let playing = Arc::new(AtomicBool::new(!start_paused));
@@ -267,7 +284,11 @@ impl Deck {
         let start_ms = (start_secs.max(0.0) * 1000.0) as u64;
         let base_position_ms = Arc::new(AtomicU64::new(start_ms));
         let played_frames = Arc::new(AtomicU64::new(0));
-        let duration_ms = Arc::new(AtomicU64::new(0));
+        let hint_ms = duration_hint_secs
+            .filter(|d| d.is_finite() && *d > 0.0)
+            .map(|d| (d * 1000.0) as u64)
+            .unwrap_or(0);
+        let duration_ms = Arc::new(AtomicU64::new(hint_ms));
         let loudness_db = source.loudness_db;
 
         let reader =
@@ -286,7 +307,7 @@ impl Deck {
             base_position_ms: base_position_ms.clone(),
             played_frames: played_frames.clone(),
             duration_ms: duration_ms.clone(),
-            output_rate,
+            output_rate: output_rate.clone(),
             loudness_db,
         };
 
@@ -294,6 +315,8 @@ impl Deck {
         std::thread::Builder::new()
             .name("gyro-deck-decoder".into())
             .spawn(move || {
+                #[cfg(target_os = "windows")]
+                super::promote_decoder_thread_priority();
                 if let Err(err) = run_decoder_loop(
                     reader,
                     &ext,
@@ -349,12 +372,25 @@ impl Deck {
     pub fn position_secs(&self) -> f64 {
         let base_ms = self.base_position_ms.load(Ordering::Relaxed) as f64;
         let frames = self.played_frames.load(Ordering::Relaxed) as f64;
-        let rate = self.output_rate.max(1) as f64;
+        let rate = self.output_rate.load(Ordering::Relaxed).max(1) as f64;
         base_ms / 1000.0 + frames / rate
     }
 
     pub fn duration_secs(&self) -> f64 {
         self.duration_ms.load(Ordering::Relaxed) as f64 / 1000.0
+    }
+
+    pub fn remaining_secs(&self) -> Option<f64> {
+        let dur = self.duration_secs();
+        if dur > 0.0 {
+            Some((dur - self.position_secs()).max(0.0))
+        } else {
+            None
+        }
+    }
+
+    pub fn buffered_samples(&self) -> usize {
+        self.ring.buffered_len()
     }
 
     pub fn loudness_db(&self) -> Option<f32> {
@@ -372,6 +408,7 @@ impl Deck {
         self.ring.buffered_len() == 0
     }
 
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn pull_stereo(&self, out: &mut [f32], gain: f32) -> usize {
         self.ring.apply_pending_clear();
         if !self.is_playing()
@@ -381,6 +418,22 @@ impl Deck {
             return 0;
         }
         let avail_samples = self.ring.pop_add(out, gain);
+        let frames = avail_samples / 2;
+        if frames > 0 {
+            self.played_frames.fetch_add(frames as u64, Ordering::Relaxed);
+        }
+        frames
+    }
+
+    pub fn pull_stereo_raw(&self, out: &mut [f32]) -> usize {
+        self.ring.apply_pending_clear();
+        if !self.is_playing()
+            || self.cancelled.load(Ordering::Relaxed)
+            || self.seeking.load(Ordering::Acquire)
+        {
+            return 0;
+        }
+        let avail_samples = self.ring.pop_slice(out);
         let frames = avail_samples / 2;
         if frames > 0 {
             self.played_frames.fetch_add(frames as u64, Ordering::Relaxed);
@@ -399,7 +452,7 @@ impl Drop for Deck {
 fn run_decoder_loop(
     reader: ProgressiveFileReader,
     extension: &str,
-    output_rate: u32,
+    output_rate: Arc<AtomicU32>,
     start_secs: f64,
     ring: Arc<SpscRing>,
     cancelled: Arc<AtomicBool>,
@@ -506,6 +559,7 @@ fn run_decoder_loop(
     let mut sym_pcm_f32: Vec<f32> = Vec::with_capacity(8192);
     let mut out_chunk: Vec<f32> = Vec::with_capacity(8192);
     let mut resampler = CubicResampler::new();
+    let mut last_target_rate = output_rate.load(Ordering::Relaxed).max(8000);
 
     loop {
         if cancelled.load(Ordering::Relaxed) {
@@ -624,8 +678,14 @@ fn run_decoder_loop(
             continue;
         }
 
+        let target_rate = output_rate.load(Ordering::Relaxed).max(8000);
+        if target_rate != last_target_rate {
+            resampler.reset();
+            last_target_rate = target_rate;
+        }
+
         out_chunk.clear();
-        if src_rate == output_rate {
+        if src_rate == target_rate {
             for f in 0..src_frames {
                 let l = samples[f * channels];
                 let r = if channels > 1 {
@@ -637,7 +697,7 @@ fn run_decoder_loop(
                 out_chunk.push(r);
             }
         } else {
-            resampler.process(samples, channels, src_rate, output_rate, &mut out_chunk);
+            resampler.process(samples, channels, src_rate, target_rate, &mut out_chunk);
         }
 
         let mut offset = 0;
@@ -785,9 +845,10 @@ mod tests {
                 progress_rx: None,
                 loudness_db: Some(3.5),
             },
-            48_000,
+            std::sync::Arc::new(std::sync::atomic::AtomicU32::new(48_000)),
             0.0,
             false,
+            None,
         )
         .unwrap();
 

@@ -308,6 +308,7 @@ export class DualDeckAudioEngine {
     startPositionSecs = 0,
     useCrossfade = false,
     startPaused = false,
+    _durationSecs?: number,
   ): Promise<void> {
     this.cancelFade();
     this.cancelPlayPauseFade();

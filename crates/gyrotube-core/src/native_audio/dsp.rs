@@ -177,6 +177,10 @@ impl DspChain {
         }
     }
 
+    pub fn config(&self) -> NativeEqConfig {
+        self.config
+    }
+
     pub fn is_normalize_enabled(&self) -> bool {
         self.config.normalize
     }

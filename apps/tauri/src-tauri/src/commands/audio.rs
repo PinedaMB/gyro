@@ -248,6 +248,7 @@ pub async fn native_audio_load(
     start_secs: f64,
     use_crossfade: bool,
     start_paused: bool,
+    duration_secs: Option<f64>,
 ) -> Result<(), String> {
     #[cfg(desktop)]
     {
@@ -255,11 +256,11 @@ pub async fn native_audio_load(
         let source = streamer.open_native_source(&url)?;
         state
             .native_audio
-            .load(source, start_secs, use_crossfade, start_paused)
+            .load(source, start_secs, use_crossfade, start_paused, duration_secs)
     }
     #[cfg(not(desktop))]
     {
-        let _ = (state, url, start_secs, use_crossfade, start_paused);
+        let _ = (state, url, start_secs, use_crossfade, start_paused, duration_secs);
         Err("Native audio engine is desktop-only".into())
     }
 }

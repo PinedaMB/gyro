@@ -31,6 +31,7 @@ export interface AudioEngineBackend {
     startPositionSecs?: number,
     useCrossfade?: boolean,
     startPaused?: boolean,
+    durationSecs?: number,
   ): Promise<void>;
   play(): Promise<void>;
   pause(): void;
@@ -148,13 +149,14 @@ export class NativeRustAudioEngine implements AudioEngineBackend {
     startPositionSecs = 0,
     useCrossfade = false,
     startPaused = false,
+    durationSecs?: number,
   ): Promise<void> {
     this.currentSrc = url;
     this.lastPosSecs = Math.max(0, startPositionSecs);
-    this.lastDurSecs = 0;
+    this.lastDurSecs = durationSecs && durationSecs > 0 ? durationSecs : 0;
     this.lastPosAt = performance.now();
     this.playing = !startPaused;
-    await api.nativeAudioLoad(url, startPositionSecs, useCrossfade, startPaused);
+    await api.nativeAudioLoad(url, startPositionSecs, useCrossfade, startPaused, durationSecs ?? null);
     this.callbacks.onPlayStateChange(!startPaused);
   }
 

@@ -446,6 +446,7 @@ fn save_json_path<T: serde::Serialize + ?Sized>(
         eprintln!("Archivo dañado conservado en {}", backup_path.display());
     }
     staged.persist(path).map_err(|err| err.error)?;
+    #[cfg(unix)]
     std::fs::File::open(dir)?.sync_all()?;
     if let Ok(mut failures) = LOAD_FAILURES.lock() {
         failures.retain(|(failed, _)| failed != path);
