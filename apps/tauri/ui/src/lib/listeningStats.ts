@@ -45,7 +45,6 @@ export function loadListeningStats(): ListeningStats {
 
 export function saveListeningStats(stats: ListeningStats): void {
   try {
-    // Keep storage bounded by trimming least-played entries if oversized
     const trackEntries = Object.entries(stats.tracks);
     if (trackEntries.length > MAX_TRACKS) {
       trackEntries.sort((a, b) => b[1].plays - a[1].plays);
@@ -58,7 +57,6 @@ export function saveListeningStats(stats: ListeningStats): void {
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
   } catch {
-    // ignore quota errors
   }
 }
 

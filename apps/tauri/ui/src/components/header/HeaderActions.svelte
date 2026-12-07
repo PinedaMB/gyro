@@ -29,7 +29,6 @@
     <Search size={19} />
   </button>
 
-  <!-- Mode pills group -->
   <div class="flex items-center gap-1.5 sm:gap-2">
     <button
       type="button"
@@ -68,7 +67,6 @@
     </button>
   </div>
 
-  <!-- Settings shortcut stays in mobile header; desktop moved to NavSidebar footer -->
   <button
     type="button"
     class="icon-btn !w-9 !h-9 md:hidden"

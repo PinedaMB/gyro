@@ -49,13 +49,6 @@
   }
   let hasBanner = $derived(Boolean(details?.header_url));
 
-  /**
-   * YouTube Music artist banners on `lh3.googleusercontent.com` come pre-cropped
-   * as an ultrawide 2.4:1 strip (`=w1280-h533-p-l90-rj`) with `-p` smart-crop.
-   * On mobile, rewriting to `s1200` (stripping `-h<H>`, `-p`, and `-c`) asks
-   * Google's CDN for the uncropped original photo at full width/height so
-   * `object-cover` doesn't double-zoom the subject.
-   */
   function toMobileBannerUrl(url: string): string {
     if (!url.includes("googleusercontent.com/") && !url.includes("ggpht.com/")) {
       return url;
@@ -87,8 +80,6 @@
     : 'min-h-[200px] sm:min-h-[240px]'}"
 >
   {#if details?.header_url}
-    <!-- Edge-to-edge banner: on mobile capped to top 340px (like YT Music) so object-cover
-         doesn't over-zoom into the area hidden behind the action buttons; full-bleed on desktop -->
     <div class="absolute inset-x-0 top-0 h-[340px] sm:inset-0 sm:h-full pointer-events-none">
       <picture class="block w-full h-full">
         {#if mobileBannerUrl && mobileBannerUrl !== details.header_url}
@@ -110,7 +101,6 @@
       </picture>
     </div>
 
-    <!-- Soft bottom readability gradient over banner (desktop full-bleed only; mobile fades into var(--bg)) -->
     <div
       class="hidden sm:block absolute inset-0 pointer-events-none"
       style="background: linear-gradient(180deg, rgba(12, 12, 15, 0.04) 0%, rgba(12, 12, 15, 0.10) 45%, rgba(12, 12, 15, 0.48) 72%, rgba(12, 12, 15, 0.22) 86%, rgba(12, 12, 15, 0.05) 94%, transparent 100%);"

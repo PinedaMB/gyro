@@ -20,7 +20,6 @@
     const out: PersonalMix[] = [];
     const usedIds = new Set<string>();
 
-    // 1. Favorites Mix
     if (player.favorites.length > 0) {
       const seed = player.favorites[0];
       usedIds.add(seed.id);
@@ -34,7 +33,6 @@
       });
     }
 
-    // 2. Top Artist Mix (most frequent artist across recent + favorites)
     const pool = [...player.recentTracks, ...player.favorites];
     if (pool.length > 0) {
       const counts = new Map<string, { count: number; track: Track }>();
@@ -62,7 +60,6 @@
       }
     }
 
-    // 3. Discovery Mix (another recent track not used yet)
     const discoverySeed = player.recentTracks.find((tr) => !usedIds.has(tr.id));
     if (discoverySeed) {
       out.push({

@@ -244,7 +244,6 @@ impl Backend {
             return Ok(track.id.clone());
         }
 
-        // Fast-path: copy from warm audio cache if already downloaded during playback
         if let Ok(streams_dir) = Self::streams_dir()
             && let Some(cached) = audio_cache::find(&track.id, &streams_dir)
         {
@@ -266,7 +265,6 @@ impl Backend {
             }
         }
 
-        // Resolve via the standard stream pipeline (works on both desktop and Android)
         let info = self.resolve_track_stream(track).await?;
         if !info.url.starts_with("http://") && !info.url.starts_with("https://") {
             let src = std::path::PathBuf::from(&info.url);
@@ -339,7 +337,6 @@ impl Backend {
 
     pub async fn resolve_track_stream(&self, track: &Track) -> Result<StreamInfo, String> {
         validate_video_id(&track.id)?;
-        // Always prefer permanent offline downloads first (zero network required)
         if let Some(dl_dir) = crate::models::downloads_dir()
             && let Some(downloaded) = audio_cache::find(&track.id, &dl_dir)
         {
@@ -374,12 +371,8 @@ impl Backend {
     ) -> Result<VideoStreamInfo, String> {
         validate_video_id(video_id)?;
 
-        // Desktop: prefer yt-dlp (solves YouTube n-parameter / PO-token reliably without 403)
         #[cfg(not(target_os = "android"))]
         {
-            // Linux: prefer VP9. Distro GStreamer builds often ship only `openh264dec`
-            // (Constrained Baseline oriented, single-threaded) for H.264, while `avdec_vp9`
-            // is multithreaded and decodes ~3x faster on low-end iGPUs without VA-API.
             #[cfg(target_os = "linux")]
             let fmt = format!(
                 "bestvideo[vcodec^=vp9][height<={max_height}]/bestvideo[ext=webm][height<={max_height}]/bestvideo[vcodec^=avc1][height<={max_height}]/18"
@@ -461,8 +454,6 @@ impl Backend {
         track: &Track,
         want_video: bool,
     ) -> Result<Option<Track>, String> {
-        // Reuse InnerTubeClient's cached /next watch response (RDAMVM{id}) so official
-        // Song <-> Video counterparts resolve with zero duplicate HTTP calls.
         if validate_video_id(&track.id).is_err() {
             return Ok(None);
         }
@@ -495,10 +486,6 @@ impl Backend {
         };
         let mut last_innertube_err: Option<String> = None;
 
-        // Pass 1: try all InnerTube profiles with cached visitorData.
-        // Pass 2 (if all fail): invalidate visitorData (YouTube occasionally flags a token for
-        // /player while /browse still works, which otherwise stayed poisoned for 6h until restart)
-        // and retry once with a fresh visitorData and a slightly longer timeout.
         for attempt in 0..2 {
             let (vd, attempt_timeout) = if attempt == 0 {
                 (visitor_data.clone(), timeout)
@@ -559,8 +546,6 @@ impl Backend {
 
         #[cfg(not(target_os = "android"))]
         {
-            // Fallback: extract stream URL via yt-dlp excluding tv_samsung (which triggers 6s ad / 403)
-            // and skipping HLS/DASH manifest downloads.
             #[cfg(feature = "native-audio")]
             let ytdlp_format = match self.innertube.audio_quality() {
                 crate::models::AudioQuality::High => "141/251/140/bestaudio",

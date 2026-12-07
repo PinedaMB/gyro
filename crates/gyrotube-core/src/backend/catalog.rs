@@ -112,7 +112,6 @@ impl Backend {
                 .collect::<Vec<_>>()
                 .join(", ");
             let cover = best_ytm_thumb(&album.thumbnails);
-            // Album browse rows can point to clips; its audio playlist carries ATV IDs.
             if let Some(playlist_id) = album.audio_playlist_id
                 && let Ok(items) = ytm
                     .get_playlist_tracks(playlist_browse_id(playlist_id.get_raw()))
@@ -573,8 +572,6 @@ impl Backend {
                     }
                 }
             }
-            // ytmapi-rs 0.3.x misses YouTube Music's renamed "Singles & EPs" shelf;
-            // supplement/populate singles & EPs from RustyPipe's full discography.
             for alb in rp_single_releases {
                 if !seen_album_ids.contains(&alb.id) && seen_single_ids.insert(alb.id.clone()) {
                     single_releases.push(alb);
@@ -675,7 +672,6 @@ impl Backend {
     }
 
     pub async fn resolve_ytm_cover(&self, track: &Track) -> Option<String> {
-        // Exact ID only: another search result can be a different recording.
         let details = self.innertube.fetch_music_details(&track.id).await.ok()?;
         if details.item.track.id != track.id {
             return None;

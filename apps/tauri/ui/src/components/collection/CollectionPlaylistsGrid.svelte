@@ -61,7 +61,6 @@
   <h2 class="section-title">{t("collection.local_playlists")}</h2>
 
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-    <!-- Favorites card -->
     <div
       class="group flex items-center gap-3.5 p-3.5 rounded-2xl border border-[var(--border)] hover:border-[var(--border-strong)] cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
       style="background: linear-gradient(135deg, rgba(224, 27, 36, 0.16), var(--card-bg) 70%); box-shadow: var(--card-shadow);"
@@ -104,7 +103,6 @@
       </button>
     </div>
 
-    <!-- User playlists (pinned first) -->
     {#each player.sortedUserPlaylists as pl (pl.id)}
       {@const accent = pl.color_hex || (pl.cover_path ? coverColors[pl.id] : null) || "#10b981"}
       {@const pinned = player.isPlaylistPinned(pl.id)}

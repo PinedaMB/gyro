@@ -38,7 +38,6 @@
     for (const artist of topArtists) {
       const key = artist.name.trim().toLowerCase();
       if (fetchedArtistKeys.has(key)) continue;
-      // Skip network if we already have a real followed avatar
       const followed = player.followedArtists.find(
         (a) => (artist.id && a.id === artist.id) || a.name.trim().toLowerCase() === key,
       );
@@ -65,7 +64,6 @@
             player.updateArtistStatAvatar(artist.name, match.id, match.avatar_url);
           }
         } catch {
-          // Non-fatal; fallback cover remains visible
         }
       })();
     }
@@ -119,7 +117,6 @@
 
     {#if expanded}
       <div class="px-4 pb-4 pt-1 border-t border-[var(--border)] space-y-4">
-        <!-- Quick stat pills -->
         <div class="grid grid-cols-2 gap-2.5 pt-2">
           <div class="p-3 rounded-xl bg-[var(--bg)]/50 border border-[var(--border)]">
             <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">

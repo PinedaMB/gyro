@@ -67,7 +67,6 @@
   onClose={() => updater.closeWhatsNew()}
 >
   <div class="flex flex-col flex-1 min-h-0">
-    <!-- Header -->
     <header
       class="shrink-0 flex items-center justify-between gap-3 px-4 pt-2 pb-3.5 sm:px-6 sm:pt-5 sm:pb-4 border-b border-[var(--border)]"
     >
@@ -104,7 +103,6 @@
       </button>
     </header>
 
-    <!-- Body -->
     <div class="flex-1 min-h-0 overflow-y-auto scroll-y overscroll-contain px-4 sm:px-6 py-4 space-y-4">
       {#if currentRelease}
         <ul class="space-y-3.5">
@@ -197,7 +195,6 @@
       {/if}
     </div>
 
-    <!-- Footer -->
     <footer
       class="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 pt-3.5 pb-[calc(0.95rem+var(--safe-bottom))] sm:py-3.5 border-t border-[var(--border)] bg-[var(--bg-elevated)]"
     >

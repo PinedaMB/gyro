@@ -105,7 +105,6 @@
     try {
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     } catch {
-      // ignore if capture unsupported
     }
   }
 
@@ -147,7 +146,6 @@
 
   function buildMipmappedCanvas(targetSize: number): HTMLCanvasElement {
     if (!imgEl || !ready) throw new Error("image not ready");
-    // Choose a power-of-2 multiple of targetSize close to the source resolution inside the crop.
     const approxSourceSpan = Math.max(natW, natH) * (VIEWPORT / Math.max(1, Math.min(dispW, dispH)));
     let curSize = targetSize;
     while (curSize < 1024 && curSize < approxSourceSpan * 0.85) {
@@ -208,7 +206,6 @@
         paintPreviewCanvas(preview32El, base, 32);
         paintPreviewCanvas(preview24El, base, 24);
       } catch {
-        // ignore transient frame error
       }
     });
     return () => window.cancelAnimationFrame(frame);
@@ -275,7 +272,6 @@
     </header>
 
     <div class="p-4 sm:p-5 space-y-4">
-      <!-- Interactive circular crop stage -->
       <div class="flex flex-col items-center gap-3">
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
@@ -311,14 +307,12 @@
             />
           {/if}
 
-          <!-- Circular mask overlay -->
           <div
             class="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/85 shadow-[0_0_0_999px_rgba(12,12,18,0.58)]"
             aria-hidden="true"
           ></div>
         </div>
 
-        <!-- Zoom controls -->
         <div class="w-full max-w-[264px] flex items-center gap-2.5">
           <button
             type="button"
@@ -361,7 +355,6 @@
         </div>
       </div>
 
-      <!-- Small sizes live mipmapped preview -->
       {#if ready}
         <div class="rounded-xl bg-[var(--surface)] border border-[var(--border)] px-3.5 py-2.5 flex items-center justify-between gap-3">
           <span class="text-[11.5px] font-semibold text-[var(--text-muted)]">

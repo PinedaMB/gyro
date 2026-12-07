@@ -51,9 +51,6 @@ struct ItunesSongResult {
 }
 
 impl Backend {
-    /// Resolves Apple Music animated album artwork HLS playlist URLs (`.m3u8`)
-    /// — both square (`1:1`) and tall (`3:4`) variants when available — via
-    /// `artwork.m8tec.top` (direct album search, or iTunes song lookup fallback).
     pub async fn fetch_animated_cover(
         &self,
         title: &str,
@@ -94,14 +91,12 @@ impl Backend {
 
         let mut resolved: Option<AnimatedCoverUrls> = None;
 
-        // 1. Primary: Better Lyrics /artwork (supports direct MP4 streams + HLS)
         if !clean_title.is_empty() {
             resolved = self
                 .query_better_lyrics_artwork(&clean_title, artist_q)
                 .await;
         }
 
-        // 2. Fallback: direct artist + album lookup on artwork.m8tec.top
         if resolved.is_none()
             && let Some(ref alb) = album_clean
             && !artist_q.is_empty()
@@ -109,7 +104,6 @@ impl Backend {
             resolved = self.query_m8tec_search(artist_q, alb).await;
         }
 
-        // 3. Fallback: find Apple Music album URL via iTunes Search API, then query /artwork/url
         if resolved.is_none()
             && !clean_title.is_empty()
             && let Some(album_url) = self.resolve_itunes_album_url(artist_q, &clean_title).await
@@ -278,7 +272,6 @@ fn pick_itunes_album_url(
     let want_artist = normalize_lyrics_match(artist);
     let want_title = normalize_lyrics_match(title);
 
-    // Prefer exact/contains match on both artist and title
     for item in results {
         let Some(ref raw_url) = item.collection_view_url else {
             continue;
@@ -311,7 +304,6 @@ fn pick_itunes_album_url(
         }
     }
 
-    // Fallback: first result with matching artist and valid Apple Music album URL
     for item in results {
         let Some(ref raw_url) = item.collection_view_url else {
             continue;

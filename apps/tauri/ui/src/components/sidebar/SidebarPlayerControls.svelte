@@ -72,7 +72,6 @@
     }
   }
 
-  // Horizontal swipe (next/prev) & double-tap (±10s seek) gestures on cover stage
   let swipeX = $state(0);
   let swipeActive = false;
   let swipeStartX = 0;
@@ -128,7 +127,6 @@
       if (Math.abs(dx) > Math.abs(dy) * 1.25) {
         swipeLockedHorizontal = true;
       } else {
-        // Vertical gesture — let SidebarPlayer handle swipe-down to close
         swipeActive = false;
         swipeX = 0;
         return;
@@ -156,7 +154,6 @@
       return;
     }
 
-    // Check for double-tap on left or right half of the cover stage
     const touch = e.changedTouches[0];
     const el = e.currentTarget as HTMLElement | null;
     if (!touch || !el) return;
@@ -204,7 +201,6 @@
 </script>
 
 <div in:fade={{ duration: 180 }} class="flex-1 flex flex-col items-center justify-between py-3 gap-4">
-  <!-- Song / Video mode toggle -->
   {#if player.currentTrack && player.videoFeatureEnabled}
     <SegmentedControl
       options={modeOptions}
@@ -215,7 +211,6 @@
     />
   {/if}
 
-  <!-- Centered large cover art or synced video -->
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
     class="relative flex-1 flex items-center justify-center w-full py-1"
@@ -268,9 +263,7 @@
     {/if}
   </div>
 
-  <!-- Lower controls stack -->
   <div class="w-full flex flex-col items-center gap-4">
-    <!-- Track metadata (artist & album interactive) -->
     <div class="w-full flex flex-col items-center text-center px-1 gap-1.5">
       <h2 class="text-[19px] font-extrabold leading-tight tracking-tight line-clamp-2">
         {player.currentTrack?.title ?? t("player.nothing_playing")}
@@ -337,10 +330,8 @@
       {/if}
     </div>
 
-    <!-- 5-icon action row + Volume/Timer popovers -->
     <SidebarActionPopovers {sleepRemainingSecs} {onSetSleepTimer} />
 
-    <!-- Seek bar + Time / Quality -->
     <div class="w-full space-y-2.5">
       <input
         class="sidebar-seek w-full"
@@ -389,7 +380,6 @@
       </div>
     {/if}
 
-    <!-- Transport controls -->
     <div class="w-full flex items-center justify-center gap-4 pt-1 pb-1">
       <button
         type="button"

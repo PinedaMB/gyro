@@ -1,14 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Builds Gyro Android APK (aarch64) and copies it into <repo>/output/android/.
-# Usage:
-#   ./scripts/build-android.sh           # Signed Release APK -> output/android/gyro-android-release.apk
-#   ./scripts/build-android.sh --debug   # Signed Debug APK   -> output/android/gyro-android-debug.apk
-#
-# Optional signing overrides for release builds:
-#   ANDROID_KEYSTORE, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS
-
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TAURI_DIR="${ROOT_DIR}/apps/tauri"
 OUT_DIR="${ROOT_DIR}/output/android"
@@ -43,16 +35,13 @@ if [[ -z "${JAVA_HOME:-}" ]]; then
   fi
 fi
 
-# Ensure Android project is initialized and patched with GyroTube templates
 if [[ ! -d "${TAURI_DIR}/src-tauri/gen/android" ]]; then
   (cd "${TAURI_DIR}" && cargo tauri android init --ci)
 fi
 bash "${TAURI_DIR}/android-templates/apply-android-config.sh"
 
-# Build APK
 (cd "${TAURI_DIR}" && cargo tauri android build --apk --target aarch64 "${EXTRA_ARGS[@]}")
 
-# Copy (and sign if release) APK to <repo>/output/android/
 mkdir -p "${OUT_DIR}"
 if [[ "${MODE}" == "debug" ]]; then
   SRC_APK="${TAURI_DIR}/src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk"

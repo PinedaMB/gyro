@@ -13,7 +13,6 @@ export async function saveCardPng(
   canvas: HTMLCanvasElement,
   filename: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  // 1. Android native bridge -> saves directly to Pictures/Gyro in Android Gallery
   const bridge = getAndroidBridge();
   if (device.isAndroid && bridge?.saveImageToGallery) {
     const base64 = canvasToBase64Png(canvas);
@@ -27,7 +26,6 @@ export async function saveCardPng(
   const blob = await canvasToPngBlob(canvas);
   if (!blob) return { ok: false };
 
-  // 2. Desktop Tauri native command -> saves directly to Pictures/Gyro
   if (isTauriRuntime() && !device.isAndroid) {
     try {
       const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -38,7 +36,6 @@ export async function saveCardPng(
     }
   }
 
-  // 3. Browser download fallback
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -54,7 +51,6 @@ export async function shareCardPng(
   canvas: HTMLCanvasElement,
   opts: { filename: string; title: string; text: string },
 ): Promise<{ ok: boolean; savedFallback?: boolean; cancelled?: boolean; error?: string }> {
-  // 1. Android native Share Sheet via FileProvider
   const bridge = getAndroidBridge();
   if (device.isAndroid && bridge?.shareImage) {
     const base64 = canvasToBase64Png(canvas);
@@ -64,7 +60,6 @@ export async function shareCardPng(
     }
   }
 
-  // 2. Web Share API (if supported)
   const blob = await canvasToPngBlob(canvas);
   if (!blob) return { ok: false };
   const file = new File([blob], opts.filename, { type: "image/png" });
@@ -87,7 +82,6 @@ export async function shareCardPng(
     }
   }
 
-  // 3. Fallback: save PNG natively
   const saved = await saveCardPng(canvas, opts.filename);
   return { ...saved, savedFallback: saved.ok };
 }
@@ -108,7 +102,6 @@ export async function copyCardPng(
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       return { ok: true };
     } catch {
-      // Some Linux/Android WebViews disallow image clipboard write; fall back to text
     }
   }
 

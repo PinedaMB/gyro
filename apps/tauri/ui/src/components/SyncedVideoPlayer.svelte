@@ -41,9 +41,6 @@
   let notifiedReadyForUrl: string | null = null;
   let hideHudTimer: number | null = null;
 
-  // On Linux WebKitGTK, direct HTML5 <video> DMABUF overlays flicker on several GPUs.
-  // Uploading video frames through a minimal WebGL shader onto a <canvas> keeps the
-  // blit on the GPU while routing output through the normal DOM compositor texture path.
   const useCanvasRenderer =
     typeof navigator !== "undefined" &&
     !device.isAndroid &&
@@ -103,8 +100,6 @@
       return;
     }
     if (player.videoBuffering) {
-      // Audio is paused waiting for the video to finish seeking/buffering;
-      // do not fight the in-flight seek or pause the video element.
       return;
     }
     if (el.seeking) return;
@@ -117,10 +112,6 @@
       const drift = Math.abs(clamped - el.currentTime);
       const now = Date.now();
 
-      // Never mutate `el.playbackRate` here: on Linux WebKitGTK/GStreamer, changing
-      // playbackRate triggers a flushing seek that drops frames and causes flicker.
-      // Let the video run freely at 1.0x within a 220ms tolerance window; only seek
-      // immediately on large jumps (e.g. user scrub > 1.0s) or after a 2s cooldown.
       const largeJump = drift > 1.0 && now - lastSeekAt > 350;
       const moderateDrift = drift > 0.22 && now - lastSeekAt > 2000;
       if (forceSeek || largeJump || moderateDrift) {
@@ -128,7 +119,6 @@
         try {
           el.currentTime = clamped;
         } catch {
-          // ignore seek before buffered
         }
       }
     }
@@ -153,7 +143,6 @@
           lastSeekAt = Date.now();
           el.currentTime = clamped;
         } catch {
-          // ignore seek before buffered
         }
       }
     }
@@ -181,7 +170,6 @@
     const el = videoEl;
     if (!el || !ready || !player.videoStream) return;
     if (!player.videoBuffering) {
-      // When paused (or when player.seek didn't take over), snap the video frame immediately.
       const target = Math.max(0, player.getExactPositionSecs());
       if (el.readyState >= 1) {
         const clamped = Number.isFinite(el.duration)
@@ -192,7 +180,6 @@
           try {
             el.currentTime = clamped;
           } catch {
-            // ignore
           }
         }
       }
@@ -298,9 +285,6 @@
       hideHudTimer = null;
       hudVisible = true;
     }
-    // Use Tauri window fullscreen + fixed viewport overlay instead of
-    // videoEl.requestFullscreen(), which triggers a WebKitGTK/GStreamer
-    // compositor freeze & flicker bug on Linux.
     if (isTauriRuntime()) {
       void getCurrentWindow().setFullscreen(next).catch(() => {});
     }
@@ -449,7 +433,6 @@
     {/if}
 
     {#if isFullscreen}
-      <!-- Top fullscreen HUD -->
       <div
         class="absolute inset-x-0 top-0 px-6 pt-5 pb-12 bg-gradient-to-b from-black/80 via-black/35 to-transparent flex items-start justify-between gap-4 transition-opacity duration-200 {showFullscreenHud
           ? 'opacity-100'
@@ -485,7 +468,6 @@
         </div>
       </div>
 
-      <!-- Bottom fullscreen HUD -->
       <div
         class="absolute inset-x-0 bottom-0 px-6 pb-6 pt-14 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-col gap-3 transition-opacity duration-200 {showFullscreenHud
           ? 'opacity-100'
@@ -496,7 +478,6 @@
           scheduleHudHide();
         }}
       >
-        <!-- Seekbar -->
         <div class="flex items-center gap-3">
           <span class="text-[12px] font-semibold text-white/80 numeric min-w-[38px]">
             {formatDuration(displayPos)}
@@ -529,7 +510,6 @@
           </span>
         </div>
 
-        <!-- Transport & Volume row -->
         <div class="flex items-center justify-between gap-4">
           <div class="flex items-center gap-2 min-w-[140px]">
             {#if player.currentTrack}

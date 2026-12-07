@@ -17,11 +17,11 @@ const HANGUL_FINALS: [&str; 28] = [
 
 fn is_non_latin_romanizable(ch: char) -> bool {
     let cp = ch as u32;
-    (0xAC00..=0xD7A3).contains(&cp) // Hangul Syllables
-        || (0x3040..=0x309F).contains(&cp) // Hiragana
-        || (0x30A0..=0x30FF).contains(&cp) // Katakana
-        || (0x0400..=0x04FF).contains(&cp) // Cyrillic
-        || (0x0370..=0x03FF).contains(&cp) // Greek
+    (0xAC00..=0xD7A3).contains(&cp)
+        || (0x3040..=0x309F).contains(&cp)
+        || (0x30A0..=0x30FF).contains(&cp)
+        || (0x0400..=0x04FF).contains(&cp)
+        || (0x0370..=0x03FF).contains(&cp)
 }
 
 fn to_hiragana(ch: char) -> char {
@@ -297,7 +297,6 @@ pub(crate) fn romanize_line(text: &str) -> Option<String> {
         let ch = chars[i];
         let cp = ch as u32;
 
-        // Hangul syllable decomposition
         if (0xAC00..=0xD7A3).contains(&cp) {
             let s_idx = (cp - 0xAC00) as usize;
             let initial = s_idx / 588;
@@ -310,7 +309,6 @@ pub(crate) fn romanize_line(text: &str) -> Option<String> {
             continue;
         }
 
-        // Japanese prolonged sound mark (ー)
         if ch == 'ー' {
             if let Some(last) = out.chars().last()
                 && matches!(last, 'a' | 'e' | 'i' | 'o' | 'u')
@@ -321,7 +319,6 @@ pub(crate) fn romanize_line(text: &str) -> Option<String> {
             continue;
         }
 
-        // Japanese Hiragana / Katakana
         let hira = to_hiragana(ch);
         if hira == 'っ' {
             double_next_consonant = true;

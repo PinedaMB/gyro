@@ -46,8 +46,6 @@ pub fn parse_music_details_json(video_id: &str, resp: &Value) -> Result<MusicTra
     let mut related_browse_id = None;
     collect_watch_tab_ids(resp, &mut lyrics_browse_id, &mut related_browse_id);
 
-    // Prefer matching inside playlistPanelVideoWrapperRenderer so we capture both the
-    // exact requested track (ATV or OMV) and its official Song <-> Video counterpart(s).
     let mut wrapped: Option<WrappedPanelMatch> = None;
     find_wrapped_panel_video_by_id(resp, video_id, &mut wrapped);
     if let Some((item, covers, counterparts)) = wrapped {
@@ -201,7 +199,6 @@ pub(super) fn find_panel_video_by_id(
         _ => {}
     }
 }
-
 
 pub fn parse_timed_lyrics_browse_json(resp: &Value) -> Option<LyricsData> {
     let mut synced = Vec::new();
@@ -460,4 +457,3 @@ pub(super) fn find_header_title_and_thumbs(resp: &Value) -> (String, Vec<(String
     }
     (String::new(), Vec::new())
 }
-

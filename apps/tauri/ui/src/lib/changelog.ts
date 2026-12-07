@@ -16,11 +16,6 @@ export interface ReleaseChangelog {
   items: ChangelogItem[];
 }
 
-/**
- * Curated, bilingual release notes shown once automatically when Gyro updates
- * to a new version and accessible anytime from Settings -> About.
- * Keep the newest version first.
- */
 export const CHANGELOG: ReleaseChangelog[] = [
   {
     version: "1.4.1",

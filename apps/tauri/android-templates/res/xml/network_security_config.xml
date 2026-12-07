@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Allows GyroTube's local Rust AudioStreamer (http://127.0.0.1:<port>/stream/...)
-  to serve cached/proxied audio chunks to the Android WebView while keeping
-  cleartext traffic disabled for all external internet domains.
--->
 <network-security-config>
   <base-config cleartextTrafficPermitted="false" />
   <domain-config cleartextTrafficPermitted="true">

@@ -139,7 +139,6 @@
         const results = await api.getSearchSuggestions(trimmed);
         if (request === suggestionRequest && query.trim() === trimmed) suggestions = results;
       } catch {
-        // Search can still be submitted without suggestions.
       }
     }, 150);
   }

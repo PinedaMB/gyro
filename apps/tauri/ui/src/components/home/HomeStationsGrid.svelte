@@ -156,7 +156,6 @@
             }
           }}
         >
-          <!-- Background playlist artwork (lazy loaded) -->
           {#if bgUrl}
             <img
               src={bgUrl}
@@ -171,7 +170,6 @@
             />
           {/if}
 
-          <!-- Color tint + high-contrast readability scrim -->
           <div
             class="absolute inset-0 pointer-events-none"
             style="background: linear-gradient(145deg, {c}cc 0%, {c}66 42%, rgba(16, 15, 22, 0.92) 100%);"
@@ -181,7 +179,6 @@
             style="background: linear-gradient(180deg, rgba(12, 12, 18, 0.16) 0%, rgba(12, 12, 18, 0.44) 55%, rgba(12, 12, 18, 0.78) 100%);"
           ></div>
 
-          <!-- Card content -->
           <div class="relative z-10 flex items-center justify-end md:justify-between gap-2">
             <span
               class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-black/68 text-white border border-white/15"

@@ -27,10 +27,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/**
- * Foreground media playback service keeping GyroTube's local AudioStreamer,
- * WebView audio, lock-screen MediaSession, and persistent media notification active.
- */
 class PlaybackForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var mediaSession: MediaSession? = null
@@ -78,11 +74,6 @@ class PlaybackForegroundService : Service() {
         @Volatile
         var isRunning: Boolean = false
 
-        /**
-         * True while audio is playing OR inside the short grace period after a pause
-         * (e.g. during track-to-track transitions). Used by RustWebView to prevent
-         * Chromium from hiding/suspending the WebView in the background.
-         */
         @Volatile
         var isPlaybackActive: Boolean = false
     }
@@ -195,8 +186,6 @@ class PlaybackForegroundService : Service() {
             }
         }
 
-        // Always satisfy Android's startForeground() contract when started via startForegroundService,
-        // and immediately update the notification/MediaSession state so Play/Pause UI is instant.
         updateSessionAndNotification(startInForeground = true)
 
         if (currentPlaying) {
@@ -206,9 +195,6 @@ class PlaybackForegroundService : Service() {
                 wakeLock?.acquire(4 * 60 * 60 * 1000L)
             }
         } else {
-            // Keep wakeLock + foreground lock briefly in case a track transition or
-            // transient pause is in flight; if still paused after 4s, detach cleanly
-            // so the notification becomes dismissible and the WebView can sleep.
             scheduleDetach()
         }
 
@@ -310,7 +296,6 @@ class PlaybackForegroundService : Service() {
                     }
                 }
             } catch (_: Throwable) {
-                // Ignore cover fetch failures; notification stays visible without artwork
             } finally {
                 conn?.disconnect()
             }
@@ -395,7 +380,6 @@ class PlaybackForegroundService : Service() {
             try {
                 unregisterReceiver(becomingNoisyReceiver)
             } catch (_: Throwable) {
-                // Ignore if already unregistered
             }
             noisyReceiverRegistered = false
         }

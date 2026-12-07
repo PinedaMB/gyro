@@ -6,7 +6,6 @@
   import AnimatedCover from "./AnimatedCover.svelte";
   import SidebarPlayerControls from "./sidebar/SidebarPlayerControls.svelte";
 
-  // Kept at SidebarPlayer level so switching tabs never cancels an active sleep timer
   let sleepRemainingSecs = $state<number | null>(null);
   let sleepInterval: number | undefined;
   let tallCoverReady = $state(false);
@@ -17,7 +16,6 @@
       Boolean(player.animatedCoverTallUrl),
   );
 
-  // Swipe-down to dismiss player sheet on mobile/compact viewports
   let scrollPaneEl = $state<HTMLDivElement | null>(null);
   let swipeDownY = $state(0);
   let swipeTracking = false;
@@ -38,7 +36,6 @@
     if (window.innerWidth >= 1024 || e.touches.length !== 1) return;
     const target = e.target as HTMLElement | null;
     if (target?.closest("input[type='range'], canvas, [data-drag-handle]")) return;
-    // Allow pull-down from top bar anytime; on lyrics tab only from top bar so scrolling lyrics never dismisses the sheet
     const inHeader = Boolean(target?.closest("[data-player-header]"));
     if (!inHeader && (player.sidebarTab === "lyrics" || hasScrolledAncestor(target))) return;
     const touch = e.touches[0];
@@ -143,7 +140,6 @@
     </div>
   {/if}
 
-  <!-- Mobile pull-down handle -->
   <div
     data-player-header
     class="relative z-10 lg:hidden shrink-0 flex justify-center pt-[calc(0.55rem+var(--safe-top))] pb-0.5"
@@ -152,7 +148,6 @@
     <div class="w-10 h-1 rounded-full bg-[var(--border-strong)]"></div>
   </div>
 
-  <!-- Top context bar -->
   <div data-player-header class="relative z-10 shrink-0 flex items-center justify-between gap-3 px-5 pt-2 lg:pt-4 pb-2">
     <button
       type="button"
@@ -172,7 +167,6 @@
     </div>
   </div>
 
-  <!-- Active pane -->
   <div
     bind:this={scrollPaneEl}
     class="relative z-10 flex-1 min-h-0 px-7 pb-4 flex flex-col {player.sidebarTab === 'lyrics'
@@ -200,7 +194,6 @@
     {/if}
   </div>
 
-  <!-- Bottom tab bar -->
   <nav
     class="relative z-10 shrink-0 grid grid-cols-4 gap-1 px-2.5 py-2 border-t border-[var(--border)] bg-[var(--bg-sidebar)]"
     style="padding-bottom: calc(0.5rem + var(--safe-bottom));"

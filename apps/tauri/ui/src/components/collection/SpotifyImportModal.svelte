@@ -137,7 +137,6 @@
             progressMatched += 1;
           }
         } catch {
-          // skip failed match
         } finally {
           progressDone += 1;
         }

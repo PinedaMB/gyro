@@ -58,7 +58,6 @@ export function setI18nLanguage(lang: AppLanguage): void {
     try {
       localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
     } catch {
-      // Ignore storage quota errors
     }
   }
   const locale = resolveForLanguage(lang);
@@ -70,15 +69,10 @@ export function resolveLocale(): ResolvedLocale {
   return resolveForLanguage(activeLanguage);
 }
 
-// Preload only the active locale before first render so UI never flashes raw keys.
 const initialLocale = resolveForLanguage(initialLanguage);
 syncDocumentLang(initialLocale);
 await ensureLocaleLoaded(initialLocale);
 
-/**
- * Reactive translation helper for Svelte 5 templates.
- * Automatically re-evaluates whenever `activeLanguage` or `catalogs` updates.
- */
 export function t(key: TranslationKey, params?: Record<string, string | number>): string {
   const locale = resolveLocale();
   const active = catalogs[locale];

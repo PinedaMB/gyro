@@ -115,7 +115,6 @@ export async function renderSpinCard(
 
   ctx.clearRect(0, 0, width, height);
 
-  // 1. Rich 3-stop editorial gradient background
   const bg = ctx.createLinearGradient(0, 0, width * 0.42, height);
   bg.addColorStop(0, pal.bgStart);
   bg.addColorStop(0.52, pal.bgMid);
@@ -192,14 +191,12 @@ export async function renderSpinCard(
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Subtle top studio sheen
   const sheen = ctx.createLinearGradient(0, 0, 0, height * 0.34);
   sheen.addColorStop(0, pal.isLight ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.06)");
   sheen.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, width, height * 0.34);
 
-  // Layout metrics per aspect
   const isStory = opts.aspect === "story";
   const isSquare = opts.aspect === "square";
   const pad = isStory ? 72 : isSquare ? 64 : 68;
@@ -210,7 +207,6 @@ export async function renderSpinCard(
   const coverY = badgeY + badgeH + (isStory ? 76 : isSquare ? 24 : 38);
   const footerLineY = height - (isSquare ? 112 : isStory ? 140 : 130);
 
-  // 2. Subtle SPIN orbital rings centered behind the cover + vinyl stage
   const orbitCx = width / 2;
   const orbitCy = coverY + coverSize / 2;
   ctx.save();
@@ -227,7 +223,6 @@ export async function renderSpinCard(
   });
   ctx.restore();
 
-  // 3. Top centered SPIN · LIVE badge
   ctx.save();
   ctx.font = `800 ${isSquare ? 21 : isStory ? 26 : 24}px ${fontFamily}`;
   if ("letterSpacing" in ctx) {
@@ -267,14 +262,12 @@ export async function renderSpinCard(
   ctx.fillText(badgeText, dotCx + dotR + 14, dotCy + 1);
   ctx.restore();
 
-  // 4. Hero artwork + peeking vinyl disc
   const stageTotalW = coverSize + vinylPeek;
   const coverX = Math.round((width - stageTotalW) / 2);
   const vinylR = Math.round(coverSize * 0.465);
   const vinylCx = coverX + coverSize - Math.round(coverSize * 0.5) + vinylPeek;
   const vinylCy = coverY + Math.round(coverSize / 2);
 
-  // Vinyl shadow + outer disc
   ctx.save();
   ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
   ctx.shadowBlur = 32;
@@ -297,7 +290,6 @@ export async function renderSpinCard(
   ctx.fill();
   ctx.restore();
 
-  // Subtle vinyl grooves + sheen
   ctx.save();
   ctx.beginPath();
   ctx.arc(vinylCx, vinylCy, vinylR, 0, Math.PI * 2);
@@ -322,7 +314,6 @@ export async function renderSpinCard(
   ctx.fillRect(vinylCx - vinylR, vinylCy - vinylR, vinylR * 2, vinylR * 2);
   ctx.restore();
 
-  // Vinyl center label & spindle hole
   ctx.save();
   ctx.beginPath();
   ctx.arc(vinylCx, vinylCy, vinylR * 0.31, 0, Math.PI * 2);
@@ -334,7 +325,6 @@ export async function renderSpinCard(
   ctx.fill();
   ctx.restore();
 
-  // Cover art elevated card
   const coverRadius = isSquare ? 18 : 22;
   ctx.save();
   ctx.shadowColor = pal.isLight ? "rgba(15, 23, 42, 0.24)" : "rgba(0, 0, 0, 0.56)";
@@ -371,7 +361,6 @@ export async function renderSpinCard(
     ctx.restore();
   }
 
-  // 5. Track title, artist, and 5-bar equalizer
   const maxMetaW = width - pad * 2;
   const titleFontSize = isStory ? 60 : isSquare ? 44 : 54;
   const titleLineH = Math.round(titleFontSize * 1.18);
@@ -413,7 +402,6 @@ export async function renderSpinCard(
   cursorY += Math.round(artistFontSize * 1.25);
   ctx.restore();
 
-  // Decorative equalizer bars
   const eqHeights = isSquare ? [11, 22, 15, 24, 13] : isStory ? [15, 28, 19, 32, 17] : [14, 26, 18, 30, 16];
   const eqBarW = isSquare ? 6.5 : 8;
   const eqGap = isSquare ? 7 : 9;
@@ -433,7 +421,6 @@ export async function renderSpinCard(
   ctx.restore();
   cursorY += eqMaxH;
 
-  // 6. Glassmorphic "Listening with" participant card
   const regionTop = cursorY + (isStory ? 40 : isSquare ? 18 : 24);
   const regionBottom = footerLineY - (isStory ? 40 : isSquare ? 18 : 24);
   const cardW = width - pad * 2;
@@ -468,7 +455,6 @@ export async function renderSpinCard(
     regionTop + Math.max(0, (regionBottom - regionTop - cardH) / 2),
   );
 
-  // Glass box
   ctx.save();
   drawRoundedRect(ctx, pad, cardY, cardW, cardH, isSquare ? 28 : 34);
   ctx.fillStyle = pal.isLight ? "rgba(24, 24, 27, 0.055)" : "rgba(255, 255, 255, 0.09)";
@@ -480,7 +466,6 @@ export async function renderSpinCard(
 
   let innerY = cardY + cardPadY;
 
-  // Eyebrow ("ESCUCHANDO CON")
   ctx.save();
   ctx.fillStyle = pal.accent;
   ctx.font = `800 ${eyebrowSize}px ${fontFamily}`;
@@ -493,7 +478,6 @@ export async function renderSpinCard(
   ctx.restore();
   innerY += eyebrowSize + gapAfterEyebrow;
 
-  // Overlapping circular avatar cluster
   if (hasAvatars) {
     const step = avatarDiam - avatarOverlap;
     const clusterW = avatarDiam + (totalAvatarBubbles - 1) * step;
@@ -506,7 +490,6 @@ export async function renderSpinCard(
       const img = avatarImgs[i];
       const cx = startAx + r + i * step;
 
-      // Clean cutout ring around overlapping avatar
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
@@ -514,7 +497,6 @@ export async function renderSpinCard(
       ctx.fill();
       ctx.restore();
 
-      // Avatar circle fill or photo
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -541,7 +523,6 @@ export async function renderSpinCard(
       }
       ctx.restore();
 
-      // Subtle ring (warm gold tint for host, hairline white/dark for guests)
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -582,7 +563,6 @@ export async function renderSpinCard(
     innerY += avatarDiam + gapAfterAvatars;
   }
 
-  // Participants names
   ctx.save();
   ctx.fillStyle = pal.text;
   ctx.font = `700 ${nameFontSize}px ${fontFamily}`;
@@ -594,7 +574,6 @@ export async function renderSpinCard(
   }
   ctx.restore();
 
-  // 7. Footer separator + Gyro logo & SPIN MODE label
   ctx.save();
   ctx.strokeStyle = pal.isLight ? "rgba(24, 24, 27, 0.09)" : "rgba(255, 255, 255, 0.13)";
   ctx.lineWidth = 2;

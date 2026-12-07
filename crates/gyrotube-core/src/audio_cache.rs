@@ -101,9 +101,6 @@ pub fn audio_extension(extension: &str) -> bool {
     AUDIO_EXTENSIONS.contains(&extension)
 }
 
-/// Returns whether the extension can be decoded by the active playback backend.
-/// On desktop (`native-audio`), pure-Rust Symphonia decodes M4A/AAC, MP3, OGG/Vorbis, and FLAC
-/// (excluding WebM/Opus so legacy `.webm` cache entries are transparently refreshed as `.m4a`).
 pub fn is_playable_extension(extension: &str) -> bool {
     #[cfg(feature = "native-audio")]
     {
@@ -118,7 +115,6 @@ pub fn is_playable_extension(extension: &str) -> bool {
     }
 }
 
-// Filesystem modification time records the last time the app used the cache entry.
 pub fn find(video_id: &str, dir: &Path) -> Option<StreamInfo> {
     let mut cache = cache().lock().ok()?;
     let legacy = [("m4a", false), ("webm", false)];
@@ -173,7 +169,6 @@ pub fn finish(
             Err(e) => eprintln!("GyroTube: no se pudo medir la caché de audio: {e}"),
         }
     }
-    // A full cache must not make the playback fallback fail.
     local_stream(
         Arc::new(LocalAudio {
             path,
@@ -252,7 +247,6 @@ mod tests {
     fn a_download_that_cannot_fit_stays_available_until_playback_releases_it() {
         let dir = tempfile::tempdir().unwrap();
         let pinned = dir.path().join("abcdefghijk.m4a");
-        // Sparse file to exercise the production quota without writing a GiB.
         fs::File::create(&pinned)
             .unwrap()
             .set_len(MAX_BYTES)

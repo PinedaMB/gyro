@@ -16,13 +16,6 @@ export interface AudioCallbacks {
   onError: (message: string) => void;
 }
 
-/**
- * Dual-deck HTML5 Audio engine supporting smooth crossfading via requestAnimationFrame
- * volume ramping directly from gyrotube-core's local HTTP Range streamer (`127.0.0.1`).
- *
- * Avoids Web Audio API `createMediaElementSource` because WebKitGTK / WKWebView have
- * CORS and background-suspension issues with media element audio graphs.
- */
 export class DualDeckAudioEngine {
   private decks: [HTMLAudioElement, HTMLAudioElement];
   private activeIndex: 0 | 1 = 0;
@@ -39,7 +32,6 @@ export class DualDeckAudioEngine {
   private disposingTimers = new Map<HTMLAudioElement, number>();
   private callbacks: AudioCallbacks;
 
-  // Optional Web Audio API graph (lazy: only allocated when EQ or Normalization is enabled)
   private eqSettings: EqSettings = { ...DEFAULT_EQ_SETTINGS, bands: [...DEFAULT_EQ_SETTINGS.bands] };
   private audioCtx: AudioContext | null = null;
   private eqFilters: BiquadFilterNode[] = [];
@@ -94,7 +86,6 @@ export class DualDeckAudioEngine {
       this.compressor.attack.setValueAtTime(0.005, now);
       this.compressor.release.setValueAtTime(0.2, now);
     } else {
-      // Bypass-like neutral settings when only EQ is active
       this.compressor.threshold.setValueAtTime(0, now);
       this.compressor.knee.setValueAtTime(0, now);
       this.compressor.ratio.setValueAtTime(1, now);
@@ -110,7 +101,6 @@ export class DualDeckAudioEngine {
       source.connect(input);
       this.connectedSources.set(audio, source);
     } catch {
-      // Ignore if media element cannot be attached
     }
   }
 
@@ -140,7 +130,6 @@ export class DualDeckAudioEngine {
 
     audio.addEventListener("timeupdate", () => {
       if (this.decks[index] !== audio || index !== this.activeIndex) return;
-      // Keep crossfade progressing even if background timers are throttled by the OS
       if (this.fadeStep) {
         this.fadeStep();
       } else if (!this.playPauseTimer && Math.abs(audio.volume - this.volume) > 0.01) {
@@ -185,9 +174,6 @@ export class DualDeckAudioEngine {
     });
     audio.addEventListener("pause", () => {
       if (this.decks[index] === audio && index === this.activeIndex) {
-        // When a track reaches its end, browsers emit `pause` with `ended === true`
-        // right before `ended`. Ignore it so we don't briefly report a paused state
-        // before the next track transition starts.
         if (audio.ended) return;
         this.setMediaSessionPlaybackState("paused");
         const pos = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
@@ -236,7 +222,6 @@ export class DualDeckAudioEngine {
       try {
         srcNode.disconnect();
       } catch {
-        // ignore
       }
       this.connectedSources.delete(audio);
     }
@@ -259,13 +244,6 @@ export class DualDeckAudioEngine {
       return;
     }
 
-    // 1) Smooth 30ms ease-out fade to 0.0 (avoids abrupt click when skipping).
-    // 2) Keep the detached <audio> running at volume=0 (with muted=false) for
-    //    ~180ms before calling pause(). On Android WebView (Chromium AudioRendererMixer
-    //    + AudioTrack/AudioFlinger), pausing immediately freezes ~80-120ms of the
-    //    previous track's PCM inside the hardware ring buffer, which then drains
-    //    audibly the moment the next cold track wakes the sink. Pumping ~180ms of
-    //    zero-amplitude PCM flushes the ring buffer completely with silence first.
     const startVol = audio.volume;
     const fadeMs = 30;
     const silenceFlushMs = 180;
@@ -346,13 +324,8 @@ export class DualDeckAudioEngine {
       !outgoing.ended &&
       Boolean(outgoing.src);
 
-    // Always allocate a brand-new HTMLAudioElement for the incoming track so the
-    // WebView / GStreamer audio pipeline never flushes residual PCM frames from
-    // the previous track when starting playback on a cold load.
     const incomingIndex: 0 | 1 = canCrossfade ? (outgoingIndex === 0 ? 1 : 0) : outgoingIndex;
     if (!canCrossfade) {
-      // Ensure any previous fading-out deck is fully torn down before starting
-      // the new track (avoids Android AudioFocus conflict on fast warm switches)
       this.flushDisposing();
       this.resetDeck(0, true);
       this.resetDeck(1, true);
@@ -390,8 +363,6 @@ export class DualDeckAudioEngine {
           await incoming.play();
         } catch {
           if (this.opGen !== gen) return;
-          // On mobile WebViews (Android), two simultaneous <audio> elements can
-          // fail AudioFocus; fall back to stopping the outgoing deck first.
           this.resetDeck(outgoingIndex);
           incoming.volume = this.volume;
           await incoming.play();
@@ -426,8 +397,6 @@ export class DualDeckAudioEngine {
             await incoming.play();
           } catch (firstErr) {
             if (this.opGen !== gen) return;
-            // If WebView rejected play() before initial metadata/buffer arrived,
-            // wait for canplay/loadeddata on this exact URL and retry.
             if (incoming.src === url && incoming.readyState < 2) {
               await new Promise<void>((resolve) => {
                 const done = () => {
@@ -449,7 +418,6 @@ export class DualDeckAudioEngine {
                 await incoming.play();
               }
             } else {
-              // Transient Android WebView / AudioFocus hiccup: retry once briefly
               await new Promise<void>((r) => window.setTimeout(r, 150));
               if (this.opGen === gen && incoming.src === url && this.activeIndex === incomingIndex) {
                 if (this.audioCtx?.state === "suspended") {
@@ -461,7 +429,6 @@ export class DualDeckAudioEngine {
               }
             }
           }
-          // Guard against Android WebView resolving play() while silently staying paused
           if (
             this.opGen === gen &&
             incoming.src === url &&
@@ -532,7 +499,6 @@ export class DualDeckAudioEngine {
     const deck = this.activeDeck;
     if (!deck.src) return;
     if (this.pausingDeck === deck) {
-      // Mid-fade-out resume: cancel pause ramp and smoothly swell back up
       const currentVol = deck.volume;
       this.cancelPlayPauseFade();
       this.setMediaSessionPlaybackState("playing");
@@ -545,7 +511,6 @@ export class DualDeckAudioEngine {
       try {
         deck.volume = 0;
       } catch {
-        // Ignore on read-only volume platforms
       }
       await deck.play();
       this.rampVolumeIn(deck, 0, 160);
@@ -624,7 +589,6 @@ export class DualDeckAudioEngine {
     try {
       navigator.mediaSession.playbackState = state;
     } catch {
-      // Ignore on runtimes without playbackState support
     }
   }
 
@@ -642,7 +606,6 @@ export class DualDeckAudioEngine {
         position: safePos,
       });
     } catch {
-      // Ignore invalid position state on stricter webviews
     }
   }
 
@@ -655,7 +618,6 @@ export class DualDeckAudioEngine {
     try {
       navigator.mediaSession.setActionHandler(action, handler);
     } catch {
-      // Ignore unsupported actions in WebKitGTK / Safari
     }
   }
 
@@ -707,9 +669,6 @@ export class DualDeckAudioEngine {
   }
 }
 
-/**
- * Extracts a vibrant dominant RGB tuple from an image URL for ambient backgrounds.
- */
 export async function extractDominantRgb(url: string): Promise<[number, number, number] | null> {
   return new Promise((resolve) => {
     const img = new Image();

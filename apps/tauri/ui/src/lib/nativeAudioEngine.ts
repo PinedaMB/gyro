@@ -49,11 +49,6 @@ export interface AudioEngineBackend {
   ): void;
 }
 
-/**
- * Pure-Rust desktop audio engine bridge (`symphonia` + `cpal` in `gyrotube-core`).
- * Interpolates `currentTime` between 100ms native ticks so 60 FPS karaoke lyrics
- * and `SyncedVideoPlayer` stay sample-accurate without flooding Tauri IPC.
- */
 export class NativeRustAudioEngine implements AudioEngineBackend {
   private callbacks: AudioCallbacks;
   private currentSrc = "";
@@ -213,6 +208,5 @@ export class NativeRustAudioEngine implements AudioEngineBackend {
       onSeek: (secs: number) => void;
     },
   ): void {
-    // Desktop Linux uses native MPRIS in src-tauri; Windows/macOS use native OS controls.
   }
 }

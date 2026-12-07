@@ -13,9 +13,6 @@ use crate::audio_streamer::ChunkProgress;
 const WAIT_STEP: Duration = Duration::from_millis(8);
 const MAX_WAIT_FOR_DATA: Duration = Duration::from_secs(15);
 
-/// `symphonia::core::io::MediaSource` that reads directly from a progressively downloaded
-/// disk file managed by `AudioStreamer`, waiting cleanly when the decoder catches up to
-/// the writer without needing loopback HTTP sockets.
 pub struct ProgressiveFileReader {
     file: File,
     pos: u64,
@@ -84,7 +81,6 @@ impl Read for ProgressiveFileReader {
             return Err(io::Error::new(io::ErrorKind::Interrupted, "decoder cancelled"));
         }
 
-        // Wait until at least 1 byte is available at `self.pos`
         if !self.wait_for_offset(self.pos.saturating_add(1))? {
             return Ok(0);
         }

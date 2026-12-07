@@ -27,7 +27,6 @@ export function parseYtmUrl(raw: string): ParsedYtmLink | null {
     return null;
   }
 
-  // Short youtu.be/<id>
   if (host === "youtu.be") {
     const seg = url.pathname.split("/").filter(Boolean)[0];
     if (seg && VIDEO_ID_RE.test(seg)) {
@@ -40,12 +39,10 @@ export function parseYtmUrl(raw: string): ParsedYtmLink | null {
   const listParam = url.searchParams.get("list")?.trim();
   const vParam = url.searchParams.get("v")?.trim();
 
-  // Explicit playlist page
   if (path.startsWith("/playlist") && listParam) {
     return { kind: "playlist", id: listParam };
   }
 
-  // Browse URLs (album MPREb_... or artist UC... or playlist VL...)
   if (path.startsWith("/browse/")) {
     const bid = path.slice("/browse/".length).split("/")[0]?.trim();
     if (bid) {
@@ -68,7 +65,6 @@ export function parseYtmUrl(raw: string): ParsedYtmLink | null {
     }
   }
 
-  // Watch URL: prioritize track if `v` is present
   if (vParam && VIDEO_ID_RE.test(vParam)) {
     return { kind: "track", id: vParam };
   }

@@ -32,7 +32,6 @@
       : 'md:bottom-4'} md:left-1/2 md:-translate-x-1/2 md:w-[min(560px,calc(100vw-32px))] md:rounded-2xl md:border md:border-[var(--border-strong)] md:[box-shadow:var(--shadow-popover)]"
     style="background-image: linear-gradient(95deg, rgba(var(--ambient-rgb), var(--ambient-mini-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-mini-b)) 52%, transparent 100%);"
   >
-    <!-- Live thin progress bar (top on mobile, bottom on desktop; GPU scaleX) -->
     <div
       class="pointer-events-none absolute left-0 right-0 top-0 md:top-auto md:bottom-0 h-[2.5px] bg-[var(--control-track)] overflow-hidden"
       aria-hidden="true"
@@ -48,7 +47,6 @@
     </div>
 
     <div class="flex items-center gap-2 sm:gap-3 px-3 sm:px-3.5 py-2.5">
-      <!-- Track info trigger -> expands full player -->
       <button
         type="button"
         class="group flex-1 min-w-0 flex items-center gap-3 text-left rounded-xl -my-1 py-1 pr-1 hover:bg-[var(--surface)] transition-colors"
@@ -80,7 +78,6 @@
         </div>
       </button>
 
-      <!-- Compact playback controls -->
       <div class="flex items-center gap-1 shrink-0">
         <button
           type="button"

@@ -3,7 +3,6 @@
 </script>
 
 <div class="mt-6 space-y-7 animate-pulse" aria-busy="true" aria-label={t("a11y.loading_home")}>
-  <!-- Featured release hero skeleton -->
   <div class="rounded-2xl p-5 bg-[var(--surface)] border border-[var(--border)] flex flex-col sm:flex-row items-center gap-5">
     <div class="w-36 h-36 rounded-2xl bg-[var(--skeleton)] shrink-0"></div>
     <div class="flex-1 w-full space-y-3">
@@ -17,7 +16,6 @@
     </div>
   </div>
 
-  <!-- New releases carousel skeleton -->
   <div class="space-y-3">
     <div class="h-6 w-44 rounded-md bg-[var(--skeleton)]"></div>
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
@@ -31,7 +29,6 @@
     </div>
   </div>
 
-  <!-- Trending charts list skeleton -->
   <div class="space-y-3">
     <div class="flex items-center justify-between">
       <div class="h-6 w-48 rounded-md bg-[var(--skeleton)]"></div>

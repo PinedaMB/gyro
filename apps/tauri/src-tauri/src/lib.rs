@@ -47,14 +47,10 @@ pub(crate) fn refresh_tray_menu(_app: &tauri::AppHandle) {}
 
 #[cfg(target_os = "linux")]
 fn configure_linux_audio_env() {
-    // SAFETY: Called once at the very start of `run()` before spawning any background threads
-    // or starting Tauri/WebKitGTK.
     unsafe {
         if std::env::var_os("PULSE_PROP").is_none() {
             std::env::set_var("PULSE_PROP", "media.role=music");
         }
-        // Disable GStreamer VA-API hardware decoders that often flicker/corrupt frames
-        // inside WebKitGTK on Linux, without touching WebKitGTK's DMABUF renderer.
         if std::env::var_os("GST_PLUGIN_FEATURE_RANK").is_none() {
             let rank = if std::env::var_os("APPIMAGE").is_some() {
                 "pulsesink:MAX,alsasink:NONE,jackaudiosink:NONE,openalsink:NONE,oss4sink:NONE,osssink:NONE,vaapidecodebin:NONE,vaapipostproc:NONE,vaapih264dec:NONE,vaapivp9dec:NONE,vaapiav1dec:NONE,vah264dec:NONE,vavp9dec:NONE,vaav1dec:NONE"
@@ -114,7 +110,6 @@ pub fn run() {
             set_language_preference(load_session_state().language);
             Backend::trim_audio_cache_on_startup();
 
-            // Construct core state AFTER init_storage_dirs so Android has valid writable dirs
             #[cfg(desktop)]
             let (core_state, jam_cmd_rx, remote_rx, roster_rx, native_audio_rx) = AppCoreState::new();
             #[cfg(not(desktop))]
@@ -133,7 +128,6 @@ pub fn run() {
                 });
             }
 
-            // Bridge SPIN LAN & Remote host commands to the frontend via Tauri events
             let handle_for_jam = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 while let Ok(req) = jam_cmd_rx.recv().await {
@@ -180,7 +174,6 @@ pub fn run() {
                 }
             });
 
-            // Bridge SPIN Remote guest sync updates to the frontend
             let handle_for_remote = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 while let Ok(update) = remote_rx.recv().await {
@@ -207,7 +200,6 @@ pub fn run() {
                 }
             });
 
-            // Bridge SPIN Remote host roster updates to the frontend
             let handle_for_roster = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 while let Ok(roster) = roster_rx.recv().await {
@@ -288,7 +280,6 @@ pub fn run() {
                 if let Some(icon) = app.default_window_icon() {
                     tray_builder = tray_builder.icon(icon.clone());
                 }
-                // Guard against libappindicator-sys panicking on Linux systems without libayatana-appindicator3
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     let _ = tray_builder.build(app);
                 }));
@@ -402,7 +393,6 @@ pub fn run() {
                     active
                 };
                 if had_remote {
-                    // Allow the async QUIC endpoint to flush CONNECTION_CLOSE / HostClosed before exit.
                     std::thread::sleep(std::time::Duration::from_millis(250));
                 }
             }

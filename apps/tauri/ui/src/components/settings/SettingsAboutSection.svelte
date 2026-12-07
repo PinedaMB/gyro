@@ -134,7 +134,6 @@
       </div>
     </div>
 
-    <!-- Updates row -->
     <div class="px-4 py-3 space-y-2">
       <div class="flex items-center justify-between gap-3 text-[13px]">
         <div class="min-w-0">
@@ -218,7 +217,6 @@
       {/if}
     </div>
 
-    <!-- What's New / Changelog row -->
     <div class="px-4 py-3 flex items-center justify-between gap-3 text-[13px]">
       <div class="min-w-0">
         <div class="font-medium text-[var(--text)] inline-flex items-center gap-1.5">
@@ -251,7 +249,6 @@
       <span class="font-semibold text-right">{t("settings.about_privacy_val")}</span>
     </div>
 
-    <!-- Credits row -->
     <div
       class="px-4 py-3.5 flex items-center justify-between gap-3"
       style="background: linear-gradient(90deg, rgba(var(--accent-rgb), 0.07) 0%, transparent 55%);"
@@ -305,7 +302,6 @@
   onClose={() => (easterEggOpen = false)}
 >
   <div class="egg-card relative px-6 pt-10 pb-7 text-center overflow-hidden">
-    <!-- Dual rose + sunflower ambient halos -->
     <div
       class="egg-glow pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full opacity-30"
       style="background: radial-gradient(circle, #f472b6 0%, rgba(251, 191, 36, 0.35) 48%, transparent 72%);"
@@ -315,7 +311,6 @@
       style="background: radial-gradient(circle, #fbbf24 0%, transparent 70%);"
     ></div>
 
-    <!-- Gentle drifting sparkles & hearts -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
       <span class="egg-sparkle" style="left: 14%; bottom: 16%; animation-delay: 0s;">✦</span>
       <span class="egg-sparkle text-amber-300/70" style="left: 82%; bottom: 24%; animation-delay: 1.1s;">✦</span>
@@ -333,7 +328,6 @@
       <X size={14} />
     </button>
 
-    <!-- Interactive chibi portrait -->
     <div class="relative mx-auto w-36 h-36 flex items-center justify-center">
       <div
         class="pointer-events-none absolute inset-2 rounded-full border border-pink-400/20"
@@ -366,7 +360,6 @@
       {/each}
     </div>
 
-    <!-- Dedication typography -->
     <div class="relative mt-3.5 space-y-1.5">
       <p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
         Para
@@ -382,7 +375,6 @@
       </p>
     </div>
 
-    <!-- Quick Naomi Bloom theme pill -->
     <div class="relative mt-5">
       <button
         type="button"

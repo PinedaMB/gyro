@@ -189,7 +189,6 @@
       <span id={`${pickerId}-playback`} class="sr-only">{playbackLabel}</span>
     {/if}
 
-    <!-- Desktop actions: extra icons fade/slide in smoothly (collapsed in tight modes until hover so title/artist keep full width) -->
     <div class="hidden md:flex items-center gap-0.5 shrink-0">
       <div
         class="{isTight
@@ -271,7 +270,6 @@
       {/if}
     </div>
 
-    <!-- Mobile actions -->
     {#if onAddToQueue}
       <button
         type="button"

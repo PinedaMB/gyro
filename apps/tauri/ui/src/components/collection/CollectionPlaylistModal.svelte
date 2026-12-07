@@ -106,7 +106,6 @@
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("no 2d context");
 
-      // Center square crop
       const srcSize = Math.min(img.naturalWidth || img.width, img.naturalHeight || img.height);
       const sx = Math.max(0, Math.floor(((img.naturalWidth || img.width) - srcSize) / 2));
       const sy = Math.max(0, Math.floor(((img.naturalHeight || img.height) - srcSize) / 2));
@@ -209,7 +208,6 @@
       </div>
     {/if}
 
-    <!-- Live preview card -->
     <div
       class="flex items-center gap-3.5 p-3.5 rounded-2xl border border-[var(--border)] transition-all duration-200"
       style="background: linear-gradient(135deg, {previewColor}32, var(--surface) 72%);"
@@ -275,7 +273,6 @@
       </div>
     </div>
 
-    <!-- Fields -->
     <div class="space-y-3">
       {#if !editing && mode === "import"}
         <label class="flex flex-col gap-1.5 text-[12.5px] font-semibold">
@@ -326,7 +323,6 @@
       {/if}
     </div>
 
-    <!-- Color swatches -->
     <div class="space-y-2.5">
       <div class="flex items-center justify-between text-[12.5px] font-semibold">
         <span class="text-[var(--text-muted)]">{t("collection.modal_color")}</span>
@@ -359,7 +355,6 @@
       </div>
     </div>
 
-    <!-- Icon picker -->
     <div class="space-y-2">
       <span class="text-[12.5px] font-semibold text-[var(--text-muted)]">{t("collection.modal_icon")}</span>
       <div class="grid grid-cols-8 gap-2">

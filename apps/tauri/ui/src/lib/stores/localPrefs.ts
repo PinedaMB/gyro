@@ -41,7 +41,6 @@ function writeJson(key: string, value: unknown): void {
   try {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // ignore storage quota errors
   }
 }
 
@@ -112,7 +111,6 @@ export function writeSpinDisplayName(name: string): void {
   try {
     localStorage.setItem(KEYS.spinDisplayName, name);
   } catch {
-    // ignore
   }
 }
 
@@ -143,7 +141,6 @@ export function writeSpinAvatar(avatar: string | null): void {
       localStorage.removeItem(KEYS.spinAvatar);
     }
   } catch {
-    // ignore
   }
 }
 
@@ -181,7 +178,6 @@ export function writeSponsorBlockEnabled(enabled: boolean): void {
   try {
     localStorage.setItem(KEYS.sponsorBlockEnabled, enabled ? "1" : "0");
   } catch {
-    // ignore
   }
 }
 
@@ -201,7 +197,6 @@ export function writeAnimatedCoversEnabled(enabled: boolean): void {
   try {
     localStorage.setItem(KEYS.animatedCoversEnabled, enabled ? "1" : "0");
   } catch {
-    // ignore
   }
 }
 
@@ -220,7 +215,6 @@ export function writePartyAnimatedBackdrop(enabled: boolean): void {
   try {
     localStorage.setItem(KEYS.partyAnimatedBackdrop, enabled ? "1" : "0");
   } catch {
-    // ignore
   }
 }
 
@@ -239,7 +233,6 @@ export function writeLastSeenChangelogVersion(version: string): void {
   try {
     localStorage.setItem(KEYS.lastSeenChangelogVersion, version.trim());
   } catch {
-    // ignore
   }
 }
 
@@ -279,7 +272,6 @@ export function writeShowRomanization(show: boolean): void {
   try {
     localStorage.setItem(KEYS.showRomanization, show ? "1" : "0");
   } catch {
-    // ignore
   }
 }
 
@@ -297,7 +289,6 @@ export function writeShowTranslation(show: boolean): void {
   try {
     localStorage.setItem(KEYS.showTranslation, show ? "1" : "0");
   } catch {
-    // ignore
   }
 }
 
@@ -307,7 +298,6 @@ export function readTranslationLang(): "es" | "en" | null {
     const raw = localStorage.getItem(KEYS.translationLang);
     if (raw === "es" || raw === "en") return raw;
   } catch {
-    // ignore
   }
   return null;
 }
@@ -317,7 +307,6 @@ export function writeTranslationLang(lang: "es" | "en"): void {
   try {
     localStorage.setItem(KEYS.translationLang, lang);
   } catch {
-    // ignore
   }
 }
 
@@ -327,7 +316,6 @@ export function readLyricsFontSize(): LyricsFontSize {
     const raw = localStorage.getItem(KEYS.lyricsFontSize);
     if (raw === "sm" || raw === "md" || raw === "lg") return raw;
   } catch {
-    // ignore
   }
   return "md";
 }
@@ -337,7 +325,6 @@ export function writeLyricsFontSize(size: LyricsFontSize): void {
   try {
     localStorage.setItem(KEYS.lyricsFontSize, size);
   } catch {
-    // ignore
   }
 }
 

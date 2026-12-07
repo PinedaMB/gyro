@@ -1,10 +1,3 @@
-/**
- * Minimal GPU-accelerated WebGL video-to-canvas blitter.
- *
- * Avoids `UNPACK_FLIP_Y_WEBGL` (flips Y in the vertex shader instead) so WebKitGTK /
- * ANGLE can take the direct GPU texture upload fast-path instead of a CPU readback.
- * Falls back cleanly to 2D canvas if WebGL is unavailable.
- */
 export class WebGLVideoBlitter {
   private readonly canvas: HTMLCanvasElement;
   private gl: WebGLRenderingContext | null = null;

@@ -48,9 +48,6 @@ async fn fetch_proxy_chunk(
     None
 }
 
-/// Streams `[start, final_end]` to the client as sequential 1 MiB upstream ranges,
-/// prefetching the next chunk while the current one is being written and
-/// re-requesting the remainder if an upstream body ends early.
 async fn stream_proxy_chunks(
     write_half: &mut tokio::net::tcp::OwnedWriteHalf,
     client: &reqwest::Client,
@@ -262,9 +259,6 @@ pub(super) async fn handle_client(
             return Ok(());
         };
 
-        // googlevideo throttles long open-ended ranges to ~realtime (measured 155–386 KB/s)
-        // while short 1 MiB ranges download at full link speed (~2 MB/s). Split every GET
-        // into pipelined 1 MiB upstream requests so <video> never starves its buffer.
         if !method.eq_ignore_ascii_case("HEAD") {
             let requested = range_header.as_deref().and_then(parse_range_header);
             let start = requested.map_or(0, |(s, _)| s);
@@ -406,9 +400,6 @@ pub(super) async fn handle_client(
             ("206", start, Some(end), hdr)
         }
         (Some((start, end_opt)), None) => {
-            // Total unknown (e.g. yt-dlp pipe without prior filesize): advertise 206 Partial Content
-            // with a generous upper bound so GStreamer souphttpsrc enables push-mode byte-range seeking
-            // instead of treating the response as a restart from byte 0.
             let synth_total = FALLBACK_SEEKABLE_BYTES.max(start + 1024 * 1024);
             let end = end_opt.map(|e| e.min(synth_total - 1)).unwrap_or(synth_total - 1);
             let len = end - start + 1;

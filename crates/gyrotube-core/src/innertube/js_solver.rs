@@ -180,7 +180,6 @@ pub(crate) fn extract_base_js_url(html: &str) -> Option<String> {
         if path.ends_with(".js") {
             return Some(format!("https://www.youtube.com{path}"));
         }
-        // iframe_api often contains `/s/player/<hash>/www-widgetapi.vflset/www-widgetapi.js`
         let parts: Vec<&str> = path.split('/').collect();
         if parts.len() >= 4 {
             let player_hash = parts[3];
@@ -254,7 +253,6 @@ fn extract_balanced_block(src: &str, open_brace_idx: usize) -> Option<&str> {
 
 #[cfg(feature = "js-solver")]
 pub(crate) fn extract_sig_decipher_script(base_js: &str, sig: &str) -> Option<String> {
-    // Locate signature function body containing `split("")` and `join("")`
     let needle = "a=a.split(\"\")";
     let pos = base_js.find(needle)?;
     let prefix = &base_js[..pos];
@@ -262,7 +260,6 @@ pub(crate) fn extract_sig_decipher_script(base_js: &str, sig: &str) -> Option<St
     let open_brace = base_js[fn_start..].find('{')? + fn_start;
     let body = extract_balanced_block(base_js, open_brace)?;
 
-    // Find helper object name referenced inside body (e.g. `Ab.cd(a,12)`)
     let mut helper_def = String::new();
     for stmt in body.split(';') {
         if let Some(dot) = stmt.find('.') {
@@ -306,8 +303,6 @@ pub(crate) fn extract_n_transform_script(base_js: &str, n_val: &str) -> Option<S
     Some(format!("var __ntrans=function(a){body};__ntrans({n_json});"))
 }
 
-/// Executes a JavaScript snippet inside an isolated QuickJS runtime with strict
-/// 16 MiB memory cap and wall-clock timeout (protects against infinite loops).
 #[cfg(feature = "js-solver")]
 pub(crate) fn eval_js_sandboxed(script: &str, timeout_ms: u64) -> Result<String, String> {
     use rquickjs::{Context, Runtime};

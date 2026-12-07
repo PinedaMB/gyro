@@ -115,7 +115,6 @@ export async function bindTauriPlayerEvents(handlers: NativeEventHandlers): Prom
               if (match) handlers.onEnqueueTrack(match, cmd.guest_name);
             })
             .catch(() => {
-              // Ignore lookup failure if fallback search fails
             });
         }
       }),
@@ -162,6 +161,5 @@ export async function bindTauriPlayerEvents(handlers: NativeEventHandlers): Prom
     }
     activeUnlisteners = unlisteners;
   } catch {
-    // Non-fatal outside Tauri event bridge
   }
 }

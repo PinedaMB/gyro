@@ -282,10 +282,8 @@
   {/if}
 
   <div class="flex-1 min-h-0 flex overflow-hidden relative">
-    <!-- Left navigation sidebar -->
     <NavSidebar />
 
-    <!-- Center scrollable main view (static ambient layer behind scrollport for GPU-composited scrolling) -->
     <div class="flex-1 min-w-0 h-full relative overflow-hidden" style="contain: layout paint;">
       <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
       <main id="main-content" tabindex="-1" class="relative z-10 w-full h-full overflow-hidden focus:outline-none">
@@ -357,7 +355,6 @@
       </main>
     </div>
 
-    <!-- Right player sidebar (docked on lg+, slide-over sheet on < lg; stays below HeaderBar on desktop) -->
     {#if player.sidebarOpen}
       <div
         class="lg:hidden {isDesktopTauri ? 'absolute' : 'fixed'} inset-0 z-40 bg-black/65"

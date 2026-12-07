@@ -1,12 +1,5 @@
 import type { LyricWord } from "./types";
 
-/**
- * Ported from `grapedjuice/ytm-rs` (`src/ui/karaoke.rs`, Better Lyrics `@braccato/core` 1.16):
- * - 150 ms visual lead for word-synced karaoke so the sweep lands on the sung beat.
- * - Soft-edged sweep ramp (-0.2..1.4 -> -0.1..1.5) over 1.6x word duration with 10% lead.
- * - Per-letter wave float + gentle glow that decays over max(1.2x, 1.2s).
- * - Long held words (>= 1.5s) get subtle emphasis scaling.
- */
 export const RICHSYNC_LEAD_SECS = 0.15;
 const SWIPE_LEAD = 0.1;
 const SWIPE_DURATION = 1.6;
@@ -20,10 +13,7 @@ const GLOW_RATIO = 1.2;
 const GLOW_MIN_SECS = 1.2;
 const BASE_FLOAT_SECS = 0.46;
 
-// Joining scripts (Arabic, Syriac, Thaana, N'Ko, Mandaic) must keep whole-word sweeps
-// so cursive glyph shaping isn't broken by per-character spans.
 const JOINING_SCRIPT_RE = /[\u0600-\u06FF\u0700-\u077F\u0780-\u07BF\u07C0-\u07FF\u0840-\u08FF]/;
-// CJK scripts allow line breaks between characters without spaces.
 const CJK_SCRIPT_RE = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
 const MAX_NOWRAP_CLUSTER_CHARS = 24;
 
@@ -34,11 +24,8 @@ export function hasJoiningScript(text: string): boolean {
 export interface KaraokeWordSegment {
   word: LyricWord;
   text: string;
-  /** Pre-split Unicode grapheme/codepoint array to avoid per-frame Array.from() allocations */
   chars: string[];
-  /** Starting character index within `Array.from(word.text)` */
   charStart: number;
-  /** Total character count of `Array.from(word.text)` */
   wordCharCount: number;
 }
 
@@ -48,11 +35,6 @@ export type KaraokeCluster =
 
 const karaokeClusterCache = new WeakMap<LyricWord[], KaraokeCluster[]>();
 
-/**
- * Groups consecutive non-whitespace `LyricWord` segments (including syllable-level splits)
- * into atomic word clusters separated by whitespace runs. Results are memoized per `words`
- * array reference so 60 FPS karaoke frames never re-allocate clusters or character arrays.
- */
 export function groupKaraokeWords(words: LyricWord[]): KaraokeCluster[] {
   const cached = karaokeClusterCache.get(words);
   if (cached) return cached;
@@ -117,12 +99,6 @@ function easeOut(t: number): number {
 
 export type WordPhase = "pending" | "active" | "settled";
 
-/**
- * Classifies a word at `tSecs` (already shifted by user offset + `RICHSYNC_LEAD_SECS`):
- * - `pending`: before the swipe lead begins (render dim, no per-letter DOM needed).
- * - `active`: during sweep, letter wave, or glow decay (render letter-by-letter wave).
- * - `settled`: fully lit and glow decayed (render crisp lit text, no per-letter DOM needed).
- */
 export function getWordPhase(word: LyricWord, tSecs: number): WordPhase {
   const dur = Math.max(0.06, word.end_secs - word.start_secs);
   const e = tSecs - word.start_secs;
@@ -134,20 +110,12 @@ export function getWordPhase(word: LyricWord, tSecs: number): WordPhase {
 }
 
 export interface LetterFrame {
-  /** 0..1 lit progress (drives opacity from dim 0.34 -> 1.0) */
   lit: number;
-  /** Upward float in `em` (negative = up) */
   liftEm: number;
-  /** Subtle scale for held/active letters */
   scale: number;
-  /** 0..1 glow intensity */
   glow: number;
 }
 
-/**
- * Computes the per-letter animation state for character `charIdx` of `charCount`
- * within `word` at `tSecs` (matching `ytm-rs` `letter_waves` + `letter_float` + `glow_radius`).
- */
 export function computeLetterFrameInto(
   word: LyricWord,
   charIdx: number,
@@ -162,7 +130,6 @@ export function computeLetterFrameInto(
   const lead = dur * SWIPE_LEAD;
   const n = Math.max(1, charCount);
 
-  // Soft-edged sweep position in [0, 1] space across the word
   const sweepP = clamp01((e + lead) / sd);
   const edgeStart = SWIPE_START_FROM + (SWIPE_START_TO - SWIPE_START_FROM) * sweepP;
   const edgeEnd = SWIPE_END_FROM + (SWIPE_END_TO - SWIPE_END_FROM) * sweepP;
@@ -175,7 +142,6 @@ export function computeLetterFrameInto(
         ? 1
         : 0;
 
-  // Glow decays smoothly over max(1.2x, 1.2s) once the letter is lit
   const glowDur = Math.max(dur * GLOW_RATIO, GLOW_MIN_SECS);
   const glowDecay = e >= 0 && e < glowDur ? 1 - easeOut(e / glowDur) : 0;
   out.lit = lit;
@@ -188,7 +154,6 @@ export function computeLetterFrameInto(
     return;
   }
 
-  // Per-letter wave delay & duration (matching `planLetterWave` in ytm-rs)
   const begin = clamp01((charIdx / n - SWIPE_END_FROM) / (SWIPE_END_TO - SWIPE_END_FROM)) * sd;
   const finish =
     clamp01(((charIdx + 1) / n - SWIPE_START_FROM) / (SWIPE_START_TO - SWIPE_START_FROM)) * sd;
@@ -235,10 +200,6 @@ export function computeLetterFrame(
   return out;
 }
 
-/**
- * Soft-edged whole-word gradient sweep (for joining scripts like Arabic where
- * splitting into per-character spans breaks cursive shaping).
- */
 export function computeFeatheredSweepGradient(word: LyricWord, tSecs: number): string {
   const dur = Math.max(0.06, word.end_secs - word.start_secs);
   const e = tSecs - word.start_secs;
@@ -248,9 +209,6 @@ export function computeFeatheredSweepGradient(word: LyricWord, tSecs: number): s
   return `linear-gradient(90deg, var(--text) 0%, var(--text) ${startPct}%, color-mix(in srgb, var(--text) 34%, transparent) ${endPct}%, color-mix(in srgb, var(--text) 34%, transparent) 100%)`;
 }
 
-/**
- * Formats inline style for a single letter span in the active karaoke wave.
- */
 export function letterInlineStyle(frame: LetterFrame, isParty: boolean): string {
   const opacity = (0.34 + 0.66 * frame.lit).toFixed(3);
   const glowPx = frame.glow > 0.03 ? (frame.glow * (isParty ? 14 : 10)).toFixed(1) : "";

@@ -31,7 +31,6 @@
 </script>
 
 <div class="w-full max-w-[1280px] mx-auto px-6 pt-[calc(1rem+var(--safe-top))] md:pt-6 pb-28 space-y-6">
-  <!-- Top navigation & header -->
   <div class="space-y-4">
     <button
       type="button"
@@ -82,7 +81,6 @@
     </div>
   </div>
 
-  <!-- Full numbered track list -->
   <div>
     <div class="track-list">
       {#each tracks as track, i (track.id + ":" + i)}

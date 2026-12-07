@@ -3,14 +3,12 @@
 </script>
 
 <div class="space-y-6 animate-pulse" aria-busy="true" aria-label={t("a11y.searching")}>
-  <!-- Filter pills skeleton -->
   <div class="flex items-center gap-2">
     {#each [64, 92, 96, 86, 98] as w}
       <div class="h-8 rounded-full bg-[var(--skeleton)]" style="width: {w}px;"></div>
     {/each}
   </div>
 
-  <!-- Top result + Top 4 songs skeleton -->
   <div class="grid grid-cols-1 md:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] gap-5">
     <div class="space-y-2.5">
       <div class="h-4 w-24 rounded-md bg-[var(--skeleton)]"></div>
@@ -41,7 +39,6 @@
     </div>
   </div>
 
-  <!-- Albums carousel skeleton -->
   <div class="space-y-3">
     <div class="h-5 w-28 rounded-md bg-[var(--skeleton)]"></div>
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">

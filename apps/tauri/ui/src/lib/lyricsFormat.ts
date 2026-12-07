@@ -26,9 +26,6 @@ export function parsePlainStanzas(text: string): ParsedPlainLyrics {
     )
     .filter((lines) => lines.length > 0);
 
-  // Many static sources (e.g. YouTube Music) omit blank lines completely, producing a
-  // single 30-60 line wall of text. Chunk into 4-line quatrains for comfortable reading
-  // when there are no blank-line breaks or explicit [Section] headers.
   const normalizedBlocks: string[][] =
     rawBlocks.length === 1 &&
     rawBlocks[0].length >= 8 &&
@@ -131,10 +128,6 @@ export function isInstrumentalInterlude(
   return positionSecs >= prevEnd + 0.35 && positionSecs < next.time_secs - 0.15;
 }
 
-/**
- * Asymmetric forward-reading opacity curve: upcoming lines stay clearer
- * than already-sung lines so the listener can comfortably read ahead.
- */
 export function computeLyricOpacity(idx: number, activeIndex: number | null): number {
   if (activeIndex == null) {
     if (idx === 0) return 0.84;
@@ -195,10 +188,6 @@ export function toggleContiguousLyricSelection(
   return candidate.length <= maxLines ? candidate : [idx];
 }
 
-/**
- * Silky vertical scroll animation for synced lyrics containers using easeOutQuart.
- * Returns a cancel callback so manual user scrolling or a new line immediately takes over.
- */
 export function smoothScrollToLyric(
   container: HTMLElement | null,
   target: HTMLElement | null,
@@ -236,7 +225,6 @@ export function smoothScrollToLyric(
   const step = (now: number) => {
     if (cancelled) return;
     const progress = Math.min(1, (now - t0) / durationMs);
-    // easeOutQuart: silky deceleration with zero bounce
     const eased = 1 - Math.pow(1 - progress, 4);
     container.scrollTop = start + delta * eased;
     if (progress < 1) {

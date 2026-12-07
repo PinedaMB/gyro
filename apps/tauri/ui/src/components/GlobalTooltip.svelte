@@ -72,7 +72,6 @@
     const delay = immediate ? 80 : performance.now() - lastHideAt < 240 ? 70 : 320;
     showTimer = window.setTimeout(() => {
       if (activeEl !== el || !document.contains(el)) return;
-      // Defer truncation layout check until the pointer actually rests on the element
       if (!isInteractive && el.scrollWidth <= el.clientWidth + 1) {
         hide();
         return;

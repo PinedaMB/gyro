@@ -96,7 +96,6 @@
     return t("home.evening");
   });
 
-  // Collect all unique downloaded tracks across library + recents for offline & Downloaded chip
   let downloadedTracks = $derived.by<Track[]>(() => {
     const seen = new Set<string>();
     const out: Track[] = [];
@@ -113,7 +112,6 @@
     return out;
   });
 
-  // Mirror HomeShortcuts track selection so Quick Picks never duplicates those same songs
   let shortcutTrackIds = $derived.by<Set<string>>(() => {
     let usedSlots = (player.favorites.length > 0 ? 1 : 0) + player.sortedUserPlaylists.length;
     const ids = new Set<string>();
@@ -133,7 +131,6 @@
       player.followedArtists.length > 0,
   );
 
-  // Build varied recommendation seeds from top played + favorites + recent tracks
   let seedCandidates = $derived.by<Track[]>(() => {
     const seen = new Set<string>();
     const out: Track[] = [];
@@ -172,7 +169,6 @@
         }
       })
       .catch(() => {
-        // Non-fatal: personalized sections remain hidden if unavailable
       })
       .finally(() => {
         if (relatedSeedId === seed.id) {
@@ -181,7 +177,6 @@
       });
   });
 
-  // Deduplicated Quick Picks: non-shortcut recent tracks, topped up with favorites & related tracks
   let quickPickTracks = $derived.by<Track[]>(() => {
     const seen = new Set<string>(shortcutTrackIds);
     const out: Track[] = [];
@@ -195,7 +190,6 @@
     if (relatedFeed) {
       for (const tr of relatedFeed.tracks) add(tr);
     }
-    // If the user has very few total tracks and everything was in shortcuts, still show up to 6
     if (out.length === 0 && player.recentTracks.length > 0) {
       return player.recentTracks.slice(0, 6);
     }
@@ -210,7 +204,6 @@
     loadingMoodId = mood.id;
     const label = t(mood.labelKey);
     try {
-      // 1. Prefer an official matching mood/genre station playlist when available
       const matchedGenre = player.genres.find((g) => {
         const lower = g.name.toLowerCase();
         return mood.genreMatch.some((kw) => lower.includes(kw));
@@ -228,7 +221,6 @@
         }
       }
 
-      // 2. Fallback: search seed track and expand via YouTube Music radio
       const res = await api.searchAll(mood.query);
       const seed = res.tracks[0];
       if (seed) {
@@ -274,7 +266,6 @@
     </div>
 
     {#if player.isOffline}
-      <!-- Offline-capable Home when user has downloaded tracks -->
       <div
         role="status"
         class="mb-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[var(--danger)]/10 border border-[var(--danger)]/25 text-[13px] font-semibold text-[var(--text)]"
@@ -287,7 +278,6 @@
 
       <HomeQuickPicks tracks={downloadedTracks} title={t("home.downloaded_ready")} />
     {:else}
-      <!-- Mood & intent filter chips -->
       <div
         bind:this={chipsEl}
         class="home-chips-scroll flex items-center gap-2 overflow-x-auto pb-0.5 mb-4 md:mb-5 -mx-4 px-4 md:mx-0 md:px-0"
@@ -459,7 +449,6 @@
           </div>
         {/if}
 
-        <!-- Fresh discovery for returning users too -->
         {#if newReleases.length > 0}
           <div class="home-below-fold mt-6">
             <Carousel title={t("home.new_releases")}>
@@ -476,7 +465,6 @@
           </div>
         {/if}
       {:else}
-        <!-- First-time user fallback before any local listening history exists -->
         {#if player.homeLoading && !player.homeFeed}
           <HomeSkeleton />
         {/if}

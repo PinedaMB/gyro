@@ -57,9 +57,6 @@
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
 
-  // On Linux WebKitGTK, direct HTML5 <video> DMABUF overlays can flicker on several GPUs,
-  // and multiple WebGL contexts can flip Y / blank out when overlays open. Blitting onto
-  // a plain 2D <canvas> preserves the last frame automatically with zero orientation bugs.
   const useCanvasRenderer =
     typeof navigator !== "undefined" &&
     !device.isAndroid &&
@@ -76,7 +73,6 @@
   let shouldAnimate = $derived(Boolean(videoUrl && !reducedMotion && !failed));
   let shouldPlay = $derived(shouldAnimate && playing && !docHidden);
 
-  // Cache canvas CSS dimensions via ResizeObserver so drawVideoFrame never triggers layout reads
   $effect(() => {
     const canvas = canvasEl;
     if (!useCanvasRenderer || !canvas) return;
@@ -132,7 +128,6 @@
     try {
       ctx2d.drawImage(video, 0, 0, targetW, targetH);
     } catch {
-      // Ignore transient frame decode errors
     }
   }
 
@@ -160,7 +155,6 @@
     };
   });
 
-  // Reset state whenever videoUrl changes
   $effect(() => {
     void videoUrl;
     ready = false;
@@ -176,7 +170,6 @@
     };
   });
 
-  // Attach HLS.js (or native HLS fallback) to the <video> element
   $effect(() => {
     const url = videoUrl;
     const el = videoEl;
@@ -208,7 +201,6 @@
           el.removeAttribute("src");
           el.load();
         } catch {
-          // ignore teardown errors
         }
       };
     }
@@ -245,9 +237,6 @@
           const isLowResBackdrop = Boolean(maxRenderPx && maxRenderPx <= 480);
           hls = new Hls({
             enableWorker: true,
-            // Wait until MANIFEST_PARSED picks the exact target level before fetching
-            // fragment 0; otherwise a low-res fragment 0 gets cached in the back-buffer
-            // and replays blurry on every loop restart.
             autoStartLoad: false,
             capLevelToPlayerSize: false,
             startLevel: isLowResBackdrop ? 0 : -1,
@@ -267,8 +256,6 @@
             if (cancelled || !hls) return;
             const levels = hls.levels;
             if (levels.length > 0) {
-              // Pick and lock the crispest level up to the target ceiling so fragment 0
-              // is fetched at full target quality and never drops on loop restart.
               const maxAllowedDim = isLowResBackdrop ? 720 : 1440;
               let bestIdx = -1;
               let bestDim = 0;
@@ -386,12 +373,10 @@
         el.removeAttribute("src");
         el.load();
       } catch {
-        // ignore teardown errors
       }
     };
   });
 
-  // Sync play/pause with player state and document visibility
   $effect(() => {
     const el = videoEl;
     if (!el || !shouldAnimate) return;
@@ -413,7 +398,6 @@
     try {
       el.currentTime = 0;
     } catch {
-      // ignore seek errors before metadata
     }
     if (shouldPlay && el.paused) {
       void el.play().catch(() => {});
@@ -427,8 +411,6 @@
       restartFromStart(el);
       return;
     }
-    // Only wrap before EOS once HLS.js has appended every segment (BUFFER_EOS);
-    // otherwise el.duration may reflect only the first buffered segment and loop halfway.
     if (!fullDurationReady) return;
     const dur = el.duration;
     if (Number.isFinite(dur) && dur > 0.5 && el.currentTime >= dur - 0.08) {
@@ -436,8 +418,6 @@
     }
   }
 
-  // Drive WebGL canvas blitting on Linux WebKitGTK while video is actively playing.
-  // Prefer requestVideoFrameCallback when available so we only wake up on real decoded frames (24-30fps).
   $effect(() => {
     const el = videoEl;
     if (!useCanvasRenderer || !shouldPlay || !ready || !el) return;

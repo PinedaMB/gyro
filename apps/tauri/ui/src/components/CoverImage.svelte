@@ -1,6 +1,4 @@
 <script module lang="ts">
-  // Single shared IntersectionObserver across all CoverImage instances
-  // instead of creating 50-100 separate observers per view.
   const callbacks = new WeakMap<Element, () => void>();
   let sharedObserver: IntersectionObserver | null = null;
 

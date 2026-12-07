@@ -307,7 +307,6 @@
 {/snippet}
 
 <div in:fade={{ duration: 150 }} class="flex flex-col gap-2 pt-1 flex-1 min-h-0">
-  <!-- Compact track header -->
   <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
     <div class="flex items-center gap-2.5 min-w-0">
       {#if player.currentTrack}
@@ -588,7 +587,6 @@
 
   {#if player.currentTrack && !selecting}
     <div class="shrink-0 pt-2.5 pb-0.5 border-t border-[var(--border)] space-y-2">
-      <!-- Compact interactive seek bar -->
       <div class="flex items-center gap-2">
         <span class="text-[10.5px] font-semibold text-[var(--text-muted)] numeric w-8 text-right shrink-0">
           {formatDuration(player.positionSecs)}
@@ -617,7 +615,6 @@
         </span>
       </div>
 
-      <!-- Prev / Play-Pause / Next -->
       <div class="flex items-center justify-center gap-4">
         <button
           type="button"

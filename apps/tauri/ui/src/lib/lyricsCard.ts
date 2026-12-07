@@ -76,7 +76,6 @@ export function paletteFor(
 ): CardPalette {
   if ((theme === "cover" || theme === "blur") && rgb) {
     const [rawH, rawS] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
-    // Boost saturation so low-chroma album covers still look rich and editorial
     const h = Math.round(rawH);
     const hShift = (h + 16) % 360;
     const sat = Math.round(Math.max(42, Math.min(70, rawS + 20)));
@@ -197,11 +196,6 @@ export function drawRoundedRect(
   ctx.closePath();
 }
 
-/**
- * Fast 3-pass separable box blur (converges to true Gaussian blur in O(W*H))
- * with optional saturation boost. Works identically in WebKitGTK/WebView where
- * `ctx.filter = "blur(...)"` is unsupported.
- */
 export function gaussianBlurCanvas(
   canvas: HTMLCanvasElement,
   radius: number,
@@ -217,7 +211,6 @@ export function gaussianBlurCanvas(
   const diam = radius * 2 + 1;
 
   for (let pass = 0; pass < 3; pass++) {
-    // Horizontal pass: src -> tmp
     for (let y = 0; y < h; y++) {
       const row = y * w;
       let r = 0;
@@ -244,7 +237,6 @@ export function gaussianBlurCanvas(
       }
     }
 
-    // Vertical pass: tmp -> src
     for (let x = 0; x < w; x++) {
       let r = 0;
       let g = 0;
@@ -362,7 +354,6 @@ export async function renderLyricsCard(
   if (typeof document !== "undefined" && document.fonts?.ready) {
     await document.fonts.ready.catch(() => {});
   }
-  // Load external images BEFORE mutating canvas so concurrent renders never interleave
   const [coverImg, logoImg] = await Promise.all([
     opts.coverUrl ? loadCorsImage(opts.coverUrl) : Promise.resolve(null),
     loadAppLogo(),
@@ -383,10 +374,8 @@ export async function renderLyricsCard(
     computedLyricsFont ||
     '"Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
 
-  // Full-bleed opaque card (no transparent corners that apps/viewers turn into solid boxes)
   ctx.clearRect(0, 0, width, height);
 
-  // Rich 3-stop diagonal background gradient (also acts as fallback for "blur")
   const bg = ctx.createLinearGradient(0, 0, width * 0.42, height);
   bg.addColorStop(0, pal.bgStart);
   bg.addColorStop(0.52, pal.bgMid);
@@ -395,7 +384,6 @@ export async function renderLyricsCard(
   ctx.fillRect(0, 0, width, height);
 
   if (opts.theme === "blur" && coverImg) {
-    // Draw full-bleed blurred album artwork (works across WebKitGTK, Android WebView & Chromium)
     const bleed = 96;
     const drawW = width + bleed * 2;
     const drawH = height + bleed * 2;
@@ -413,7 +401,6 @@ export async function renderLyricsCard(
       sy = (coverImg.naturalHeight - sh) / 2;
     }
 
-    // True 3-pass Gaussian blur on a 180px-wide offscreen buffer (creamy, zero pixelation on WebKitGTK)
     const blurCanvas = document.createElement("canvas");
     blurCanvas.width = 180;
     blurCanvas.height = Math.round(180 * (drawH / drawW));
@@ -431,7 +418,6 @@ export async function renderLyricsCard(
     ctx.drawImage(bctx ? blurCanvas : coverImg, -bleed, -bleed, drawW, drawH);
     ctx.restore();
 
-    // Editorial dark scrim + subtle vignette so white lyrics stay crisp on any cover
     const scrim = ctx.createLinearGradient(0, 0, 0, height);
     scrim.addColorStop(0, "rgba(8, 10, 14, 0.34)");
     scrim.addColorStop(0.5, "rgba(8, 10, 14, 0.48)");
@@ -439,7 +425,6 @@ export async function renderLyricsCard(
     ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, width, height);
   } else {
-    // Atmospheric dual radial glows (editorial depth)
     const glowTop = ctx.createRadialGradient(
       width * 0.84,
       height * 0.12,
@@ -467,14 +452,12 @@ export async function renderLyricsCard(
     ctx.fillRect(0, 0, width, height);
   }
 
-  // Subtle top sheen for glass-like studio finish
   const sheen = ctx.createLinearGradient(0, 0, 0, height * 0.36);
   sheen.addColorStop(0, pal.isLight ? "rgba(255,255,255,0.45)" : "rgba(255,255,255,0.06)");
   sheen.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = sheen;
   ctx.fillRect(0, 0, width, height * 0.36);
 
-  // Header: cover + vertically centered title & artist
   const pad = 72;
   const coverSize = 164;
   const coverRadius = 14;
@@ -499,7 +482,6 @@ export async function renderLyricsCard(
     ctx.drawImage(coverImg, sx, sy, s, s, pad, headerY, coverSize, coverSize);
     ctx.restore();
 
-    // Subtle crisp border ring around cover art
     ctx.save();
     drawRoundedRect(ctx, pad + 1, headerY + 1, coverSize - 2, coverSize - 2, coverRadius - 1);
     ctx.strokeStyle = pal.isLight ? "rgba(24, 24, 27, 0.10)" : "rgba(255, 255, 255, 0.20)";
@@ -528,7 +510,6 @@ export async function renderLyricsCard(
   ctx.font = `600 36px ${fontFamily}`;
   ctx.fillText(truncateText(ctx, opts.artist || "", metaMaxW), metaX, headerCenterY + 29);
 
-  // Lyrics block in the center — bold hero typography (+ optional per-line translations)
   const contentTop = headerY + coverSize + 64;
   const footerLineY = height - 138;
   const contentBottom = footerLineY - 40;
@@ -622,7 +603,6 @@ export async function renderLyricsCard(
 
   let cursorY = contentTop + Math.max(0, (availH - totalTextH) / 2);
 
-  // Soft decorative quote mark behind the first lyric line
   ctx.save();
   ctx.fillStyle = pal.isLight ? "rgba(24, 24, 27, 0.06)" : "rgba(255, 255, 255, 0.08)";
   ctx.font = `900 180px Georgia, serif`;
@@ -680,7 +660,6 @@ export async function renderLyricsCard(
   }
   ctx.restore();
 
-  // Subtle hairline separator above footer
   ctx.save();
   ctx.strokeStyle = pal.isLight ? "rgba(24, 24, 27, 0.09)" : "rgba(255, 255, 255, 0.13)";
   ctx.lineWidth = 2;
@@ -690,7 +669,6 @@ export async function renderLyricsCard(
   ctx.stroke();
   ctx.restore();
 
-  // Footer: real Gyro app logo + wordmark
   const footerY = height - 70;
   const logoSize = 52;
   if (logoImg) {

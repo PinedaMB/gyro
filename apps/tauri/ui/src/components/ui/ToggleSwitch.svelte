@@ -26,7 +26,6 @@
   function handleChange(e: Event) {
     const input = e.currentTarget as HTMLInputElement;
     const next = input.checked;
-    // Keep checkbox strictly controlled by parent prop (important for async SPIN toggles)
     input.checked = checked;
     if (!disabled) {
       onchange(next);

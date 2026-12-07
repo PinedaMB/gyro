@@ -54,12 +54,8 @@ struct MixerState {
     ended_emitted: bool,
 }
 
-/// Pure-Rust Dual-Deck audio engine backed by `symphonia` + `cpal`.
-/// Handles progressive disk decoding, crossfading, 5-band biquad EQ, and volume normalization
-/// without depending on WebKitGTK / GStreamer.
 pub struct NativeAudioEngine {
     mixer: Arc<Mutex<MixerState>>,
-    // Keep cpal::Stream alive in a dedicated holder thread (cpal::Stream is !Send on some OSes)
     _output_tx: std::sync::mpsc::Sender<OutputCmd>,
     event_tx: async_channel::Sender<NativeAudioEvent>,
 }
@@ -91,7 +87,6 @@ impl NativeAudioEngine {
             ended_emitted: false,
         }));
 
-        // Dedicated audio output owner thread (keeps cpal::Stream alive on platforms where it's !Send)
         let mixer_for_out = mixer.clone();
         let event_for_out = event_tx.clone();
         let _ = std::thread::Builder::new()
@@ -136,7 +131,6 @@ impl NativeAudioEngine {
 
         let _ = rate_rx.recv_timeout(Duration::from_secs(2));
 
-        // 100ms status/tick emitter thread (never holds mixer lock across channel sends or deck mutexes)
         let mixer_for_tick = mixer.clone();
         let event_for_tick = event_tx.clone();
         let _ = std::thread::Builder::new()
@@ -145,7 +139,6 @@ impl NativeAudioEngine {
                 loop {
                     std::thread::sleep(Duration::from_millis(100));
 
-                    // Snapshot deck pointer and flags under a minimal lock
                     let (
                         deck,
                         crossfade_secs,
@@ -202,7 +195,6 @@ impl NativeAudioEngine {
                     if (emit_play_state.is_some() || emit_crossfade || emit_ended)
                         && let Ok(mut m) = mixer_for_tick.lock()
                     {
-                        // Verify deck hasn't changed before mutating flags
                         if m.active_deck
                             .as_ref()
                             .is_some_and(|d| Arc::ptr_eq(d, &deck))
@@ -302,7 +294,6 @@ impl NativeAudioEngine {
             m.play_fade_gain = 1.0;
             m.play_fade_target = 1.0;
         } else {
-            // Smooth gentle ramp-in on fresh playback start
             m.play_fade_gain = 0.0;
             m.play_fade_target = 1.0;
         }
@@ -337,7 +328,6 @@ impl NativeAudioEngine {
             && let Some(deck) = m.active_deck.clone()
         {
             if deck.is_playing() && !m.pausing {
-                // Fade out smoothly before actually halting the deck
                 m.pausing = true;
                 m.play_fade_target = 0.0;
             } else if !deck.is_playing() {
@@ -422,8 +412,6 @@ fn open_cpal_stream(mixer: Arc<Mutex<MixerState>>) -> Result<(cpal::Stream, u32)
     let sample_rate = supported.sample_rate();
     let preferred_buf = match *supported.buffer_size() {
         cpal::SupportedBufferSize::Range { min, max } => {
-            // ~42 ms at 48 kHz (2000–2048 frames): eliminates ALSA/PipeWire XRUN underruns
-            // while keeping pause/seek latency imperceptible.
             let target = (sample_rate / 24).clamp(1024, 4096);
             cpal::BufferSize::Fixed(target.clamp(min, max))
         }
@@ -434,7 +422,6 @@ fn open_cpal_stream(mixer: Arc<Mutex<MixerState>>) -> Result<(cpal::Stream, u32)
 
     let err_fn = |err| eprintln!("[gyro-native-audio] cpal stream error: {err}");
 
-    // Pre-allocated scratch buffer reused across every realtime callback (zero steady-state allocs)
     let mut stereo_buf: Vec<f32> = vec![0.0_f32; 4096 * 2];
 
     let stream = device
@@ -443,7 +430,6 @@ fn open_cpal_stream(mixer: Arc<Mutex<MixerState>>) -> Result<(cpal::Stream, u32)
             move |data: &mut [f32], _| {
                 data.fill(0.0);
 
-                // Briefly spin on try_lock so a nanosecond ticker/control lock never drops an audio buffer
                 let mut m = None;
                 for _ in 0..64 {
                     if let Ok(guard) = mixer.try_lock() {
@@ -468,7 +454,6 @@ fn open_cpal_stream(mixer: Arc<Mutex<MixerState>>) -> Result<(cpal::Stream, u32)
                 {
                     let elapsed = cf.started_at.elapsed().as_secs_f64();
                     let p = (elapsed / cf.duration_secs.max(0.1)).clamp(0.0, 1.0) as f32;
-                    // Equal-power crossfade curve
                     let in_gain = (p * std::f32::consts::FRAC_PI_2).sin();
                     let out_gain = (p * std::f32::consts::FRAC_PI_2).cos();
                     (in_gain, out_gain, p >= 1.0)
@@ -509,7 +494,6 @@ fn open_cpal_stream(mixer: Arc<Mutex<MixerState>>) -> Result<(cpal::Stream, u32)
                     m.crossfade = None;
                 }
 
-                // Smooth master volume ramping (~30ms anti-click) + play/pause fade + DSP chain
                 let target_vol = m.target_volume;
                 let ramp_step = 1.0 / (sample_rate as f32 * 0.03).max(1.0);
                 let fade_target = m.play_fade_target;

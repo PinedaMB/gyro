@@ -25,7 +25,6 @@ pub(crate) fn extract_spotify_playlist_id(input: &str) -> Option<String> {
         return validate_spotify_id(id);
     }
 
-    // Also allow pasting a bare Spotify playlist ID
     if trimmed.len() == 22 && trimmed.chars().all(|c| c.is_ascii_alphanumeric()) {
         return Some(trimmed.to_string());
     }

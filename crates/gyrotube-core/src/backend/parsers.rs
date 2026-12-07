@@ -363,9 +363,6 @@ pub(super) fn select_official_counterpart(
     source: &Track,
     want_video: bool,
 ) -> Option<Track> {
-    // Respect the real catalog musicVideoType of the playing ID:
-    // - If we want a video, only pick an official Video counterpart (OMV/UGC), never an ATV track.
-    // - If we want studio audio, only pick an official ATV Track counterpart.
     if want_video && details.item.kind == TrackKind::Video {
         return None;
     }
@@ -440,7 +437,6 @@ pub(super) fn parse_watch_counterpart_json(
             }
         }
 
-        // Only match the wrapper that corresponds to the requested track.
         if !renderers
             .iter()
             .any(|r| panel_video_id(r) == Some(source.id.as_str()))
@@ -680,4 +676,3 @@ pub(super) fn parse_sub_count(raw: &str) -> Option<u64> {
     };
     Some((val * mult) as u64)
 }
-

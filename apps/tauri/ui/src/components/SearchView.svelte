@@ -74,7 +74,6 @@
           suggestions = res;
         }
       } catch {
-        // Non-fatal
       }
     }, 150);
   }
@@ -108,7 +107,6 @@
 </script>
 
 <div class="w-full min-h-full flex flex-col">
-  <!-- Mobile dedicated YouTube Music-style search bar -->
   <div
     class="md:hidden sticky top-0 z-20 flex items-center gap-2 px-3 pt-[calc(0.5rem+var(--safe-top))] pb-2.5 bg-[var(--bg-elevated)] border-b border-[var(--border)]"
   >
@@ -168,7 +166,6 @@
     {:else if !editing && player.searchResults}
       <ExploreSearchResults results={player.searchResults} />
     {:else if query.trim().length > 0}
-      <!-- Live suggestions list (stays stable while typing; never flashes back to recents) -->
       <section class="space-y-1.5">
         <h2 class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] px-1">
           {t("header.suggestions")}
@@ -298,7 +295,6 @@
     {:else}
       <div class="space-y-6">
         {#if player.recentSearches.length > 0}
-          <!-- Recent searches (mixed queries, artists, tracks & albums) -->
           <section class="space-y-1.5">
             <div class="flex items-center justify-between px-1">
               <h2 class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)]">
@@ -414,7 +410,6 @@
         {/if}
 
         {#if player.genres.length > 0}
-          <!-- Quick genre discovery grid so the search screen never feels empty -->
           <section class="space-y-2.5">
             <h2 class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] px-1">
               {t("explore.moods_genres")}

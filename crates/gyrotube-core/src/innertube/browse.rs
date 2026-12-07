@@ -148,7 +148,6 @@ impl InnerTubeClient {
     }
 
     pub async fn fetch_lyrics_data(&self, lyrics_browse_id: &str) -> Result<LyricsData, String> {
-        // 1. Try ANDROID_MUSIC mobile client first: returns official synced timedLyricsData when available.
         let visitor = self.visitor_data(false).await;
         let mut client_ctx = json!({
             "clientName": "ANDROID_MUSIC",
@@ -190,7 +189,6 @@ impl InnerTubeClient {
             return Ok(parsed);
         }
 
-        // 2. Fallback to WEB_REMIX static lyrics.
         let plain = self.fetch_lyrics(lyrics_browse_id).await?;
         Ok(LyricsData::Plain(plain))
     }

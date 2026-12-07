@@ -139,7 +139,6 @@
 
 <ModalSheet {open} {title} label={title} closeLabel={t("spin.close")} maxWidth={820} {onClose}>
   <div class="p-4 sm:p-5 md:p-6 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_272px] gap-4 md:gap-6 md:items-stretch">
-    <!-- Live high-DPI canvas preview -->
     <div class="flex items-center justify-center rounded-2xl bg-[var(--bg)]/50 border border-[var(--border)]/70 p-3 sm:p-4 md:p-5 min-h-[260px]">
       <canvas
         bind:this={canvasEl}
@@ -147,9 +146,7 @@
       ></canvas>
     </div>
 
-    <!-- Controls & Action buttons -->
     <div class="flex flex-col justify-between gap-4 min-w-0">
-      <!-- Theme, aspect & optional extra controls -->
       <div class="space-y-3.5">
         <div class="flex items-center justify-between gap-3 flex-wrap md:flex-col md:items-stretch md:gap-3.5">
           <div class="flex items-center gap-2 flex-wrap" role="radiogroup" aria-label={t("lyrics.card_theme")}>
@@ -214,7 +211,6 @@
           </div>
         {/if}
 
-        <!-- Action buttons -->
         <div class="flex items-center gap-2 md:flex-col md:items-stretch">
           <button
             type="button"

@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Prevent sticky :hover states on touchscreens (Android WebView) */
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {
     &:hover {
@@ -11,7 +10,6 @@
 
 :root {
   color-scheme: dark;
-  /* Palette derived from gyrotube.svg (Jade Emerald + Obsidian Vinyl + Spin Gold + Ruby Crimson) */
   --accent: #10b981;
   --accent-bright: #34d399;
   --accent-ink: #ffffff;
@@ -111,7 +109,6 @@
   color-scheme: dark;
 }
 
-/* Curated theme palettes (higher specificity than :root so they override defaults). */
 :root[data-palette="amoled"] {
   --accent: #10b981;
   --accent-bright: #34d399;
@@ -229,7 +226,6 @@
   --ambient-rgb: 254, 128, 25;
 }
 
-/* Light variants for curated palettes */
 :root[data-theme="light"][data-palette="amoled"] {
   --accent: #059669;
   --accent-bright: #047857;
@@ -594,14 +590,12 @@ h2,
   font-variant-numeric: tabular-nums;
 }
 
-/* Discreet thin scrollbars */
 .scroll-y {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-/* Track rows */
 .track-list {
   display: flex;
   flex-direction: column;
@@ -628,7 +622,6 @@ h2,
   flex-shrink: 0;
 }
 
-/* Shared cover image sizing (used by CoverImage component across views) */
 .hero-cover {
   width: 148px;
   height: 148px;
@@ -685,7 +678,6 @@ h2,
   flex-shrink: 0;
 }
 
-/* Range inputs (consistent across WebKitGTK, Chromium, Safari) */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;

@@ -89,8 +89,6 @@ fn strip_xml_tags(input: &str) -> String {
     decode_xml_entities(&out)
 }
 
-/// Finds the byte index of the matching `</span>` for a `<span>` whose body starts at `s`,
-/// properly tracking nested `<span ...>...</span>` tags.
 fn find_matching_span_close(s: &str) -> Option<usize> {
     let mut depth: usize = 0;
     let mut pos: usize = 0;
@@ -107,7 +105,6 @@ fn find_matching_span_close(s: &str) -> Option<usize> {
         let next_close = rest.find("</span>");
         match (next_open, next_close) {
             (Some(o), Some(c)) if o < c => {
-                // Skip self-closing `<span ... />` without incrementing depth
                 let after_open = &rest[o + 5..];
                 let gt = after_open.find('>')?;
                 let is_self_closing = after_open[..gt].trim_end().ends_with('/');
@@ -131,8 +128,6 @@ fn find_matching_span_close(s: &str) -> Option<usize> {
 
 type BgFragment = (Option<f64>, Option<f64>, String);
 
-/// Extracts timed word `<span>` elements from a TTML fragment, separating out
-/// `<span ttm:role="x-bg">` background vocal blocks as well as `x-translation` / `x-roman`.
 fn extract_ttml_spans(
     fragment: &str,
     words: &mut Vec<LyricWord>,
@@ -212,7 +207,6 @@ fn extract_ttml_spans(
             continue;
         }
 
-        // If this is a generic wrapper span containing nested timed spans, recurse into it
         if s_body.contains("<span") {
             extract_ttml_spans(
                 s_body,
@@ -331,7 +325,6 @@ fn parse_ttml_inner(xml: &str, allow_line_only: bool) -> Option<Vec<SyncedLyricL
     while let Some(p_idx) = cursor.find("<p") {
         update_song_part_from_gap(&cursor[..p_idx], &mut current_song_part);
         let after_p = &cursor[p_idx + 2..];
-        // Ensure it's `<p ` or `<p>` (not `<param` etc.)
         if !after_p.starts_with(|c: char| c.is_whitespace() || c == '>') {
             cursor = after_p;
             continue;
@@ -385,7 +378,6 @@ fn parse_ttml_inner(xml: &str, allow_line_only: bool) -> Option<Vec<SyncedLyricL
         let romanized = (!romanized_parts.is_empty()).then(|| romanized_parts.join(" "));
         let translation = (!translation_parts.is_empty()).then(|| translation_parts.join(" "));
 
-        // Collect background vocals (`<span ttm:role="x-bg">`) inside this `<p>`
         let mut combined_bg_words: Vec<LyricWord> = Vec::new();
         let mut combined_bg_parts: Vec<String> = Vec::new();
         let mut combined_bg_begin: Option<f64> = None;
@@ -454,7 +446,6 @@ fn parse_ttml_inner(xml: &str, allow_line_only: bool) -> Option<Vec<SyncedLyricL
         } else if let Some(bg_text) = merged_bg_text
             && let Some(bg_time) = combined_bg_begin.or(line_begin)
         {
-            // Standalone background-only `<p>` block
             let bg_end_secs = combined_bg_end.or(line_end);
             lines.push(SyncedLyricLine {
                 time_secs: bg_time,
@@ -563,7 +554,6 @@ fn parse_lyricsplus_v2_inner(body: &str, allow_line_only: bool) -> Option<Vec<Sy
                     .get("isPartOfWord")
                     .and_then(Value::as_bool)
                     .unwrap_or(false);
-                // Add trailing space between separate words if the provider omitted whitespace
                 if !is_part && idx + 1 < total && !text.ends_with(char::is_whitespace) {
                     let next_text = tokens[idx + 1]
                         .get("text")
@@ -814,7 +804,6 @@ impl Backend {
             return None;
         }
 
-        // Query Better Lyrics (TTML) and LyricsPlus V2 in parallel for maximum coverage & speed
         let (bl_res, lp_res) = tokio::join!(
             self.fetch_better_lyrics_ttml(track, artist_q, clean_title),
             self.fetch_lyricsplus_word_lyrics(track, artist_q, clean_title)
@@ -823,11 +812,6 @@ impl Backend {
     }
 }
 
-/// Ensures every synced line has word-level timing:
-/// - Preserves real word/syllable timestamps whenever provided by Better Lyrics / LyricsPlus / ELRC.
-/// - For line-only sources (YTM, LRCLIB, Apple Line), distributes sequential non-overlapping
-///   per-word timing weighted by character length over a brisk sweep window (~0.75–1.85 s)
-///   so the line sweeps continuously from left to right without overlapping words or dragging.
 pub(crate) fn ensure_word_timings(lines: &mut [SyncedLyricLine]) {
     let total_lines = lines.len();
     for i in 0..total_lines {
@@ -854,7 +838,6 @@ pub(crate) fn ensure_word_timings(lines: &mut [SyncedLyricLine]) {
         }
 
         let span = (end - start).max(0.25);
-        // Sequential sweep window: crisp left-to-right progression (~0.45–1.05 s)
         let sweep_span = (char_count * 0.028)
             .clamp(0.45, 1.05)
             .min(span * 0.70)
