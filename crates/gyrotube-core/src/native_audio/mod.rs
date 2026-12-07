@@ -75,10 +75,10 @@ mod win_prio {
         let mut avrt_handle = std::ptr::null_mut();
         let mut revert_fn: Option<AvRevertMmThreadCharacteristicsFn> = None;
         unsafe {
-            let avrt = LoadLibraryA(b"avrt.dll\0".as_ptr());
+            let avrt = LoadLibraryA(c"avrt.dll".as_ptr().cast::<u8>());
             if !avrt.is_null() {
-                let set_sym = GetProcAddress(avrt, b"AvSetMmThreadCharacteristicsW\0".as_ptr());
-                let rev_sym = GetProcAddress(avrt, b"AvRevertMmThreadCharacteristics\0".as_ptr());
+                let set_sym = GetProcAddress(avrt, c"AvSetMmThreadCharacteristicsW".as_ptr().cast::<u8>());
+                let rev_sym = GetProcAddress(avrt, c"AvRevertMmThreadCharacteristics".as_ptr().cast::<u8>());
                 if !set_sym.is_null() && !rev_sym.is_null() {
                     let set_fn: AvSetMmThreadCharacteristicsWFn = std::mem::transmute(set_sym);
                     let rev_fn: AvRevertMmThreadCharacteristicsFn = std::mem::transmute(rev_sym);
@@ -985,7 +985,7 @@ fn open_cpal_stream(
 
     let stream = match spawn_cpal_stream(
         &device,
-        config.clone(),
+        config,
         channels,
         render_state.clone(),
         reopen_pending.clone(),
@@ -1077,12 +1077,13 @@ mod tests {
                 sample_idx += 1;
             }
 
-            for _ in 0..2 {
-                bytes.push(0x02);
-                for &s in &ch_samples {
-                    bytes.extend_from_slice(&s.to_be_bytes());
-                }
+            let mut ch_bytes = Vec::with_capacity(1 + block_size * 2);
+            ch_bytes.push(0x02);
+            for &s in &ch_samples {
+                ch_bytes.extend_from_slice(&s.to_be_bytes());
             }
+            bytes.extend_from_slice(&ch_bytes);
+            bytes.extend_from_slice(&ch_bytes);
 
             let mut crc16 = Crc16Ansi::new(0);
             crc16.process_buf_bytes(&bytes[frame_start..]);

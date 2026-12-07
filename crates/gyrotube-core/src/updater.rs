@@ -62,8 +62,8 @@ fn pick_platform_asset(assets: &[GithubAsset]) -> Option<String> {
 
     #[cfg(target_os = "windows")]
     {
-        return find_matching(&|n| n.ends_with("-setup.exe") || n.ends_with(".exe"))
-            .or_else(|| find_matching(&|n| n.ends_with(".msi")));
+        find_matching(&|n| n.ends_with("-setup.exe") || n.ends_with(".exe"))
+            .or_else(|| find_matching(&|n| n.ends_with(".msi")))
     }
 
     #[cfg(target_os = "macos")]
