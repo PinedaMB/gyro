@@ -63,6 +63,11 @@
     <keyword>player</keyword>
   </keywords>
   <releases>
+    <release version="1.5.0" date="2026-12-06">
+      <description>
+        <p>Pulse Visual Identity, Redesigned Player, Complete Artist Discography &amp; Windows Audio release: adopted the Pulse minimalist design system (Obsidian dark &amp; Alabaster light palettes, Emerald Jade / Ruby Crimson / Warm Gold accents, borderless tonal surfaces, and self-hosted Rubik, Plus Jakarta Sans, and Spline Sans Mono typography); redesigned the sidebar player without bottom tabs, featuring a header Song/Video toggle, overflow menu, asymmetric metadata, and a live expandable Peek Card for Lyrics, Queue, and Related tracks, plus a floating mobile mini-player card; expanded artist views with complete Albums and Singles/EPs loading and a dedicated YouTube Music-style discography grid with filters and sorting; enriched album views with year, expandable description, Other Versions, and Releases for You; stabilized the Windows WASAPI audio engine (100ms buffer, MMCSS Pro Audio priority, lock-free command queue, stream reopen, and accurate crossfade); and hardened queue persistence across app restarts.</p>
+      </description>
+    </release>
     <release version="1.4.1" date="2026-12-04">
       <description>
         <p>Android background playback &amp; SPIN queue polish release: fixed Android track-to-track playback stalling in the background by keeping RustWebView visible to Chromium while PlaybackForegroundService is active, deferring foreground detach during transitions, ignoring spurious ended pause events, and improving audio buffering retries; and updated SPIN mode so songs manually added by the host also display "By {host}" badges in both the app queue and the Wi-Fi guest web queue (excluding autoplay and radio tracks).</p>

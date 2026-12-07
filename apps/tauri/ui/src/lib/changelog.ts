@@ -18,6 +18,55 @@ export interface ReleaseChangelog {
 
 export const CHANGELOG: ReleaseChangelog[] = [
   {
+    version: "1.5.0",
+    items: [
+      {
+        category: "new",
+        title: {
+          es: "Nueva identidad visual Pulse y tipografía editorial",
+          en: "Pulse visual identity & editorial typography",
+        },
+        description: {
+          es: "Rediseño visual completo con superficies tonales Obsidian (oscuro) y Alabaster (claro) sin bordes innecesarios, acentos Emerald Jade, Ruby Crimson y Warm Gold, y fuentes autoalojadas Rubik, Plus Jakarta Sans y Spline Sans Mono.",
+          en: "Complete visual refresh with borderless Obsidian (dark) and Alabaster (light) tonal surfaces, Emerald Jade, Ruby Crimson, and Warm Gold accents, plus self-hosted Rubik, Plus Jakarta Sans, and Spline Sans Mono typography.",
+        },
+      },
+      {
+        category: "new",
+        title: {
+          es: "Reproductor lateral rediseñado y mini-reproductor flotante móvil",
+          en: "Redesigned sidebar player & floating mobile mini-player",
+        },
+        description: {
+          es: "Eliminadas las pestañas inferiores del reproductor: ahora integra el selector Canción/Video y menú de acciones en la cabecera, metadatos asimétricos y una tarjeta inferior expandible con vista previa en vivo de Letra, Cola y Similares, además de una card flotante con barra de progreso en móvil.",
+          en: "Removed bottom player tabs in favor of a header Song/Video toggle, overflow actions menu, asymmetric metadata, and a live expandable Peek Card for Lyrics, Queue, and Related tracks, alongside a floating mobile mini-player card.",
+        },
+      },
+      {
+        category: "new",
+        title: {
+          es: "Discografía completa de artistas y vista de álbum enriquecida",
+          en: "Complete artist discography & enriched album view",
+        },
+        description: {
+          es: "Los artistas ahora cargan todos sus álbumes, sencillos y EPs con una página dedicada de discografía completa (filtros y ordenación); las vistas de álbum incorporan año, descripción expandible, Otras versiones y Lanzamientos para ti.",
+          en: "Artist pages now fetch all studio albums, singles, and EPs with a dedicated discography grid (tabs and sorting), while album pages add release year, expandable description, Other Versions, and Releases for You carousels.",
+        },
+      },
+      {
+        category: "fixed",
+        title: {
+          es: "Audio nativo en Windows y persistencia fiable de la cola",
+          en: "Windows native audio stability & reliable queue persistence",
+        },
+        description: {
+          es: "Estabilizado el motor WASAPI en Windows (buffer de 100 ms, prioridad Pro Audio, cola sin bloqueos y crossfade preciso) y corregida la pérdida de la cola al abrir o cerrar la app mediante respaldo síncrono y guardado serializado.",
+          en: "Stabilized Windows WASAPI playback (100ms buffer, Pro Audio priority, lock-free command queue, and accurate crossfade) and fixed queue loss across app restarts with synchronous backup and serialized session saves.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.4.1",
     items: [
       {
