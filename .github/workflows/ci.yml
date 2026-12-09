@@ -23,8 +23,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Run Rust core tests
         run: cargo test -p gyrotube-core --lib
+      - name: Run JavaScript solver tests
+        run: cargo test -p gyrotube-core --lib --features js-solver
+      - name: Compile core with desktop features
+        run: cargo check -p gyrotube-core --all-targets --features native-audio,js-solver
       - name: Lint workspace with Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Lint core with desktop features
+        run: cargo clippy -p gyrotube-core --all-targets --features native-audio,js-solver -- -D warnings
       - name: Check entire workspace
         run: cargo check --workspace
 
