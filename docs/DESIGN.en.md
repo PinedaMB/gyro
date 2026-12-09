@@ -140,10 +140,11 @@ GyroTube provides two collaborative modes under **SPIN Mode**, surfaced through 
 ### 6.1. Brand Identity (`gyrotube.svg`)
 GyroTube's visual identity derives from `gyrotube.svg` — a jewel-toned **Obsidian Vinyl + Jade Emerald + Spin Gold + Ruby Crimson** palette across Desktop, Android, and the embedded SPIN guest web UI:
 
-- **Obsidian Vinyl Surfaces**: Deep plum-obsidian dark surfaces (`#131218` canvas, `#17151d` sidebar, `#1e1c26` elevated cards/modals/mini-player) paired with warm pearl-jade surfaces in Light Mode (`#f6f7f6` canvas, `#eef0ef` sidebar, `#ffffff` elevated).
-- **Jade Emerald Primary Accent**: `#10b981` / `#34d399` (Dark) and `#059669` / `#047857` (Light) for primary actions, active navigation states, progress fills, and default ambient glow (`16, 185, 129`).
-- **Spin Gold Secondary Accent**: `#eab308` / `#fde047` (Dark) and `#ca8a04` / `#b45309` (Light) for **SPIN Mode** badges, live guest pills, and the orbital `SpinIcon`.
-- **Ruby Crimson Favorites & Destructive Actions**: `#ff5c6c` for active favorites/hearts and `#e11d48` for destructive actions.
+- **Obsidian Vinyl Surfaces**: Deep plum-obsidian dark surfaces (`#14121a` canvas, `#0f0d15` sidebar, `#2b2931` elevated cards/modals/mini-player) paired with warm pearl-jade surfaces in Light Mode (`#fdf7ff` canvas, `#f8f1fd` sidebar, `#ffffff` elevated).
+- **Jade Emerald Primary Accent**: `#7bd8b1` / `#9ffdd3` (Dark) and `#005d42` / `#047857` (Light) for primary actions, active navigation states, progress fills, and the default ambient glow (`123, 216, 177`). The **AMOLED** palette deliberately switches to `#10b981` / `#34d399` (Dark) and `#059669` / `#047857` (Light).
+- **Spin Gold Secondary Accent**: `#ffb68e` / `#ffe4d7` (Dark) and `#863b00` / `#ac4d01` (Light) for **SPIN Mode** badges, live guest pills, and the orbital `SpinIcon`.
+- **Ruby Crimson Favorites & Destructive Actions**: favorites use `--coral` (`#ffb3b6` Dark / `#ba0035` Light) and destructive actions `--danger` (`#cc003c` Dark / `#ba1a1a` Light); the embedded SPIN guest UI keeps the brand crimson `#ff5c6c`.
+- **Palette completeness**: each of the six palettes overrides its own neutral set (surfaces, control tracks, skeletons, hairlines, scrollbar) derived from its background and text, so only `--gold`, `--danger` and `--coral` stay as brand semantics across palettes, and `--scrim` stays dark in both modes.
 
 ### 6.2. Adaptive Layout & Library Features
 - **Collapsible Navigation Rail & Right Player Sidebar**:
@@ -164,7 +165,7 @@ GyroTube's visual identity derives from `gyrotube.svg` — a jewel-toned **Obsid
   - Shared parser renders intro waiting dots (`• • •`), asymmetric forward-reading opacity curves, and stanza grouping with `[Section]` headers for static lyrics.
   - Active lines animate strictly via GPU-composited `transform: scale(1.03)` / `scale(1.035)` and `opacity` (no `filter: blur` or `font-size` reflows).
 - **Curated Color Palettes**:
-  - Alongside *Obsidian Vinyl + Jade Emerald*, `app.css` provides 6 curated palettes (`amoled`, `catppuccin`, `nord`, `rose-pine`, `tokyo-night`, `gruvbox`) with both Dark and Light variants.
+  - Alongside *Obsidian Vinyl + Jade Emerald*, `app.css` provides 6 curated palettes (`amoled`, `catppuccin`, `nord`, `rose-pine`, `tokyo-night`, `gruvbox`) with both Dark and Light variants. The `rose-pine` id is a custom variant surfaced in the UI as **Naomi Bloom**; the rest follow their upstream palettes (Catppuccin Mocha/Latte, Nord, Tokyo Night, Gruvbox).
 - **Shareable Lyrics Cards (`lyricsCard.ts`, `LyricsCardModal.svelte`)**:
   - High-DPI `<canvas>` PNG exporter supporting `4:5` and `1:1` aspect ratios, 6 themes (including dynamic cover-art HSL and pitch black), 1–5 selectable lines from synced or static lyrics, real `/gyrotube.svg` emblem, and Share / Download / Copy actions.
 
@@ -176,18 +177,21 @@ GyroTube's visual identity derives from `gyrotube.svg` — a jewel-toned **Obsid
 
 | Token | Dark Mode | Light Mode | Role |
 | :--- | :--- | :--- | :--- |
-| `--bg` | `#131218` | `#f6f7f6` | Main application canvas (Obsidian Vinyl / Pearl Jade) |
-| `--bg-sidebar` | `#17151d` | `#eef0ef` | Navigation rail & right player sidebar |
-| `--bg-elevated` | `#1e1c26` | `#ffffff` | Modals, bottom sheets, mini-player, SPIN cards |
-| `--surface` / `--surface-hover` | `rgba(255,255,255,0.048)` / `0.09` | `rgba(22,20,28,0.04)` / `0.08` | Interactive tiles, pills, and subtle containers |
-| `--border` / `--border-strong` | `rgba(255,255,255,0.08)` / `0.15` | `rgba(22,20,28,0.09)` / `0.16` | Hairline dividers & focused/elevated outlines |
-| `--text` / `--text-muted` | `#f5f4f8` / `rgba(245,244,248,0.72)` | `#16141c` / `rgba(22,20,28,0.70)` | Primary & secondary high-contrast typography |
-| `--accent` / `--accent-bright` | `#10b981` / `#34d399` | `#059669` / `#047857` | Primary Jade Emerald actions, active states, progress fills |
-| `--accent-soft` / `--accent-border` | `rgba(16,185,129,0.16)` / `0.40` | `rgba(5,150,105,0.12)` / `0.34` | Active pills, selected rows, quality badges |
-| `--gold` / `--gold-bright` | `#eab308` / `#fde047` | `#ca8a04` / `#b45309` | **SPIN Mode** icon, live badges, and orbital accents |
-| `--gold-soft` / `--gold-border` | `rgba(234,179,8,0.16)` / `0.38` | `rgba(202,138,4,0.14)` / `0.36` | SPIN modal emblem & live session pill |
-| `--fav-coral` / `--danger` | `#ff5c6c` / `#e11d48` | `#ff5c6c` / `#e11d48` | Ruby Crimson favorites, hearts, and destructive actions |
-| `--ambient-rgb` | `16, 185, 129` (default) | `16, 185, 129` (default) | Dynamic cover-art ambient radial glow |
+| `--bg` | `#14121a` | `#fdf7ff` | Main application canvas (Obsidian Vinyl / Pearl Jade) |
+| `--bg-sidebar` | `#0f0d15` | `#f8f1fd` | Navigation rail & right player sidebar |
+| `--bg-elevated` | `#2b2931` | `#ffffff` | Modals, bottom sheets, mini-player, SPIN cards |
+| `--surface-panel` | `#1c1a23` | `#ffffff` | Cards, skeletons, and section containers |
+| `--surface` / `--surface-hover` | `#211e27` / `#36333c` | `#f2ebf7` / `#ece6f2` | Interactive tiles, pills, and subtle containers |
+| `--border` / `--border-strong` | `rgba(230,224,236,0.075)` / `0.14` | `rgba(28,26,35,0.08)` / `0.15` | Hairline dividers & focused/elevated outlines |
+| `--text` / `--text-muted` | `#e6e0ec` / `#bdc9c1` | `#1c1a23` / `#3e4943` | Primary & secondary high-contrast typography |
+| `--accent` / `--accent-bright` | `#7bd8b1` / `#9ffdd3` | `#005d42` / `#047857` | Primary Jade Emerald actions, active states, progress fills |
+| `--accent-soft` / `--accent-border` | `rgba(123,216,177,0.14)` / `0.36` | `rgba(0,93,66,0.10)` / `0.28` | Active pills, selected rows, quality badges |
+| `--gold` / `--gold-bright` | `#ffb68e` / `#ffe4d7` | `#863b00` / `#ac4d01` | **SPIN Mode** icon, live badges, and orbital accents |
+| `--gold-soft` / `--gold-border` | `rgba(255,182,142,0.15)` / `0.38` | `rgba(134,59,0,0.11)` / `0.30` | SPIN modal emblem & live session pill |
+| `--coral` / `--danger` | `#ffb3b6` / `#cc003c` | `#ba0035` / `#ba1a1a` | Ruby Crimson favorites, hearts, and destructive actions |
+| `--danger-text` | `#ffb4ab` | `#ba1a1a` | Error copy and offline banners |
+| `--control-track` | `#36333c` | `#e6e0ec` | Slider and toggle tracks |
+| `--ambient-rgb` | `123, 216, 177` | `0, 93, 66` | Dynamic cover-art ambient radial glow |
 
 ### 7.2. Typography & Readability Scale
 
