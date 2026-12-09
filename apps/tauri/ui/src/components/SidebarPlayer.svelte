@@ -16,9 +16,11 @@
   import { cubicOut } from "svelte/easing";
   import { scale } from "svelte/transition";
   import { t } from "../lib/i18n.svelte";
+  import { device } from "../lib/stores/device.svelte";
   import { player } from "../lib/stores/player.svelte";
   import { formatDuration } from "../lib/types";
   import AnimatedCover from "./AnimatedCover.svelte";
+  import ModalSheet from "./ModalSheet.svelte";
   import SegmentedControl, { type SegmentedOption } from "./SegmentedControl.svelte";
   import SidebarPlayerControls from "./sidebar/SidebarPlayerControls.svelte";
 
@@ -237,96 +239,114 @@
         {/if}
       </button>
 
-      {#if menuOpen}
-        <button
-          type="button"
-          aria-label={t("common.close")}
-          class="fixed inset-0 z-20 cursor-default bg-transparent"
-          onclick={() => (menuOpen = false)}
-        ></button>
-        <div
-          transition:scale={{ start: 0.95, duration: 130, easing: cubicOut }}
-          class="absolute right-0 top-10 z-[var(--z-popover)] w-[244px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover p-1.5 space-y-1 origin-top-right"
-        >
-          {#if player.currentTrack?.album && player.currentTrack.album_id && !player.isOffline}
-            <button
-              type="button"
-              class="ctx-item text-[13px]"
-              onclick={() => {
-                const tr = player.currentTrack;
-                menuOpen = false;
-                if (tr?.album_id && tr.album) {
-                  player.openAlbum(tr.album_id, tr.album, tr.cover_large_url ?? tr.cover_url);
-                }
-              }}
-            >
-              <Disc3 size={15} class="text-[var(--text-muted)] shrink-0" />
-              <span class="truncate">{player.currentTrack.album}</span>
-            </button>
-          {/if}
-
+      {#snippet playerMenu()}
+        {#if player.currentTrack?.album && player.currentTrack.album_id && !player.isOffline}
           <button
             type="button"
-            class="ctx-item text-[13px] disabled:opacity-40"
-            disabled={!player.currentTrack || startingRadio || player.isOffline}
-            onclick={async () => {
+            class="ctx-item text-[13px]"
+            onclick={() => {
+              const tr = player.currentTrack;
               menuOpen = false;
-              startingRadio = true;
-              try {
-                await player.startRadioFromCurrent();
-              } finally {
-                startingRadio = false;
+              if (tr?.album_id && tr.album) {
+                player.openAlbum(tr.album_id, tr.album, tr.cover_large_url ?? tr.cover_url);
               }
             }}
           >
-            <Radio size={15} class="text-[var(--text-muted)] shrink-0" />
-            <span>{t("ctx.start_radio")}</span>
+            <Disc3 size={15} class="text-[var(--text-muted)] shrink-0" />
+            <span class="truncate">{player.currentTrack.album}</span>
           </button>
+        {/if}
 
-          <button
-            type="button"
-            class="ctx-item text-[13px] disabled:opacity-40"
-            disabled={player.videoMode}
-            onclick={() => {
-              if (player.videoMode) return;
-              menuOpen = false;
-              player.openPartyMode();
-            }}
-          >
-            <PartyPopper size={15} class="text-[var(--accent-bright)] shrink-0" />
-            <span>{t("header.party_mode")}</span>
-          </button>
+        <button
+          type="button"
+          class="ctx-item text-[13px] disabled:opacity-40"
+          disabled={!player.currentTrack || startingRadio || player.isOffline}
+          onclick={async () => {
+            menuOpen = false;
+            startingRadio = true;
+            try {
+              await player.startRadioFromCurrent();
+            } finally {
+              startingRadio = false;
+            }
+          }}
+        >
+          <Radio size={15} class="text-[var(--text-muted)] shrink-0" />
+          <span>{t("ctx.start_radio")}</span>
+        </button>
 
-          <div class="pt-1.5 mt-1 border-t border-[var(--border-hairline)] px-2 pb-1.5 space-y-2">
-            <div class="flex items-center justify-between text-[11.5px]">
-              <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--text-muted)]">
-                <Timer size={13} />
-                {t("player.sleep_timer")}
+        <button
+          type="button"
+          class="ctx-item text-[13px] disabled:opacity-40"
+          disabled={player.videoMode}
+          onclick={() => {
+            if (player.videoMode) return;
+            menuOpen = false;
+            player.openPartyMode();
+          }}
+        >
+          <PartyPopper size={15} class="text-[var(--accent-bright)] shrink-0" />
+          <span>{t("header.party_mode")}</span>
+        </button>
+
+        <div class="pt-1.5 mt-1 border-t border-[var(--border-hairline)] px-2 pb-1.5 space-y-2">
+          <div class="flex items-center justify-between text-[11.5px]">
+            <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--text-muted)]">
+              <Timer size={13} />
+              {t("player.sleep_timer")}
+            </span>
+            {#if sleepRemainingSecs != null}
+              <span class="font-mono font-semibold text-[var(--accent-bright)] numeric">
+                {formatDuration(sleepRemainingSecs)}
               </span>
-              {#if sleepRemainingSecs != null}
-                <span class="font-mono font-semibold text-[var(--accent-bright)] numeric">
-                  {formatDuration(sleepRemainingSecs)}
-                </span>
-              {/if}
-            </div>
-            <div class="grid grid-cols-5 gap-1">
-              {#each [null, 15, 30, 45, 60] as mins}
-                <button
-                  type="button"
-                  class="py-1 rounded-lg text-2xs font-semibold transition-colors {mins === null && sleepRemainingSecs === null
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-                    : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
-                  onclick={() => {
-                    setSleepTimer(mins);
-                    menuOpen = false;
-                  }}
-                >
-                  {mins === null ? "Off" : `${mins}m`}
-                </button>
-              {/each}
-            </div>
+            {/if}
+          </div>
+          <div class="grid grid-cols-5 gap-1">
+            {#each [null, 15, 30, 45, 60] as mins}
+              <button
+                type="button"
+                class="py-1 rounded-lg text-2xs font-semibold transition-colors {mins === null && sleepRemainingSecs === null
+                  ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
+                  : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
+                onclick={() => {
+                  setSleepTimer(mins);
+                  menuOpen = false;
+                }}
+              >
+                {mins === null ? "Off" : `${mins}m`}
+              </button>
+            {/each}
           </div>
         </div>
+      {/snippet}
+
+      {#if menuOpen}
+        {#if device.isMobile}
+          <ModalSheet
+            open={menuOpen}
+            label={t("artist.more")}
+            title={t("artist.more")}
+            scrollBody={false}
+            onClose={() => (menuOpen = false)}
+          >
+            <div class="px-2 pb-2 space-y-1">
+              {@render playerMenu()}
+            </div>
+          </ModalSheet>
+        {:else}
+          <button
+            type="button"
+            aria-label={t("common.close")}
+            class="fixed inset-0 z-20 cursor-default bg-transparent"
+            onclick={() => (menuOpen = false)}
+          ></button>
+          <div
+            transition:scale={{ start: 0.95, duration: 130, easing: cubicOut }}
+            class="absolute right-0 top-10 z-[var(--z-popover)] w-[244px] max-w-[calc(100vw-24px)] rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-strong)] shadow-popover p-1.5 space-y-1 origin-top-right"
+          >
+            {@render playerMenu()}
+          </div>
+        {/if}
       {/if}
     </div>
   </div>
