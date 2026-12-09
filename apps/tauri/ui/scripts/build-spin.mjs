@@ -9,8 +9,8 @@ const distDir = resolve(uiDir, "dist-spin");
 const outFile = resolve(uiDir, "../../../crates/gyrotube-core/assets/spin.html");
 
 execFileSync(
-  process.platform === "win32" ? "npx.cmd" : "npx",
-  ["vite", "build", "--config", "vite.spin.config.ts"],
+  process.execPath,
+  [resolve(uiDir, "node_modules/vite/bin/vite.js"), "build", "--config", "vite.spin.config.ts"],
   { cwd: uiDir, stdio: "inherit" },
 );
 
