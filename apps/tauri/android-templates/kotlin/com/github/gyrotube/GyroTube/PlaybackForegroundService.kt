@@ -251,7 +251,6 @@ class PlaybackForegroundService : Service() {
             cancelPendingDetach()
             resumeOnFocusGain = false
             isPlaybackActive = true
-            requestAudioFocus()
             if (wakeLock?.isHeld == false) {
                 wakeLock?.acquire(4 * 60 * 60 * 1000L)
             }
@@ -269,33 +268,6 @@ class PlaybackForegroundService : Service() {
     private fun cancelPendingDetach() {
         pendingDetachRunnable?.let { mainHandler.removeCallbacks(it) }
         pendingDetachRunnable = null
-    }
-
-    private fun requestAudioFocus() {
-        if (hasAudioFocus) return
-        val am = audioManager ?: return
-        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val attrs = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                .build()
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(attrs)
-                .setAcceptsDelayedFocusGain(true)
-                .setWillPauseWhenDucked(true)
-                .setOnAudioFocusChangeListener(audioFocusListener, mainHandler)
-                .build()
-            audioFocusRequest = req
-            am.requestAudioFocus(req)
-        } else {
-            @Suppress("DEPRECATION")
-            am.requestAudioFocus(
-                audioFocusListener,
-                AudioManager.STREAM_MUSIC,
-                AudioManager.AUDIOFOCUS_GAIN
-            )
-        }
-        hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
     }
 
     private fun abandonAudioFocus() {
