@@ -156,7 +156,7 @@
 :root[data-palette="amoled"] {
   --accent: #10b981;
   --accent-bright: #34d399;
-  --accent-ink: #ffffff;
+  --accent-ink: #000000;
   --accent-rgb: 16, 185, 129;
   --bg: #000000;
   --bg-sidebar: #070709;
@@ -329,7 +329,7 @@
 :root[data-theme="light"][data-palette="amoled"] {
   --accent: #059669;
   --accent-bright: #047857;
-  --accent-ink: #ffffff;
+  --accent-ink: #000000;
   --accent-rgb: 5, 150, 105;
   --bg: #ffffff;
   --bg-sidebar: #f4f5f7;
@@ -410,7 +410,7 @@
 :root[data-theme="light"][data-palette="rose-pine"] {
   --accent: #e04890;
   --accent-bright: #c7367b;
-  --accent-ink: #ffffff;
+  --accent-ink: #000000;
   --accent-rgb: 224, 72, 144;
   --accent-soft: rgba(224, 72, 144, 0.13);
   --accent-border: rgba(224, 72, 144, 0.36);
@@ -438,7 +438,7 @@
 :root[data-theme="light"][data-palette="tokyo-night"] {
   --accent: #2e7de9;
   --accent-bright: #1c65c9;
-  --accent-ink: #ffffff;
+  --accent-ink: #000000;
   --accent-rgb: 46, 125, 233;
   --accent-soft: rgba(46, 125, 233, 0.12);
   --accent-border: rgba(46, 125, 233, 0.34);
@@ -466,7 +466,7 @@
 :root[data-theme="light"][data-palette="gruvbox"] {
   --accent: #d65d0e;
   --accent-bright: #af3a03;
-  --accent-ink: #ffffff;
+  --accent-ink: #000000;
   --accent-rgb: 214, 93, 14;
   --accent-soft: rgba(214, 93, 14, 0.12);
   --accent-border: rgba(214, 93, 14, 0.34);
