@@ -64,7 +64,7 @@ GyroTube is a cross-platform **YouTube Music** client for **Linux, Windows, macO
 | **Lyrics & Translation Pipeline** | `backend/{lyrics,lyrics_word,romanize,translate}.rs` | Word-by-word karaoke lyrics (Better Lyrics TTML, LyricsPlus V2, `ANDROID_MUSIC`, LRCLIB) with live source switching, 100 % offline pure-Rust romanization (Hangul, Kana, Cyrillic, Greek), and multi-provider batch translation (Google + MyMemory). |
 | **Integrations & Utilities** | `backend/{sponsorblock,spotify,scrobble}.rs` | Privacy-preserving SponsorBlock (`music_offtopic` via 4-char SHA-256 prefix), zero-auth Spotify public playlist importer, and opt-in ListenBrainz & Last.fm scrobblers (pure-Rust RFC 1321 MD5). |
 | **Backend Parsers** | `backend/parsers.rs` | Normalization, badge filtering, duration/metadata extraction, and unit tests (`backend/tests.rs`). |
-| **Native InnerTube Client** | `innertube/{mod,player,browse,parsers,js_solver,tests}.rs` | Pure-Rust InnerTube API client with 6 profiles (`ANDROID_VR`, `VISIONOS`, `ANDROID_VR_LEGACY`, `TV_EMBEDDED`, `IOS`, `WEB`), sandboxed QuickJS solver (`rquickjs`, 16 MiB cap / 500 ms timeout) for `signatureCipher`/`n`-param, `/next` cache, and catalog endpoints. |
+| **Native InnerTube Client** | `innertube/{mod,player,browse,parsers,js_solver,tests}.rs` | Pure-Rust InnerTube API client with 6 profiles (`ANDROID_VR`, `VISIONOS`, `ANDROID_VR_LEGACY`, `TV_EMBEDDED`, `IOS`, `WEB`), sandboxed QuickJS solver (`rquickjs`, 16 MiB cap / 500 ms timeout) that downloads and validates `base.js` and applies the classic decipher patterns for `signatureCipher`/`n`-param (formats with a direct URL never touch it), `/next` cache, and catalog endpoints. |
 | **Progressive Loopback Streamer** | `audio_streamer/{mod,http,ytdlp,tests}.rs` | Hardened local HTTP loopback server (`127.0.0.1:<port>`) serving `/stream/<id>.<ext>` (`206 Partial Content`), `/cover/<id>`, and a pipelined `1 MiB` byte-range `/proxy/<key>` video proxy that bypasses YouTube open-range throttling. |
 | **Disk Audio Cache** | `audio_cache.rs` | Reference-counted LRU disk cache (`~/.cache/gyrotube/streams/`, capped at `1 GiB`) pinning active `LocalAudio` files so eviction never removes a playing track. |
 | **Data Models & Persistence** | `models.rs` | Core domain types (`Track`, `Album`, `Artist`, `Playlist`, `StreamInfo`, `LyricsData`, `AudioQuality`), LRC parser, title sanitizer, and atomic JSON persistence (`~/.local/share/gyrotube/`). |
@@ -90,7 +90,7 @@ YouTube's CDN (`googlevideo.com`) throttles open-ended HTTP `GET` connections an
 1. **Speculative Prefetch**:
    - Hovering over a track row or starting playback triggers background resolution for the hovered or next queued track so deck transitions start immediately.
 2. **Adaptive 6-Profile Pure-Rust Extraction + Embedded QuickJS**:
-   - `innertube/player.rs` tries 6 adaptive client profiles (`ANDROID_VR`, `VISIONOS`, `ANDROID_VR_LEGACY`, `TV_EMBEDDED`, `IOS`, and `WEB` backed by the sandboxed QuickJS solver in `innertube/js_solver.rs` for `signatureCipher`/`n`-param) and selects the best audio stream matching `AudioQuality` (`Low`, `Medium`, `High`), prioritizing M4A/AAC on desktop under `native-audio`.
+   - `innertube/player.rs` tries 6 adaptive client profiles (`ANDROID_VR`, `VISIONOS`, `ANDROID_VR_LEGACY`, `TV_EMBEDDED`, `IOS`, and `WEB` leaning on the sandboxed QuickJS solver in `innertube/js_solver.rs`, which resolves `signatureCipher`/`n`-param only when the fetched `base.js` exposes the decipher patterns) and selects the best audio stream matching `AudioQuality` (`Low`, `Medium`, `High`), prioritizing M4A/AAC on desktop under `native-audio`.
    - Before accepting a candidate URL, `verify_audio_tail` issues a single-byte tail probe (`Range: bytes={total-1}-{total-1}`) on **all platforms** (desktop and Android) to reject truncated 42–48 s profiles before playback begins.
    - On desktop, if all native InnerTube profiles fail, `backend/streaming.rs` falls back to `yt-dlp` when available.
 3. **Chunked Byte-Range Downloading (`AudioStreamer`)**:
@@ -123,7 +123,7 @@ GyroTube provides two collaborative modes under **SPIN Mode**, surfaced through 
 ### 5.1. Remote Control / LAN Jukebox (`jam.rs`)
 - **Use Case**: Gatherings where one host device drives the speakers and guests on the same Wi-Fi add songs from any phone browser without installing an app.
 - **Implementation**:
-  - Binds an embedded HTTP server on `0.0.0.0:<port>` with token authentication (`/?t=<token>`) and an SVG QR code (`qrcode` crate, rendered safely via `data:image/svg+xml`).
+  - Binds an embedded HTTP server on `0.0.0.0:<port>` with a per-session invite token (`/?t=<token>`) exchanged for an `HttpOnly`/`SameSite=Strict` cookie, `Origin` and `Content-Type` validation on writes, and an SVG QR code (`qrcode` crate, rendered safely via `data:image/svg+xml`).
   - Serves `assets/spin.html` so guests can see the current track, inspect the queue, search YouTube Music, and enqueue verified music tracks.
 
 ### 5.2. Remote Synchronized Listening — App-to-App (`spin_remote.rs`)

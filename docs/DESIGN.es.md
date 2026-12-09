@@ -64,7 +64,7 @@ GyroTube es un cliente multiplataforma de **YouTube Music** para **Linux, Window
 | **Pipeline de Letras y Traducción** | `backend/{lyrics,lyrics_word,romanize,translate}.rs` | Letras palabra por palabra (Better Lyrics TTML, LyricsPlus V2, `ANDROID_MUSIC`, LRCLIB) con selector de fuentes en vivo, romanización 100 % offline en Rust puro (Hangul, Kana, Cirílico, Griego) y traducción por bloques con cascada multi-proveedor (Google + MyMemory). |
 | **Integraciones y Utilidades** | `backend/{sponsorblock,spotify,scrobble}.rs` | SponsorBlock privado (`music_offtopic` por prefijo SHA-256 de 4 caracteres), importador de playlists públicas de Spotify sin login y clientes opt-in de ListenBrainz y Last.fm (MD5 RFC 1321 en Rust puro). |
 | **Parsers del Backend** | `backend/parsers.rs` | Normalización, filtrado de insignias, extracción de duración/metadatos y pruebas unitarias (`backend/tests.rs`). |
-| **Cliente InnerTube Nativo** | `innertube/{mod,player,browse,parsers,js_solver,tests}.rs` | Cliente API InnerTube en Rust puro con 6 perfiles (`ANDROID_VR`, `VISIONOS`, `ANDROID_VR_LEGACY`, `TV_EMBEDDED`, `IOS`, `WEB`), resolvedor QuickJS sandboxed (`rquickjs`, tope 16 MiB / 500 ms) para `signatureCipher`/`n`-param, caché `/next` y endpoints de catálogo. |
+| **Cliente InnerTube Nativo** | `innertube/{mod,player,browse,parsers,js_solver,tests}.rs` | Cliente API InnerTube en Rust puro con 6 perfiles (`ANDROID_VR`, `VISIONOS`, `ANDROID_VR_LEGACY`, `TV_EMBEDDED`, `IOS`, `WEB`), resolvedor QuickJS sandboxed (`rquickjs`, tope 16 MiB / 500 ms) que descarga y valida `base.js` y aplica los patrones de descifrado clásicos para `signatureCipher`/`n`-param (los formatos con URL directa se usan sin pasar por él), caché `/next` y endpoints de catálogo. |
 | **Streamer Progresivo Loopback** | `audio_streamer/{mod,http,ytdlp,tests}.rs` | Servidor HTTP local endurecido (`127.0.0.1:<puerto>`) para `/stream/<id>.<ext>` (`206 Partial Content`), `/cover/<id>` y proxy de video `/proxy/<key>` en bloques `Range` de `1 MiB` con prefetch para evitar throttling de YouTube. |
 | **Caché de Audio en Disco** | `audio_cache.rs` | Caché LRU con conteo de referencias (`~/.cache/gyrotube/streams/`, tope `1 GiB`) que fija los archivos `LocalAudio` activos para que la limpieza nunca elimine la pista en reproducción. |
 | **Modelos y Persistencia** | `models.rs` | Tipos de dominio (`Track`, `Album`, `Artist`, `Playlist`, `StreamInfo`, `LyricsData`, `AudioQuality`), parser LRC, sanitizador de títulos y persistencia JSON atómica (`~/.local/share/gyrotube/`). |
@@ -90,7 +90,7 @@ El CDN de YouTube (`googlevideo.com`) limita conexiones HTTP `GET` abiertas y pu
 1. **Precarga especulativa**:
    - Al pasar el cursor por una pista o iniciar la reproducción, se resuelve en segundo plano la pista siguiente para transiciones instantáneas.
 2. **Extracción adaptativa en Rust puro (6 perfiles + QuickJS)**:
-   - `innertube/player.rs` prueba 6 perfiles adaptativos (`ANDROID_VR`, `VISIONOS`, `ANDROID_VR_LEGACY`, `TV_EMBEDDED`, `IOS` y `WEB` apoyado en el resolvedor QuickJS sandboxed `innertube/js_solver.rs` para `signatureCipher`/`n`-param) y elige el flujo acorde a la preferencia `AudioQuality` (`Low`, `Medium`, `High`), priorizando M4A/AAC en escritorio bajo `native-audio`.
+   - `innertube/player.rs` prueba 6 perfiles adaptativos (`ANDROID_VR`, `VISIONOS`, `ANDROID_VR_LEGACY`, `TV_EMBEDDED`, `IOS` y `WEB` apoyado en el resolvedor QuickJS sandboxed `innertube/js_solver.rs`, que resuelve `signatureCipher`/`n`-param solo cuando el `base.js` descargado expone los patrones de descifrado) y elige el flujo acorde a la preferencia `AudioQuality` (`Low`, `Medium`, `High`), priorizando M4A/AAC en escritorio bajo `native-audio`.
    - Antes de aceptar una URL candidata, `verify_audio_tail` solicita el último byte (`Range: bytes={total-1}-{total-1}`) en **todas las plataformas** (escritorio y Android) para descartar perfiles truncados a los 42–48 s antes de reproducir.
    - En escritorio, si todos los perfiles nativos fallaran, `backend/streaming.rs` recurre a `yt-dlp` cuando está disponible.
 3. **Descarga por bloques (`AudioStreamer`)**:
@@ -123,7 +123,7 @@ GyroTube ofrece dos modos colaborativos integrados bajo **Modo SPIN**, accesible
 ### 5.1. Control Remoto / Jukebox LAN (`jam.rs`)
 - **Caso de uso**: reuniones donde un dispositivo reproduce en los altavoces y los invitados en el mismo Wi-Fi agregan canciones desde el navegador de su teléfono sin instalar nada.
 - **Implementación**:
-  - Levanta un servidor HTTP en `0.0.0.0:<puerto>` con token (`/?t=<token>`) y código QR SVG (`qrcode`, renderizado de forma segura mediante `data:image/svg+xml`).
+  - Levanta un servidor HTTP en `0.0.0.0:<puerto>` con token de sesión (`/?t=<token>`) canjeado por una cookie `HttpOnly`/`SameSite=Strict`, validación de `Origin` y `Content-Type` en las peticiones de escritura, y código QR SVG (`qrcode`, renderizado de forma segura mediante `data:image/svg+xml`).
   - Sirve `assets/spin.html` para ver la pista actual, consultar la cola, buscar en YouTube Music y encolar pistas musicales verificadas.
 
 ### 5.2. Escucha Sincronizada Remota — App a App (`spin_remote.rs`)
