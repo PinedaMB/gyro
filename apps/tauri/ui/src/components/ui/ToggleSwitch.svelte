@@ -55,7 +55,7 @@
     class="inline-flex items-center rounded-full p-0.5 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--accent-bright)] peer-focus-visible:outline-offset-2 {size ==='sm'?'w-8 h-[18px]':'w-11 h-6'} {checked ?'bg-[var(--accent)]':'bg-[var(--control-track)]'}"
   >
     <span
-      class="block rounded-full bg-white shadow transition-transform {size ==='sm'?'w-3.5 h-3.5':'w-5 h-5'} {checked ? (size ==='sm'?'translate-x-3.5':'translate-x-5') :'translate-x-0'}"
+      class="block rounded-full shadow transition-transform {checked ? 'bg-[var(--accent-ink)]' : 'bg-white'} {size ==='sm'?'w-3.5 h-3.5':'w-5 h-5'} {checked ? (size ==='sm'?'translate-x-3.5':'translate-x-5') :'translate-x-0'}"
     ></span>
   </span>
 </label>

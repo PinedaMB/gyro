@@ -141,7 +141,8 @@ GyroTube provides two collaborative modes under **SPIN Mode**, surfaced through 
 GyroTube's visual identity derives from `gyrotube.svg` — a jewel-toned **Obsidian Vinyl + Jade Emerald + Spin Gold + Ruby Crimson** palette across Desktop, Android, and the embedded SPIN guest web UI:
 
 - **Obsidian Vinyl Surfaces**: Deep plum-obsidian dark surfaces (`#14121a` canvas, `#0f0d15` sidebar, `#2b2931` elevated cards/modals/mini-player) paired with warm pearl-jade surfaces in Light Mode (`#fdf7ff` canvas, `#f8f1fd` sidebar, `#ffffff` elevated).
-- **Jade Emerald Primary Accent**: `#7bd8b1` / `#9ffdd3` (Dark) and `#005d42` / `#047857` (Light) for primary actions, active navigation states, progress fills, and the default ambient glow (`123, 216, 177`). The **AMOLED** palette deliberately switches to `#10b981` / `#34d399` (Dark) and `#059669` / `#047857` (Light).
+- **Jade Emerald Primary Accent**: `#7bd8b1` / `#9ffdd3` (Dark) and `#0e9e70` / `#047857` (Light) for primary actions, active navigation states, progress fills, and the default ambient glow (`123, 216, 177`). The **AMOLED** palette deliberately switches to `#10b981` / `#34d399` (Dark) and `#059669` / `#047857` (Light).
+- **Accent roles**: `--accent` is the button and play-circle fill and always pairs with `--accent-ink` (dark ink on light themes, light ink on dark themes); `--accent-hover` is the lighter fill hover; `--accent-bright` is the strong tone reserved for text, links, slider fills and toggle tracks, where it must contrast with the page.
 - **Spin Gold Secondary Accent**: `#ffb68e` / `#ffe4d7` (Dark) and `#863b00` / `#ac4d01` (Light) for **SPIN Mode** badges, live guest pills, and the orbital `SpinIcon`.
 - **Ruby Crimson Favorites & Destructive Actions**: favorites use `--coral` (`#ffb3b6` Dark / `#ba0035` Light) and destructive actions `--danger` (`#cc003c` Dark / `#ba1a1a` Light); the embedded SPIN guest UI keeps the brand crimson `#ff5c6c`.
 - **Palette completeness**: each of the six palettes overrides its own neutral set (surfaces, control tracks, skeletons, hairlines, scrollbar) derived from its background and text, so only `--gold`, `--danger` and `--coral` stay as brand semantics across palettes, and `--scrim` stays dark in both modes.
@@ -184,7 +185,8 @@ GyroTube's visual identity derives from `gyrotube.svg` — a jewel-toned **Obsid
 | `--surface` / `--surface-hover` | `#211e27` / `#36333c` | `#f2ebf7` / `#ece6f2` | Interactive tiles, pills, and subtle containers |
 | `--border` / `--border-strong` | `rgba(230,224,236,0.075)` / `0.14` | `rgba(28,26,35,0.08)` / `0.15` | Hairline dividers & focused/elevated outlines |
 | `--text` / `--text-muted` | `#e6e0ec` / `#bdc9c1` | `#1c1a23` / `#3e4943` | Primary & secondary high-contrast typography |
-| `--accent` / `--accent-bright` | `#7bd8b1` / `#9ffdd3` | `#005d42` / `#047857` | Primary Jade Emerald actions, active states, progress fills |
+| `--accent` / `--accent-bright` | `#7bd8b1` / `#9ffdd3` | `#0e9e70` / `#047857` | Button fills (paired with `--accent-ink`) and the strong text/graphic accent |
+| `--accent-hover` | `#9ffdd3` | `#12ab7c` | Lighter fill on hover for primary buttons |
 | `--accent-soft` / `--accent-border` | `rgba(123,216,177,0.14)` / `0.36` | `rgba(0,93,66,0.10)` / `0.28` | Active pills, selected rows, quality badges |
 | `--gold` / `--gold-bright` | `#ffb68e` / `#ffe4d7` | `#863b00` / `#ac4d01` | **SPIN Mode** icon, live badges, and orbital accents |
 | `--gold-soft` / `--gold-border` | `rgba(255,182,142,0.15)` / `0.38` | `rgba(134,59,0,0.11)` / `0.30` | SPIN modal emblem & live session pill |

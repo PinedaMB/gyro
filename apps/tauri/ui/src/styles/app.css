@@ -25,6 +25,7 @@
   color-scheme: dark;
   --accent: #7bd8b1;
   --accent-bright: #9ffdd3;
+  --accent-hover: #9ffdd3;
   --accent-ink: #003827;
   --accent-rgb: 123, 216, 177;
   --accent-soft: rgba(123, 216, 177, 0.14);
@@ -91,10 +92,11 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --accent: #005d42;
+  --accent: #0e9e70;
   --accent-bright: #047857;
-  --accent-ink: #ffffff;
-  --accent-rgb: 0, 93, 66;
+  --accent-ink: #000000;
+  --accent-rgb: 14, 158, 112;
+  --accent-hover: #12ab7c;
   --accent-soft: rgba(0, 93, 66, 0.1);
   --accent-border: rgba(0, 93, 66, 0.28);
   --gold: #863b00;
@@ -129,7 +131,7 @@
   --scrollbar-thumb: rgba(62, 73, 67, 0.22);
   --text: #1c1a23;
   --text-muted: #3e4943;
-  --ambient-rgb: 0, 93, 66;
+  --ambient-rgb: 14, 158, 112;
   --ambient-surface-a: 0.06;
   --ambient-surface-b: 0.02;
   --ambient-party-a: 0.1;
@@ -146,6 +148,7 @@
 :root[data-palette="amoled"] {
   --accent: #10b981;
   --accent-bright: #34d399;
+  --accent-hover: #34d399;
   --accent-ink: #000000;
   --accent-rgb: 16, 185, 129;
   --ambient-rgb: 16, 185, 129;
@@ -175,6 +178,7 @@
 :root[data-palette="catppuccin"] {
   --accent: #cba6f7;
   --accent-bright: #d9bcfb;
+  --accent-hover: #d9bcfb;
   --accent-ink: #11111b;
   --accent-rgb: 203, 166, 247;
   --accent-soft: rgba(203, 166, 247, 0.16);
@@ -204,6 +208,7 @@
 :root[data-palette="nord"] {
   --accent: #88c0d0;
   --accent-bright: #9fd0de;
+  --accent-hover: #9fd0de;
   --accent-ink: #1e232c;
   --accent-rgb: 136, 192, 208;
   --accent-soft: rgba(136, 192, 208, 0.16);
@@ -233,6 +238,7 @@
 :root[data-palette="rose-pine"] {
   --accent: #f48fb1;
   --accent-bright: #f8b4cc;
+  --accent-hover: #f8b4cc;
   --accent-ink: #1e1119;
   --accent-rgb: 244, 143, 177;
   --accent-soft: rgba(244, 143, 177, 0.18);
@@ -262,6 +268,7 @@
 :root[data-palette="tokyo-night"] {
   --accent: #7aa2f7;
   --accent-bright: #97b7fa;
+  --accent-hover: #97b7fa;
   --accent-ink: #15161e;
   --accent-rgb: 122, 162, 247;
   --accent-soft: rgba(122, 162, 247, 0.16);
@@ -291,6 +298,7 @@
 :root[data-palette="gruvbox"] {
   --accent: #fe8019;
   --accent-bright: #fabd2f;
+  --accent-hover: #fabd2f;
   --accent-ink: #1d2021;
   --accent-rgb: 254, 128, 25;
   --accent-soft: rgba(254, 128, 25, 0.16);
@@ -320,6 +328,7 @@
 :root[data-theme="light"][data-palette="amoled"] {
   --accent: #059669;
   --accent-bright: #047857;
+  --accent-hover: #07ab78;
   --accent-ink: #000000;
   --accent-rgb: 5, 150, 105;
   --ambient-rgb: 5, 150, 105;
@@ -344,10 +353,11 @@
 }
 
 :root[data-theme="light"][data-palette="catppuccin"] {
-  --accent: #8839ef;
+  --accent: #9570d7;
   --accent-bright: #7227d6;
-  --accent-ink: #ffffff;
-  --accent-rgb: 136, 57, 239;
+  --accent-ink: #000000;
+  --accent-rgb: 149, 112, 215;
+  --accent-hover: #a986e4;
   --accent-soft: rgba(136, 57, 239, 0.11);
   --accent-border: rgba(136, 57, 239, 0.32);
   --bg: #eff1f5;
@@ -362,7 +372,7 @@
   --segmented-bg: rgba(76, 79, 105, 0.07);
   --text: #4c4f69;
   --text-muted: #585b70;
-  --ambient-rgb: 136, 57, 239;
+  --ambient-rgb: 149, 112, 215;
   --surface-panel: #fbfbfc;
   --skeleton: #e4e6eb;
   --skeleton-soft: #e8ebef;
@@ -372,10 +382,11 @@
 }
 
 :root[data-theme="light"][data-palette="nord"] {
-  --accent: #4c6f9b;
+  --accent: #528ca6;
   --accent-bright: #3b5c86;
-  --accent-ink: #ffffff;
-  --accent-rgb: 76, 111, 155;
+  --accent-ink: #000000;
+  --accent-rgb: 82, 140, 166;
+  --accent-hover: #649fba;
   --accent-soft: rgba(76, 111, 155, 0.12);
   --accent-border: rgba(76, 111, 155, 0.34);
   --bg: #eceff4;
@@ -390,7 +401,7 @@
   --segmented-bg: rgba(46, 52, 64, 0.07);
   --text: #2e3440;
   --text-muted: #4c566a;
-  --ambient-rgb: 76, 111, 155;
+  --ambient-rgb: 82, 140, 166;
   --surface-panel: #fafbfc;
   --skeleton: #dfe2e7;
   --skeleton-soft: #e4e8ed;
@@ -402,6 +413,7 @@
 :root[data-theme="light"][data-palette="rose-pine"] {
   --accent: #e04890;
   --accent-bright: #c7367b;
+  --accent-hover: #e85f9f;
   --accent-ink: #000000;
   --accent-rgb: 224, 72, 144;
   --accent-soft: rgba(224, 72, 144, 0.13);
@@ -430,6 +442,7 @@
 :root[data-theme="light"][data-palette="tokyo-night"] {
   --accent: #2e7de9;
   --accent-bright: #1c65c9;
+  --accent-hover: #4a90ee;
   --accent-ink: #000000;
   --accent-rgb: 46, 125, 233;
   --accent-soft: rgba(46, 125, 233, 0.12);
@@ -458,6 +471,7 @@
 :root[data-theme="light"][data-palette="gruvbox"] {
   --accent: #d65d0e;
   --accent-bright: #af3a03;
+  --accent-hover: #e06f27;
   --accent-ink: #000000;
   --accent-rgb: 214, 93, 14;
   --accent-soft: rgba(214, 93, 14, 0.12);
@@ -647,7 +661,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .pill-btn.primary:hover {
-    background: var(--accent-bright);
+    background: var(--accent-hover);
     color: var(--accent-ink, #ffffff);
   }
 }
@@ -803,7 +817,7 @@ input[type="range"] {
   height: 5px;
   border-radius: 999px;
   background: var(--control-track);
-  accent-color: var(--accent);
+  accent-color: var(--accent-bright);
   cursor: pointer;
 }
 

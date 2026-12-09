@@ -576,7 +576,7 @@
             <button
               type="button"
               transition:scale={{ start: 0.88, duration: 180, easing: cubicOut }}
-              class="absolute bottom-4 lg:bottom-6 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink)] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-all active:scale-95"
+              class="absolute bottom-4 lg:bottom-6 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-4 py-2 rounded-full text-[13px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-all active:scale-95"
               onclick={resumeSync}
             >
               <LocateFixed size={15} />

@@ -264,7 +264,7 @@
                   </span>
                   <button
                     type="button"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] transition-transform active:scale-95"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink,#ffffff)] transition-transform active:scale-95"
                     onclick={() =>
                       latestRelease &&
                       player.openAlbum(latestRelease.id, latestRelease.title, latestRelease.cover_url)}

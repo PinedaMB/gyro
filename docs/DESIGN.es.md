@@ -141,7 +141,8 @@ GyroTube ofrece dos modos colaborativos integrados bajo **Modo SPIN**, accesible
 La identidad visual nace de `gyrotube.svg` — una paleta **Obsidian Vinyl + Jade Emerald + Spin Gold + Ruby Crimson** consistente en Escritorio, Android y la interfaz web de invitados SPIN:
 
 - **Superficies Obsidian Vinyl**: tonos obsidiana oscuros (`#14121a` lienzo, `#0f0d15` barra lateral, `#2b2931` tarjetas/modales/mini-player) y tonos perla-jade en Modo Claro (`#fdf7ff`, `#f8f1fd`, `#ffffff`).
-- **Acento primario Jade Emerald**: `#7bd8b1` / `#9ffdd3` (Oscuro) y `#005d42` / `#047857` (Claro) para acciones principales, estados activos, progreso y resplandor ambiental por defecto (`123, 216, 177`). La paleta **AMOLED** cambia deliberadamente a `#10b981` / `#34d399` (Oscuro) y `#059669` / `#047857` (Claro).
+- **Acento primario Jade Emerald**: `#7bd8b1` / `#9ffdd3` (Oscuro) y `#0e9e70` / `#047857` (Claro) para acciones principales, estados activos, progreso y resplandor ambiental por defecto (`123, 216, 177`). La paleta **AMOLED** cambia deliberadamente a `#10b981` / `#34d399` (Oscuro) y `#059669` / `#047857` (Claro).
+- **Roles del acento**: `--accent` es el relleno de botones y del botón de reproducción y siempre va con `--accent-ink` (tinta oscura en temas claros, clara en oscuros); `--accent-hover` es el relleno más claro al pasar el cursor; `--accent-bright` es el tono fuerte reservado para texto, enlaces, barras de progreso y pistas de toggles, que necesitan contraste con el fondo.
 - **Acento secundario Spin Gold**: `#ffb68e` / `#ffe4d7` (Oscuro) y `#863b00` / `#ac4d01` (Claro) para insignias de **Modo SPIN**, estado de invitados en vivo y el ícono orbital `SpinIcon`.
 - **Favoritos y acciones destructivas Ruby Crimson**: los favoritos usan `--coral` (`#ffb3b6` Oscuro / `#ba0035` Claro) y las acciones destructivas `--danger` (`#cc003c` Oscuro / `#ba1a1a` Claro); la interfaz de invitados SPIN conserva el carmesí de marca `#ff5c6c`.
 - **Cobertura de paletas**: cada una de las seis paletas define su propio juego de neutros (superficies, pistas de control, skeletons, hairlines, scrollbar) derivados de su fondo y su texto, de modo que solo `--gold`, `--danger` y `--coral` se mantienen como semántica de marca en todas, y `--scrim` sigue oscuro en ambos modos.
@@ -184,7 +185,8 @@ La identidad visual nace de `gyrotube.svg` — una paleta **Obsidian Vinyl + Jad
 | `--surface` / `--surface-hover` | `#211e27` / `#36333c` | `#f2ebf7` / `#ece6f2` | Contenedores interactivos y píldoras |
 | `--border` / `--border-strong` | `rgba(230,224,236,0.075)` / `0.14` | `rgba(28,26,35,0.08)` / `0.15` | Divisores finos y bordes elevados |
 | `--text` / `--text-muted` | `#e6e0ec` / `#bdc9c1` | `#1c1a23` / `#3e4943` | Tipografía primaria y secundaria de alto contraste |
-| `--accent` / `--accent-bright` | `#7bd8b1` / `#9ffdd3` | `#005d42` / `#047857` | Acciones primarias Jade Emerald, estados activos, progreso |
+| `--accent` / `--accent-bright` | `#7bd8b1` / `#9ffdd3` | `#0e9e70` / `#047857` | Relleno de botones (con `--accent-ink`) y tono fuerte para texto/gráficos |
+| `--accent-hover` | `#9ffdd3` | `#12ab7c` | Relleno más claro al pasar el cursor en botones primarios |
 | `--accent-soft` / `--accent-border` | `rgba(123,216,177,0.14)` / `0.36` | `rgba(0,93,66,0.10)` / `0.28` | Píldoras activas, filas seleccionadas, insignias de calidad |
 | `--gold` / `--gold-bright` | `#ffb68e` / `#ffe4d7` | `#863b00` / `#ac4d01` | Ícono de **Modo SPIN**, insignias en vivo y acentos orbitales |
 | `--gold-soft` / `--gold-border` | `rgba(255,182,142,0.15)` / `0.38` | `rgba(134,59,0,0.11)` / `0.30` | Emblema de modal SPIN y píldora de sesión activa |

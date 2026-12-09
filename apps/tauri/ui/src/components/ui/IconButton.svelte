@@ -38,7 +38,7 @@
       : variant === "overlay"
         ? "bg-black/45 backdrop-blur-md border border-white/15 text-white hover:bg-black/65"
         : variant === "accent"
-          ? "bg-[var(--accent)] text-[var(--accent-ink,#ffffff)] hover:bg-[var(--accent-bright)]"
+          ? "bg-[var(--accent)] text-[var(--accent-ink,#ffffff)] hover:bg-[var(--accent-hover)]"
           : variant === "danger"
             ? "hover:bg-red-500/15 hover:text-red-400"
             : "hover:bg-[var(--surface-hover)]",

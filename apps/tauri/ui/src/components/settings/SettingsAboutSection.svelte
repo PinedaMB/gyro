@@ -171,7 +171,7 @@
           {#if updater.status === "available" && updater.latestVersion}
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink)] transition-colors active:scale-95"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] transition-colors active:scale-95"
               onclick={() => void updater.installOrDownload()}
             >
               {#if updater.canAutoInstall}

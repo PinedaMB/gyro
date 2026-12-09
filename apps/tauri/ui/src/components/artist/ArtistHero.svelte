@@ -278,7 +278,7 @@
       <div class="flex flex-wrap items-center gap-2 pt-2">
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 px-4 xl:px-6 py-2 xl:py-2.5 rounded-full text-[12.5px] xl:text-[13.5px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] transition-transform active:scale-95 disabled:opacity-40"
+          class="inline-flex items-center gap-1.5 px-4 xl:px-6 py-2 xl:py-2.5 rounded-full text-[12.5px] xl:text-[13.5px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink,#ffffff)] transition-transform active:scale-95 disabled:opacity-40"
           disabled={!details?.tracks.length}
           onclick={() => details && player.replaceQueueAndPlay(details.tracks, 0, details.name)}
         >

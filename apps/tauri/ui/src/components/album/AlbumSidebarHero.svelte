@@ -261,7 +261,7 @@
       <div class="flex flex-wrap items-center gap-2.5 pt-2.5">
         <button
           type="button"
-          class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-[13.5px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] shadow-[0_6px_20px_rgba(var(--accent-rgb,16,185,129),0.32)] transition-all active:scale-95 disabled:opacity-40"
+          class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-[13.5px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink,#ffffff)] shadow-[0_6px_20px_rgba(var(--accent-rgb,16,185,129),0.32)] transition-all active:scale-95 disabled:opacity-40"
           disabled={tracks.length === 0}
           onclick={playAll}
         >

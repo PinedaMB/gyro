@@ -188,7 +188,7 @@
             </span>
             <button
               type="button"
-              class="w-11 h-11 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] shadow-sm transition-transform hover:scale-105 active:scale-95 shrink-0"
+              class="w-11 h-11 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink,#ffffff)] shadow-sm transition-transform hover:scale-105 active:scale-95 shrink-0"
               title={t("home.play")}
               aria-label={`${t("home.play")} ${topArtist.name}`}
               onclick={(e) => {

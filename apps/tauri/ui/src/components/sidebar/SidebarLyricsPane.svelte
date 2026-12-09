@@ -473,7 +473,7 @@
         <button
           type="button"
           transition:scale={{ start: 0.9, duration: 150, easing: cubicOut }}
-          class="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink)] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors active:scale-95"
+          class="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors active:scale-95"
           onclick={resumeSync}
         >
           <LocateFixed size={14} />
@@ -611,7 +611,7 @@
 
         <button
           type="button"
-          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink)] shadow-[0_6px_18px_rgba(16,185,129,0.38)] transition-[transform,background-color,border-color,color,opacity] active:scale-95"
+          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-ink)] shadow-[0_6px_18px_rgba(16,185,129,0.38)] transition-[transform,background-color,border-color,color,opacity] active:scale-95"
           title={player.isPlaying ? t("player.paused") : t("home.play")}
           aria-label={player.isPlaying ? t("player.paused") : t("home.play")}
           onclick={() => void player.togglePlay()}

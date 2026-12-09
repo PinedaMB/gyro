@@ -30,7 +30,7 @@
 
   const variantClass = $derived(
     variant === "primary"
-      ? "bg-[var(--accent)] text-[var(--accent-ink,#ffffff)] hover:bg-[var(--accent-bright)]"
+      ? "bg-[var(--accent)] text-[var(--accent-ink,#ffffff)] hover:bg-[var(--accent-hover)]"
       : variant === "accent"
         ? "bg-[var(--accent-soft)] text-[var(--accent-bright)] hover:bg-[var(--accent)] hover:text-[var(--accent-ink,#ffffff)]"
         : variant === "danger"
