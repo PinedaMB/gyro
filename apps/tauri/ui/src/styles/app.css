@@ -369,7 +369,7 @@
   --control-track: rgba(76, 79, 105, 0.18);
   --segmented-bg: rgba(76, 79, 105, 0.07);
   --text: #4c4f69;
-  --text-muted: rgba(76, 79, 105, 0.68);
+  --text-muted: #585b70;
   --ambient-rgb: 136, 57, 239;
   --surface-panel: #fbfbfc;
   --skeleton: #e4e6eb;
@@ -397,7 +397,7 @@
   --control-track: rgba(46, 52, 64, 0.18);
   --segmented-bg: rgba(46, 52, 64, 0.07);
   --text: #2e3440;
-  --text-muted: rgba(46, 52, 64, 0.66);
+  --text-muted: #4c566a;
   --ambient-rgb: 76, 111, 155;
   --surface-panel: #fafbfc;
   --skeleton: #dfe2e7;
@@ -453,7 +453,7 @@
   --control-track: rgba(31, 35, 53, 0.18);
   --segmented-bg: rgba(31, 35, 53, 0.07);
   --text: #1f2335;
-  --text-muted: rgba(31, 35, 53, 0.64);
+  --text-muted: #565f89;
   --ambient-rgb: 46, 125, 233;
   --surface-panel: #f8f8fa;
   --skeleton: #d8d9e0;
@@ -481,7 +481,7 @@
   --control-track: rgba(60, 56, 54, 0.2);
   --segmented-bg: rgba(60, 56, 54, 0.08);
   --text: #3c3836;
-  --text-muted: rgba(60, 56, 54, 0.68);
+  --text-muted: #504945;
   --ambient-rgb: 214, 93, 14;
   --surface-panel: #fefbef;
   --skeleton: #eee4bd;
