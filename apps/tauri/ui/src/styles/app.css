@@ -158,6 +158,7 @@
   --accent-bright: #34d399;
   --accent-ink: #000000;
   --accent-rgb: 16, 185, 129;
+  --ambient-rgb: 16, 185, 129;
   --bg: #000000;
   --bg-sidebar: #070709;
   --bg-elevated: #101014;
@@ -331,6 +332,7 @@
   --accent-bright: #047857;
   --accent-ink: #000000;
   --accent-rgb: 5, 150, 105;
+  --ambient-rgb: 5, 150, 105;
   --bg: #ffffff;
   --bg-sidebar: #f4f5f7;
   --bg-elevated: #ffffff;
@@ -426,7 +428,7 @@
   --segmented-bg: rgba(219, 39, 119, 0.08);
   --text: #3b192b;
   --text-muted: rgba(59, 25, 43, 0.68);
-  --ambient-rgb: 236, 72, 153;
+  --ambient-rgb: 224, 72, 144;
   --surface-panel: #fefbfd;
   --skeleton: #efe3e9;
   --skeleton-soft: #f5e9ef;
