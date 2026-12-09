@@ -194,7 +194,7 @@
   <div data-player-header class="relative z-20 shrink-0 flex items-center justify-between gap-2 px-5 pt-2.5 lg:pt-4 pb-2">
     <button
       type="button"
-      class="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] transition-all duration-[120ms] ease-out active:scale-[0.97]"
+      class="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 border border-[var(--border-strong)] bg-[var(--bg-elevated)]/85 text-[var(--text)] shadow-sm backdrop-blur-sm hover:bg-[var(--bg-elevated)] transition-all duration-[120ms] ease-out active:scale-[0.97]"
       title={t("player.collapse")}
       aria-label={t("player.collapse")}
       onclick={() => player.closePlayerSheet()}
@@ -225,9 +225,9 @@
     <div class="relative shrink-0">
       <button
         type="button"
-        class="relative w-8 h-8 rounded-full inline-flex items-center justify-center bg-[var(--surface)] hover:bg-[var(--surface-hover)] transition-all duration-[120ms] ease-out active:scale-[0.97] {menuOpen
-          ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
-          : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+        class="relative w-8 h-8 rounded-full inline-flex items-center justify-center border border-[var(--border-strong)] shadow-sm backdrop-blur-sm transition-all duration-[120ms] ease-out active:scale-[0.97] {menuOpen
+          ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+          : 'bg-[var(--bg-elevated)]/85 text-[var(--text)] hover:bg-[var(--bg-elevated)]'}"
         title={t("artist.more")}
         aria-label={t("artist.more")}
         aria-expanded={menuOpen}
