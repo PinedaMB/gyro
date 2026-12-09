@@ -2,8 +2,8 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::Path;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::time::Duration;
 
 use symphonia::core::io::MediaSource;
 use tokio::sync::watch;
@@ -11,7 +11,6 @@ use tokio::sync::watch;
 use crate::audio_streamer::ChunkProgress;
 
 const WAIT_STEP: Duration = Duration::from_millis(8);
-const MAX_WAIT_FOR_DATA: Duration = Duration::from_secs(15);
 
 pub struct ProgressiveFileReader {
     file: File,
@@ -19,6 +18,7 @@ pub struct ProgressiveFileReader {
     static_len: Option<u64>,
     progress_rx: Option<watch::Receiver<ChunkProgress>>,
     cancelled: Arc<AtomicBool>,
+    seek_generation: Arc<AtomicU64>,
 }
 
 impl ProgressiveFileReader {
@@ -26,6 +26,7 @@ impl ProgressiveFileReader {
         path: &Path,
         progress_rx: Option<watch::Receiver<ChunkProgress>>,
         cancelled: Arc<AtomicBool>,
+        seek_generation: Arc<AtomicU64>,
     ) -> io::Result<Self> {
         let file = File::open(path)?;
         let static_len = if progress_rx.is_none() {
@@ -39,6 +40,7 @@ impl ProgressiveFileReader {
             static_len,
             progress_rx,
             cancelled,
+            seek_generation,
         })
     }
 
@@ -46,10 +48,16 @@ impl ProgressiveFileReader {
         let Some(ref rx) = self.progress_rx else {
             return Ok(true);
         };
-        let deadline = Instant::now() + MAX_WAIT_FOR_DATA;
+        let generation = self.seek_generation.load(Ordering::Relaxed);
         loop {
             if self.cancelled.load(Ordering::Relaxed) {
                 return Err(io::Error::new(io::ErrorKind::Interrupted, "decoder cancelled"));
+            }
+            if self.seek_generation.load(Ordering::Relaxed) != generation {
+                return Err(io::Error::new(
+                    io::ErrorKind::Interrupted,
+                    "decoder seek superseded while waiting for audio",
+                ));
             }
             let snap = rx.borrow().clone();
             if let Some(err) = snap.error {
@@ -61,11 +69,8 @@ impl ProgressiveFileReader {
             if snap.done {
                 return Ok(snap.written > self.pos);
             }
-            if Instant::now() >= deadline {
-                return Err(io::Error::new(
-                    io::ErrorKind::TimedOut,
-                    "timed out waiting for audio chunk",
-                ));
+            if rx.has_changed().is_err() {
+                return Ok(snap.written > self.pos);
             }
             std::thread::sleep(WAIT_STEP);
         }
@@ -136,15 +141,25 @@ impl MediaSource for ProgressiveFileReader {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::File;
     use std::io::{Read, Seek, SeekFrom, Write};
     use std::sync::Arc;
-    use std::sync::atomic::AtomicBool;
-    use std::time::Duration;
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    use std::time::{Duration, Instant};
 
     use tokio::sync::watch;
 
     use super::ProgressiveFileReader;
     use crate::audio_streamer::ChunkProgress;
+
+    fn progress(written: u64, total: Option<u64>, done: bool) -> ChunkProgress {
+        ChunkProgress {
+            written,
+            total_bytes: total,
+            done,
+            error: None,
+        }
+    }
 
     #[test]
     fn reads_and_seeks_across_progressively_written_file() {
@@ -176,8 +191,13 @@ mod tests {
             });
         });
 
-        let mut reader =
-            ProgressiveFileReader::open(&path, Some(rx), Arc::new(AtomicBool::new(false))).unwrap();
+        let mut reader = ProgressiveFileReader::open(
+            &path,
+            Some(rx),
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicU64::new(0)),
+        )
+        .unwrap();
         let mut all = Vec::new();
         reader.read_to_end(&mut all).unwrap();
         assert_eq!(all, b"hello world");
@@ -188,5 +208,82 @@ mod tests {
         assert_eq!(&tail, b"world");
 
         writer.join().unwrap();
+    }
+
+    #[test]
+    fn a_superseded_seek_aborts_the_pending_wait_immediately() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("stream.part.m4a");
+        std::fs::write(&path, b"hello ").unwrap();
+
+        let (_tx, rx) = watch::channel(progress(6, Some(64), false));
+        let generation = Arc::new(AtomicU64::new(0));
+        let mut reader = ProgressiveFileReader::open(
+            &path,
+            Some(rx),
+            Arc::new(AtomicBool::new(false)),
+            Arc::clone(&generation),
+        )
+        .unwrap();
+
+        reader.seek(SeekFrom::Start(40)).unwrap();
+        let seeker = {
+            let generation = Arc::clone(&generation);
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(40));
+                generation.fetch_add(1, Ordering::Relaxed);
+            })
+        };
+
+        let started = Instant::now();
+        let mut buf = [0u8; 8];
+        let err = reader.read(&mut buf).unwrap_err();
+        assert_eq!(err.kind(), std::io::ErrorKind::Interrupted);
+        assert!(started.elapsed() < Duration::from_secs(2));
+        seeker.join().unwrap();
+    }
+
+    #[test]
+    fn a_finished_stream_that_is_shorter_ends_the_read_instead_of_blocking() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("stream.part.m4a");
+        std::fs::write(&path, b"hello").unwrap();
+
+        let (_tx, rx) = watch::channel(progress(5, Some(5), true));
+        let mut reader = ProgressiveFileReader::open(
+            &path,
+            Some(rx),
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicU64::new(0)),
+        )
+        .unwrap();
+
+        reader.seek(SeekFrom::Start(5)).unwrap();
+        let mut buf = [0u8; 4];
+        assert_eq!(reader.read(&mut buf).unwrap(), 0);
+    }
+
+    #[test]
+    fn a_dropped_progress_channel_does_not_hang_the_decoder() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("stream.part.m4a");
+        std::fs::write(&path, b"hello").unwrap();
+
+        let (tx, rx) = watch::channel(progress(5, None, false));
+        drop(tx);
+        let mut reader = ProgressiveFileReader::open(
+            &path,
+            Some(rx),
+            Arc::new(AtomicBool::new(false)),
+            Arc::new(AtomicU64::new(0)),
+        )
+        .unwrap();
+
+        reader.seek(SeekFrom::Start(20)).unwrap();
+        let mut buf = [0u8; 4];
+        let started = Instant::now();
+        assert_eq!(reader.read(&mut buf).unwrap(), 0);
+        assert!(started.elapsed() < Duration::from_secs(2));
+        assert!(File::open(&path).is_ok());
     }
 }

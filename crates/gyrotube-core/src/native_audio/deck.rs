@@ -16,6 +16,20 @@ use super::progressive_reader::ProgressiveFileReader;
 use crate::audio_streamer::NativeStreamSource;
 
 const OPUS_MAX_FRAME_SAMPLES: usize = 5760;
+const MAX_DECODER_RETRIES: u32 = 40;
+
+fn is_retryable_audio_error(err: &SymphoniaError) -> bool {
+    matches!(
+        err,
+        SymphoniaError::IoError(io)
+            if matches!(
+                io.kind(),
+                std::io::ErrorKind::Interrupted
+                    | std::io::ErrorKind::TimedOut
+                    | std::io::ErrorKind::WouldBlock
+            )
+    )
+}
 
 pub(crate) fn parse_opus_head(extra: Option<&[u8]>, fallback_channels: usize) -> (usize, usize, f32) {
     let default_ch = fallback_channels.clamp(1, 2);
@@ -258,6 +272,7 @@ pub struct Deck {
     error: Arc<Mutex<Option<String>>>,
     seek_req_ms: Arc<AtomicU64>,
     has_seek_req: Arc<AtomicBool>,
+    seek_generation: Arc<AtomicU64>,
     base_position_ms: Arc<AtomicU64>,
     played_frames: Arc<AtomicU64>,
     duration_ms: Arc<AtomicU64>,
@@ -281,6 +296,7 @@ impl Deck {
         let error = Arc::new(Mutex::new(None));
         let seek_req_ms = Arc::new(AtomicU64::new(0));
         let has_seek_req = Arc::new(AtomicBool::new(false));
+        let seek_generation = Arc::new(AtomicU64::new(0));
         let start_ms = (start_secs.max(0.0) * 1000.0) as u64;
         let base_position_ms = Arc::new(AtomicU64::new(start_ms));
         let played_frames = Arc::new(AtomicU64::new(0));
@@ -291,9 +307,13 @@ impl Deck {
         let duration_ms = Arc::new(AtomicU64::new(hint_ms));
         let loudness_db = source.loudness_db;
 
-        let reader =
-            ProgressiveFileReader::open(&source.file_path, source.progress_rx, cancelled.clone())
-                .map_err(|e| format!("No se pudo abrir el audio nativo: {e}"))?;
+        let reader = ProgressiveFileReader::open(
+            &source.file_path,
+            source.progress_rx,
+            cancelled.clone(),
+            seek_generation.clone(),
+        )
+        .map_err(|e| format!("No se pudo abrir el audio nativo: {e}"))?;
 
         let deck = Self {
             ring: ring.clone(),
@@ -304,6 +324,7 @@ impl Deck {
             error: error.clone(),
             seek_req_ms: seek_req_ms.clone(),
             has_seek_req: has_seek_req.clone(),
+            seek_generation: seek_generation.clone(),
             base_position_ms: base_position_ms.clone(),
             played_frames: played_frames.clone(),
             duration_ms: duration_ms.clone(),
@@ -356,6 +377,7 @@ impl Deck {
 
     pub fn seek(&self, secs: f64) {
         let ms = (secs.max(0.0) * 1000.0) as u64;
+        self.seek_generation.fetch_add(1, Ordering::Release);
         self.seek_req_ms.store(ms, Ordering::Relaxed);
         self.base_position_ms.store(ms, Ordering::Relaxed);
         self.played_frames.store(0, Ordering::Relaxed);
@@ -546,13 +568,16 @@ fn run_decoder_loop(
 
     if start_secs > 0.2 {
         let time = Time::try_from_secs_f64(start_secs).unwrap_or_default();
-        let _ = format.seek(
+        let seeked = format.seek(
             SeekMode::Coarse,
             SeekTo::Time {
                 time,
                 track_id: Some(track_id),
             },
         );
+        if seeked.is_err() {
+            base_position_ms.store(0, Ordering::Relaxed);
+        }
         decoder.reset();
     }
 
@@ -560,6 +585,7 @@ fn run_decoder_loop(
     let mut out_chunk: Vec<f32> = Vec::with_capacity(8192);
     let mut resampler = CubicResampler::new();
     let mut last_target_rate = output_rate.load(Ordering::Relaxed).max(8000);
+    let mut retries: u32 = 0;
 
     loop {
         if cancelled.load(Ordering::Relaxed) {
@@ -569,21 +595,35 @@ fn run_decoder_loop(
         if has_seek_req.swap(false, Ordering::AcqRel) {
             let target_ms = seek_req_ms.load(Ordering::Relaxed);
             let time = Time::try_from_secs_f64(target_ms as f64 / 1000.0).unwrap_or_default();
-            if format
-                .seek(
+            let mut attempts = 0;
+            loop {
+                match format.seek(
                     SeekMode::Coarse,
                     SeekTo::Time {
                         time,
                         track_id: Some(track_id),
                     },
-                )
-                .is_ok()
-            {
-                decoder.reset();
-                base_position_ms.store(target_ms, Ordering::Relaxed);
-                played_frames.store(0, Ordering::Relaxed);
-                resampler.reset();
-                ring.request_clear();
+                ) {
+                    Ok(_) => {
+                        decoder.reset();
+                        base_position_ms.store(target_ms, Ordering::Relaxed);
+                        played_frames.store(0, Ordering::Relaxed);
+                        resampler.reset();
+                        ring.request_clear();
+                        break;
+                    }
+                    Err(err) if is_retryable_audio_error(&err) && attempts < 5 => {
+                        if cancelled.load(Ordering::Relaxed) {
+                            return Ok(());
+                        }
+                        attempts += 1;
+                        std::thread::sleep(Duration::from_millis(120));
+                        if has_seek_req.load(Ordering::Acquire) {
+                            break;
+                        }
+                    }
+                    Err(_) => break,
+                }
             }
             seeking.store(false, Ordering::Release);
         }
@@ -619,9 +659,16 @@ fn run_decoder_loop(
                 if cancelled.load(Ordering::Relaxed) {
                     return Ok(());
                 }
+                if is_retryable_audio_error(&err) && retries < MAX_DECODER_RETRIES {
+                    retries += 1;
+                    decoder.reset();
+                    std::thread::sleep(Duration::from_millis(80));
+                    continue;
+                }
                 return Err(format!("Error leyendo flujo de audio: {err}"));
             }
         };
+        retries = 0;
 
         if packet.track_id != track_id {
             continue;
