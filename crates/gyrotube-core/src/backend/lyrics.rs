@@ -459,6 +459,16 @@ impl Backend {
 
 }
 
+fn find_ascii_case_insensitive(haystack: &str, needle: &str) -> Option<usize> {
+    let hay = haystack.as_bytes();
+    let needle = needle.as_bytes();
+    if needle.is_empty() || hay.len() < needle.len() {
+        return None;
+    }
+    hay.windows(needle.len())
+        .position(|window| window.eq_ignore_ascii_case(needle))
+}
+
 pub(super) fn strip_lyrics_query_noise(title: &str) -> String {
     let mut out = title.trim().to_string();
     for (open, close) in [('(', ')'), ('[', ']')] {
@@ -484,9 +494,9 @@ pub(super) fn strip_lyrics_query_noise(title: &str) -> String {
             }
         }
     }
-    if let Some(pos) = out.to_lowercase().find(" feat.") {
+    if let Some(pos) = find_ascii_case_insensitive(&out, " feat.") {
         out.truncate(pos);
-    } else if let Some(pos) = out.to_lowercase().find(" ft.") {
+    } else if let Some(pos) = find_ascii_case_insensitive(&out, " ft.") {
         out.truncate(pos);
     }
     out.split_whitespace().collect::<Vec<_>>().join(" ")

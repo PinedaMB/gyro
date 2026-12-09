@@ -641,3 +641,23 @@ use super::parsers::*;
         };
         assert!(parse_watch_counterpart_json(&watch_json, &other, true).is_none());
     }
+#[test]
+fn strips_featured_artists_without_breaking_unicode_titles() {
+    assert_eq!(
+        super::lyrics::strip_lyrics_query_noise("ẞ feat. Someone"),
+        "ẞ"
+    );
+    assert_eq!(super::lyrics::strip_lyrics_query_noise("Ω ft. X"), "Ω");
+    assert_eq!(
+        super::lyrics::strip_lyrics_query_noise("Café feat. Dj"),
+        "Café"
+    );
+    assert_eq!(
+        super::lyrics::strip_lyrics_query_noise("Song (feat. A) [Remastered]"),
+        "Song"
+    );
+    assert_eq!(
+        super::lyrics::strip_lyrics_query_noise("Plain Title"),
+        "Plain Title"
+    );
+}

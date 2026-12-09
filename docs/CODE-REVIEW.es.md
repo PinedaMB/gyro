@@ -241,6 +241,13 @@ Los cuatro P0 están corregidos y cubiertos por pruebas.
 
 El `base.js` que sirve YouTube hoy (`65ba00d2`, 3,1 MB) ya **no contiene** los patrones clásicos que busca el solucionador: `enhanced_except_` aparece 0 veces, `a=a.split("")` no aparece como tal y `nsig` solo existe como nombre de métrica. Por tanto, incluso con la extracción corregida, el perfil `WEB` no puede descifrar `signatureCipher` ni transformar `n`; sigue dependiendo de formatos con URL directa y, en escritorio, del respaldo `yt-dlp`. Arreglarlo requiere portar la heurística de extracción de funciones de un reproductor como `yt-dlp`, que es un trabajo aparte.
 
+### Corregido después, al verificar las letras
+
+`strip_lyrics_query_noise` buscaba `" feat."` sobre `to_lowercase()` y truncaba la cadena original con ese índice: bastaba un título con `ẞ`, `Ω` o `ẞ` antes de ` feat.` para tumbar la tarea con `is_char_boundary`. Reproducido con un título real y corregido con una búsqueda ASCII sin cambios de longitud, más una prueba de regresión con cuatro casos Unicode.
+
+Al ejecutar el pipeline contra cuatro canciones reales (inglés, coreano, español y japonés) las fuentes responden en 0,9-3 s con 6 opciones por pista, todas con tiempos monótonos y dentro de la duración, palabras en todas las líneas de las fuentes `Word` y romanización completa en japonés. Quedan dos mejoras de calidad, no fallos: las fuentes `lyricsplus` y `binilyrics` incluyen los créditos de composición como primera línea, y no hay caché de letras (repetir una pista vuelve a hacer ~6 peticiones, 250-640 ms).
+
+
 ### Verificación ejecutada
 
 - `cargo clippy -p gyrotube-core --features native-audio,js-solver --all-targets`: 0 avisos.
