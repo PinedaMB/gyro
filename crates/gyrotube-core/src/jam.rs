@@ -1,14 +1,19 @@
-use std::collections::HashSet;
-use std::net::{SocketAddr, UdpSocket};
-use std::sync::{Arc, RwLock};
+use std::collections::{HashMap, HashSet};
+use std::net::{IpAddr, SocketAddr, UdpSocket};
+use std::sync::{Arc, Mutex, RwLock};
 
+use ring::rand::{SecureRandom, SystemRandom};
 use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::oneshot;
 
 use crate::backend::{Backend, runtime};
+use crate::i18n::tr;
 use crate::models::Track;
+
+const JAM_COOKIE: &str = "gyro_jam";
+const JAM_COOKIE_MAX_AGE_SECS: u64 = 12 * 60 * 60;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct JamTrackInfo {
@@ -98,6 +103,82 @@ impl Drop for JamServerHandle {
     }
 }
 
+struct JamAuth {
+    token: String,
+    salt: String,
+    guest_ids: Mutex<HashMap<String, usize>>,
+}
+
+impl JamAuth {
+    fn new() -> Result<Self, String> {
+        Ok(Self {
+            token: random_hex(24)?,
+            salt: random_hex(16)?,
+            guest_ids: Mutex::new(HashMap::new()),
+        })
+    }
+
+    fn token_matches(&self, candidate: &str) -> bool {
+        constant_time_eq(candidate.as_bytes(), self.token.as_bytes())
+    }
+
+    fn guest_label(&self, ip: IpAddr) -> String {
+        let mut hasher = ring::digest::Context::new(&ring::digest::SHA256);
+        hasher.update(self.salt.as_bytes());
+        hasher.update(ip.to_string().as_bytes());
+        let digest = hasher.finish();
+        let fingerprint: String = digest.as_ref()[..8]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        let Ok(mut ids) = self.guest_ids.lock() else {
+            return fingerprint;
+        };
+        if ids.len() > 512 && !ids.contains_key(&fingerprint) {
+            return fingerprint;
+        }
+        let next_id = ids.len() + 1;
+        let id = *ids.entry(fingerprint).or_insert(next_id);
+        format!("{} {id}", tr("Invitado", "Guest"))
+    }
+}
+
+fn constant_time_eq(candidate: &[u8], expected: &[u8]) -> bool {
+    if candidate.len() != expected.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (left, right) in candidate.iter().zip(expected) {
+        diff |= left ^ right;
+    }
+    std::hint::black_box(diff) == 0
+}
+
+fn random_hex(len: usize) -> Result<String, String> {
+    let mut bytes = vec![0u8; len];
+    SystemRandom::new()
+        .fill(&mut bytes)
+        .map_err(|_| tr("No se pudo generar el token de SPIN", "Could not generate the SPIN token").to_string())?;
+    let mut out = String::with_capacity(len * 2);
+    for byte in bytes {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    Ok(out)
+}
+
+fn cookie_value<'a>(header: Option<&'a str>, name: &str) -> Option<&'a str> {
+    let raw = header?;
+    for pair in raw.split(';') {
+        let Some((key, value)) = pair.split_once('=') else {
+            continue;
+        };
+        if key.trim() == name {
+            return Some(value.trim());
+        }
+    }
+    None
+}
+
 pub fn detect_lan_ipv4() -> String {
     if let Ok(sock) = UdpSocket::bind("0.0.0.0:0")
         && sock.connect("8.8.8.8:80").is_ok()
@@ -117,9 +198,11 @@ pub fn start_jam_server(
 ) -> Result<JamServerHandle, String> {
     static NEXT_SESSION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     let session_id = NEXT_SESSION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let auth = Arc::new(JamAuth::new()?);
     let (ready_tx, ready_rx) =
         std::sync::mpsc::sync_channel::<Result<(u16, oneshot::Sender<()>), String>>(1);
 
+    let auth_for_connections = Arc::clone(&auth);
     runtime().spawn(async move {
         let listener = match TcpListener::bind("0.0.0.0:8765").await {
             Ok(l) => l,
@@ -156,9 +239,10 @@ pub fn start_jam_server(
                         let backend = backend.clone();
                         let snapshot = Arc::clone(&snapshot);
                         let cmd_tx = cmd_tx.clone();
+                        let auth = Arc::clone(&auth_for_connections);
                         tokio::spawn(async move {
                             let _permit = permit;
-                            handle_connection(stream, peer, backend, snapshot, cmd_tx, session_id).await;
+                            handle_connection(stream, peer, backend, snapshot, cmd_tx, auth, session_id).await;
                         });
                     }
                 }
@@ -171,7 +255,7 @@ pub fn start_jam_server(
         .map_err(|_| String::from("No se pudo iniciar el servidor JAM."))??;
 
     let ip = detect_lan_ipv4();
-    let url = format!("http://{ip}:{port}");
+    let url = format!("http://{ip}:{port}/?t={}", auth.token);
     Ok(JamServerHandle {
         url,
         session_id,
@@ -185,6 +269,7 @@ async fn handle_connection(
     backend: Backend,
     snapshot: Arc<RwLock<JamSnapshot>>,
     cmd_tx: async_channel::Sender<JamRequest>,
+    auth: Arc<JamAuth>,
     session_id: u64,
 ) {
     let mut req_buf = Vec::with_capacity(2048);
@@ -217,13 +302,109 @@ async fn handle_connection(
 
     let mut content_length = 0usize;
     let mut range_header: Option<String> = None;
+    let mut host_header: Option<String> = None;
+    let mut origin_header: Option<String> = None;
+    let mut cookie_header: Option<String> = None;
+    let mut fetch_site_header: Option<String> = None;
+    let mut content_type_header: Option<String> = None;
     for l in lines {
         if let Some((k, v)) = l.split_once(':') {
-            if k.trim().eq_ignore_ascii_case("content-length") {
-                content_length = v.trim().parse::<usize>().unwrap_or(0).min(65536);
-            } else if k.trim().eq_ignore_ascii_case("range") {
-                range_header = Some(v.trim().to_string());
+            let key = k.trim();
+            let value = v.trim();
+            if key.eq_ignore_ascii_case("content-length") {
+                content_length = value.parse::<usize>().unwrap_or(0).min(65536);
+            } else if key.eq_ignore_ascii_case("range") {
+                range_header = Some(value.to_string());
+            } else if key.eq_ignore_ascii_case("host") {
+                host_header = Some(value.to_string());
+            } else if key.eq_ignore_ascii_case("origin") {
+                origin_header = Some(value.to_string());
+            } else if key.eq_ignore_ascii_case("cookie") {
+                cookie_header = Some(value.to_string());
+            } else if key.eq_ignore_ascii_case("sec-fetch-site") {
+                fetch_site_header = Some(value.to_string());
+            } else if key.eq_ignore_ascii_case("content-type") {
+                content_type_header = Some(value.to_string());
             }
+        }
+    }
+
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    let session_authorized = cookie_value(cookie_header.as_deref(), JAM_COOKIE)
+        .is_some_and(|token| auth.token_matches(token));
+
+    if method == "GET" && path == "/" {
+        let invite_token = query_param(query, "t");
+        if invite_token
+            .as_deref()
+            .is_some_and(|token| auth.token_matches(token))
+        {
+            let header = format!(
+                "HTTP/1.1 303 See Other\r\nSet-Cookie: {JAM_COOKIE}={}; Path=/; HttpOnly; SameSite=Strict; Max-Age={JAM_COOKIE_MAX_AGE_SECS}\r\nLocation: /\r\nContent-Length: 0\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                auth.token
+            );
+            let _ = stream.write_all(header.as_bytes()).await;
+            return;
+        }
+        if session_authorized {
+            send_response(
+                &mut stream,
+                "200 OK",
+                "text/html; charset=utf-8",
+                JAM_HTML.as_bytes(),
+            )
+            .await;
+            return;
+        }
+        send_response(
+            &mut stream,
+            "403 Forbidden",
+            "text/plain; charset=utf-8",
+            tr(
+                "Este enlace de SPIN ha caducado. Vuelve a escanear el código QR del anfitrión.",
+                "This SPIN link has expired. Scan the host QR code again.",
+            )
+            .as_bytes(),
+        )
+        .await;
+        return;
+    }
+
+    if !session_authorized {
+        send_response(
+            &mut stream,
+            "401 Unauthorized",
+            "application/json",
+            br#"{"error":"unauthorized"}"#,
+        )
+        .await;
+        return;
+    }
+
+    if method == "POST" {
+        let expected_origin = format!("http://{}", host_header.as_deref().unwrap_or_default());
+        let same_origin = origin_header
+            .as_deref()
+            .is_some_and(|origin| origin.eq_ignore_ascii_case(&expected_origin))
+            || (origin_header.is_none()
+                && fetch_site_header
+                    .as_deref()
+                    .is_some_and(|site| site.eq_ignore_ascii_case("same-origin")));
+        let json_body = content_type_header.as_deref().is_some_and(|value| {
+            value
+                .split(';')
+                .next()
+                .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("application/json"))
+        });
+        if !same_origin || !json_body {
+            send_response(
+                &mut stream,
+                "403 Forbidden",
+                "application/json",
+                br#"{"error":"cross-origin request rejected"}"#,
+            )
+            .await;
+            return;
         }
     }
 
@@ -238,29 +419,18 @@ async fn handle_connection(
     body.truncate(content_length);
 
     const MAX_TRACKED_GUESTS: usize = 128;
-    let guest_ip = peer.ip().to_string();
+    let guest_label = auth.guest_label(peer.ip());
     if let Ok(mut snap) = snapshot.write()
-        && !snap.guests.contains(&guest_ip)
+        && !snap.guests.contains(&guest_label)
         && snap.guests.len() < MAX_TRACKED_GUESTS
     {
-        snap.guests.insert(guest_ip.clone());
+        snap.guests.insert(guest_label.clone());
         snap.guest_count = snap.guests.len();
         snap.guest_list = snap.guests.iter().cloned().collect();
         snap.guest_list.sort();
     }
 
-    let (path, query) = target.split_once('?').unwrap_or((target, ""));
-
     match (method, path) {
-        ("GET", "/") => {
-            send_response(
-                &mut stream,
-                "200 OK",
-                "text/html; charset=utf-8",
-                JAM_HTML.as_bytes(),
-            )
-            .await;
-        }
         ("GET", "/api/state") => {
             let json = snapshot
                 .read()
@@ -385,7 +555,7 @@ async fn handle_connection(
                             source: JamSource::Lan(session_id),
                             command: JamCommand::AddTrack {
                                 video_id,
-                                guest_name: guest_ip,
+                                guest_name: guest_label,
                                 track,
                             },
                         })
@@ -589,7 +759,9 @@ async fn send_response(stream: &mut TcpStream, status: &str, content_type: &str,
 
 fn query_param(query: &str, key: &str) -> Option<String> {
     for pair in query.split('&') {
-        let (k, v) = pair.split_once('=')?;
+        let Some((k, v)) = pair.split_once('=') else {
+            continue;
+        };
         if k == key {
             return Some(percent_decode(v));
         }
@@ -771,6 +943,181 @@ mod tests {
         assert!(resp_str.ends_with("\r\n\r\nABCD"));
     }
 
+    async fn run_request(auth: Arc<JamAuth>, raw: String) -> (String, JamSnapshot) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let snapshot = Arc::new(RwLock::new(JamSnapshot::default()));
+        let (cmd_tx, _cmd_rx) = async_channel::unbounded();
+        let srv_snap = Arc::clone(&snapshot);
+        let server = tokio::spawn(async move {
+            let (stream, peer) = listener.accept().await.unwrap();
+            handle_connection(stream, peer, Backend::new(), srv_snap, cmd_tx, auth, 7).await;
+        });
+
+        let mut client = TcpStream::connect(addr).await.unwrap();
+        client.write_all(raw.as_bytes()).await.unwrap();
+        let mut resp = Vec::new();
+        client.read_to_end(&mut resp).await.unwrap();
+        server.await.unwrap();
+        let state = snapshot.read().unwrap().clone();
+        (String::from_utf8_lossy(&resp).into_owned(), state)
+    }
+
+    #[tokio::test]
+    async fn invite_token_issues_http_only_session_cookie() {
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let token = auth.token.clone();
+        let raw = format!("GET /?t={token} HTTP/1.1\r\nHost: 192.168.1.42:8765\r\n\r\n");
+        let (resp, _) = run_request(auth, raw).await;
+        assert!(resp.starts_with("HTTP/1.1 303 See Other"), "{resp}");
+        assert!(resp.contains(&format!("Set-Cookie: gyro_jam={token};")), "{resp}");
+        assert!(resp.contains("HttpOnly"), "{resp}");
+        assert!(resp.contains("SameSite=Strict"), "{resp}");
+        assert!(resp.contains("Location: /\r\n"), "{resp}");
+    }
+
+    #[tokio::test]
+    async fn rejects_invite_with_wrong_token() {
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let raw = String::from("GET /?t=deadbeef HTTP/1.1\r\nHost: 192.168.1.42:8765\r\n\r\n");
+        let (resp, _) = run_request(auth, raw).await;
+        assert!(resp.starts_with("HTTP/1.1 403 Forbidden"), "{resp}");
+        assert!(!resp.contains("Set-Cookie"), "{resp}");
+    }
+
+    #[tokio::test]
+    async fn rejects_api_calls_without_session_cookie() {
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let raw = String::from("GET /api/state HTTP/1.1\r\nHost: 192.168.1.42:8765\r\n\r\n");
+        let (resp, _) = run_request(auth, raw).await;
+        assert!(resp.starts_with("HTTP/1.1 401 Unauthorized"), "{resp}");
+        assert!(resp.ends_with("{\"error\":\"unauthorized\"}"), "{resp}");
+    }
+
+    #[tokio::test]
+    async fn rejects_queue_add_from_foreign_origin_even_with_cookie() {
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let token = auth.token.clone();
+        let body = "{\"id\":\"vid-1\",\"title\":\"Song\"}";
+        let raw = format!(
+            "POST /api/queue/add HTTP/1.1\r\nHost: 192.168.1.42:8765\r\nOrigin: http://evil.test\r\nCookie: gyro_jam={token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        let (resp, state) = run_request(auth, raw).await;
+        assert!(resp.starts_with("HTTP/1.1 403 Forbidden"), "{resp}");
+        assert_eq!(state.added_count, 0);
+    }
+
+    #[tokio::test]
+    async fn rejects_non_json_post_from_same_origin() {
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let token = auth.token.clone();
+        let body = "{\"id\":\"vid-1\",\"title\":\"Song\"}";
+        let raw = format!(
+            "POST /api/queue/add HTTP/1.1\r\nHost: 192.168.1.42:8765\r\nOrigin: http://192.168.1.42:8765\r\nCookie: gyro_jam={token}\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        let (resp, state) = run_request(auth, raw).await;
+        assert!(resp.starts_with("HTTP/1.1 403 Forbidden"), "{resp}");
+        assert_eq!(state.added_count, 0);
+    }
+
+    #[tokio::test]
+    async fn guest_labels_never_expose_client_ip() {
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let token = auth.token.clone();
+        let body = "{\"id\":\"vid-1\",\"title\":\"Song\"}";
+        let raw = format!(
+            "POST /api/queue/add HTTP/1.1\r\nHost: 192.168.1.42:8765\r\nOrigin: http://192.168.1.42:8765\r\nCookie: gyro_jam={token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        let (resp, state) = run_request(auth, raw).await;
+        assert!(resp.starts_with("HTTP/1.1 202 Accepted"), "{resp}");
+        assert_eq!(state.guest_list.len(), 1);
+        assert!(!state.guest_list[0].contains("127.0.0.1"), "{:?}", state.guest_list);
+        assert!(state.guest_list[0].contains("1"));
+    }
+
+    #[tokio::test]
+    async fn invite_flow_grants_api_access_only_through_the_session_cookie() {
+        let snapshot = Arc::new(RwLock::new(JamSnapshot::default()));
+        let (cmd_tx, _cmd_rx) = async_channel::unbounded();
+        let mut handle =
+            start_jam_server(Backend::new(), Arc::clone(&snapshot), cmd_tx).expect("jam server");
+        let parsed = reqwest::Url::parse(&handle.url).expect("jam url");
+        let port = parsed.port().expect("jam port");
+        let token = parsed
+            .query_pairs()
+            .find(|(key, _)| key == "t")
+            .map(|(_, value)| value.into_owned())
+            .expect("invite token");
+        let base = format!("http://127.0.0.1:{port}");
+
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .expect("client");
+
+        let response = client
+            .get(format!("{base}/api/state"))
+            .send()
+            .await
+            .expect("state without cookie");
+        assert_eq!(response.status(), 401);
+
+        let response = client
+            .get(format!("{base}/?t=deadbeef"))
+            .send()
+            .await
+            .expect("bad invite");
+        assert_eq!(response.status(), 403);
+
+        let response = client
+            .get(format!("{base}/?t={token}"))
+            .send()
+            .await
+            .expect("invite");
+        assert_eq!(response.status(), 303);
+        let cookie = response
+            .headers()
+            .get("set-cookie")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.split(';').next())
+            .map(str::to_string)
+            .expect("session cookie");
+        assert!(cookie.starts_with("gyro_jam="));
+        assert!(cookie.ends_with(&token));
+
+        let response = client
+            .get(format!("{base}/api/state"))
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .expect("state with cookie");
+        assert_eq!(response.status(), 200);
+
+        let response = client
+            .get(format!("{base}/"))
+            .header("Cookie", &cookie)
+            .send()
+            .await
+            .expect("guest page");
+        assert_eq!(response.status(), 200);
+
+        let response = client
+            .post(format!("{base}/api/queue/add"))
+            .header("Cookie", &cookie)
+            .header("Origin", "http://evil.test")
+            .json(&serde_json::json!({ "id": "aaaaaaaaaaa", "title": "Song" }))
+            .send()
+            .await
+            .expect("foreign post");
+        assert_eq!(response.status(), 403);
+        assert_eq!(snapshot.read().unwrap().added_count, 0);
+
+        handle.stop();
+    }
+
     #[tokio::test]
     async fn accepts_multiple_queue_add_requests_with_full_track_metadata() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -778,6 +1125,8 @@ mod tests {
         let snapshot = Arc::new(RwLock::new(JamSnapshot::default()));
         let (cmd_tx, cmd_rx) = async_channel::unbounded();
         let backend = Backend::new();
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let token = auth.token.clone();
 
         let srv_snap = Arc::clone(&snapshot);
         let server = tokio::spawn(async move {
@@ -789,6 +1138,7 @@ mod tests {
                     backend.clone(),
                     Arc::clone(&srv_snap),
                     cmd_tx.clone(),
+                    Arc::clone(&auth),
                     42,
                 )
                 .await;
@@ -804,7 +1154,7 @@ mod tests {
             })
             .to_string();
             let header = format!(
-                "POST /api/queue/add HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
+                "POST /api/queue/add HTTP/1.1\r\nHost: localhost\r\nOrigin: http://localhost\r\nCookie: gyro_jam={token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n",
                 body.len()
             );
             let mut client = TcpStream::connect(addr).await.unwrap();
