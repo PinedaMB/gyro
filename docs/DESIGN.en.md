@@ -123,7 +123,7 @@ GyroTube provides two collaborative modes under **SPIN Mode**, surfaced through 
 ### 5.1. Remote Control / LAN Jukebox (`jam.rs`)
 - **Use Case**: Gatherings where one host device drives the speakers and guests on the same Wi-Fi add songs from any phone browser without installing an app.
 - **Implementation**:
-  - Binds an embedded HTTP server on `0.0.0.0:<port>` with a per-session invite token (`/?t=<token>`) exchanged for an `HttpOnly`/`SameSite=Strict` cookie, `Origin` and `Content-Type` validation on writes, and an SVG QR code (`qrcode` crate, rendered safely via `data:image/svg+xml`).
+  - Binds an embedded HTTP server on `0.0.0.0:<port>` with a per-session 24-byte invite token carried by the QR URL. The guest page is served at `/?t=<token>` and embeds that token so its own `/api/*?t=…` calls keep working even when a mobile browser drops cookies; an `HttpOnly`/`SameSite=Lax` cookie is set as a convenience, and every write additionally requires a same-origin `Origin` and an `application/json` body. QR codes are SVG (`qrcode` crate, rendered safely via `data:image/svg+xml`).
   - Serves `assets/spin.html` so guests can see the current track, inspect the queue, search YouTube Music, and enqueue verified music tracks.
 
 ### 5.2. Remote Synchronized Listening — App-to-App (`spin_remote.rs`)

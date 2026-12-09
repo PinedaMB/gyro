@@ -330,41 +330,42 @@ async fn handle_connection(
     }
 
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    let session_authorized = cookie_value(cookie_header.as_deref(), JAM_COOKIE)
+    let query_token = query_param(query, "t");
+    let token_authorized = query_token
+        .as_deref()
         .is_some_and(|token| auth.token_matches(token));
+    let cookie_authorized = cookie_value(cookie_header.as_deref(), JAM_COOKIE)
+        .is_some_and(|token| auth.token_matches(token));
+    let session_authorized = token_authorized || cookie_authorized;
 
     if method == "GET" && path == "/" {
-        let invite_token = query_param(query, "t");
-        if invite_token
-            .as_deref()
-            .is_some_and(|token| auth.token_matches(token))
-        {
+        if session_authorized {
+            let page = render_guest_page(&auth.token);
             let header = format!(
-                "HTTP/1.1 303 See Other\r\nSet-Cookie: {JAM_COOKIE}={}; Path=/; HttpOnly; SameSite=Strict; Max-Age={JAM_COOKIE_MAX_AGE_SECS}\r\nLocation: /\r\nContent-Length: 0\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nSet-Cookie: {JAM_COOKIE}={}; Path=/; HttpOnly; SameSite=Lax; Max-Age={JAM_COOKIE_MAX_AGE_SECS}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                page.len(),
                 auth.token
             );
             let _ = stream.write_all(header.as_bytes()).await;
+            let _ = stream.write_all(&page).await;
             return;
         }
-        if session_authorized {
-            send_response(
-                &mut stream,
-                "200 OK",
-                "text/html; charset=utf-8",
-                JAM_HTML.as_bytes(),
+        let message = if query_token.is_some() {
+            tr(
+                "Este enlace de SPIN ya no es válido. Vuelve a escanear el código QR del anfitrión.",
+                "This SPIN link is no longer valid. Scan the host QR code again.",
             )
-            .await;
-            return;
-        }
+        } else {
+            tr(
+                "La sesión de SPIN no está activa en este navegador. Escanea el código QR del anfitrión.",
+                "The SPIN session is not active in this browser. Scan the host QR code.",
+            )
+        };
         send_response(
             &mut stream,
             "403 Forbidden",
             "text/plain; charset=utf-8",
-            tr(
-                "Este enlace de SPIN ha caducado. Vuelve a escanear el código QR del anfitrión.",
-                "This SPIN link has expired. Scan the host QR code again.",
-            )
-            .as_bytes(),
+            message.as_bytes(),
         )
         .await;
         return;
@@ -829,6 +830,16 @@ pub fn generate_qr_svg(data: &str) -> Option<String> {
 
 const JAM_HTML: &str = include_str!("../assets/spin.html");
 
+const JAM_BOOTSTRAP: &str = r#"(function(){var T=__GYRO_TOKEN__;if(!T)return;function add(u){if(typeof u!=="string"||u.indexOf("/api/")!==0||u.indexOf("t=")!==-1)return u;return u+(u.indexOf("?")===-1?"?":"&")+"t="+T}var f=window.fetch;if(f){window.fetch=function(u,o){return f.call(this,add(u),o)}}if(typeof HTMLMediaElement!=="undefined"){var d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,"src");if(d&&d.set){Object.defineProperty(HTMLMediaElement.prototype,"src",{configurable:true,get:d.get,set:function(v){d.set.call(this,add(v))}})}}})();"#;
+
+fn render_guest_page(token: &str) -> Vec<u8> {
+    let json_token = serde_json::to_string(token).unwrap_or_else(|_| String::from("\"\""));
+    let script = JAM_BOOTSTRAP.replace("__GYRO_TOKEN__", &json_token);
+    JAM_HTML
+        .replacen("<head>", &format!("<head><script>{script}</script>"), 1)
+        .into_bytes()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -964,16 +975,35 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn invite_token_issues_http_only_session_cookie() {
+    async fn invite_token_serves_the_guest_page_and_embeds_the_token() {
         let auth = Arc::new(JamAuth::new().unwrap());
         let token = auth.token.clone();
         let raw = format!("GET /?t={token} HTTP/1.1\r\nHost: 192.168.1.42:8765\r\n\r\n");
         let (resp, _) = run_request(auth, raw).await;
-        assert!(resp.starts_with("HTTP/1.1 303 See Other"), "{resp}");
+        assert!(resp.starts_with("HTTP/1.1 200 OK"), "{resp}");
         assert!(resp.contains(&format!("Set-Cookie: gyro_jam={token};")), "{resp}");
         assert!(resp.contains("HttpOnly"), "{resp}");
-        assert!(resp.contains("SameSite=Strict"), "{resp}");
-        assert!(resp.contains("Location: /\r\n"), "{resp}");
+        assert!(resp.contains("SameSite=Lax"), "{resp}");
+        assert!(resp.contains(&format!("var T=\"{token}\"")), "{resp}");
+        assert!(resp.contains("indexOf(\"/api/\")"), "{resp}");
+    }
+
+    #[tokio::test]
+    async fn guest_page_keeps_working_when_the_browser_drops_the_cookie() {
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let token = auth.token.clone();
+        let raw = format!("GET /api/state?t={token} HTTP/1.1\r\nHost: 192.168.1.42:8765\r\n\r\n");
+        let (resp, _) = run_request(auth, raw).await;
+        assert!(resp.starts_with("HTTP/1.1 200 OK"), "{resp}");
+        assert!(resp.contains("\"active\""), "{resp}");
+    }
+
+    #[tokio::test]
+    async fn rejects_api_calls_with_a_wrong_query_token() {
+        let auth = Arc::new(JamAuth::new().unwrap());
+        let raw = String::from("GET /api/state?t=deadbeef HTTP/1.1\r\nHost: 192.168.1.42:8765\r\n\r\n");
+        let (resp, _) = run_request(auth, raw).await;
+        assert!(resp.starts_with("HTTP/1.1 401 Unauthorized"), "{resp}");
     }
 
     #[tokio::test]
@@ -983,6 +1013,7 @@ mod tests {
         let (resp, _) = run_request(auth, raw).await;
         assert!(resp.starts_with("HTTP/1.1 403 Forbidden"), "{resp}");
         assert!(!resp.contains("Set-Cookie"), "{resp}");
+        assert!(resp.contains("ya no es válido"), "{resp}");
     }
 
     #[tokio::test]
@@ -1077,7 +1108,7 @@ mod tests {
             .send()
             .await
             .expect("invite");
-        assert_eq!(response.status(), 303);
+        assert_eq!(response.status(), 200);
         let cookie = response
             .headers()
             .get("set-cookie")
@@ -1087,6 +1118,8 @@ mod tests {
             .expect("session cookie");
         assert!(cookie.starts_with("gyro_jam="));
         assert!(cookie.ends_with(&token));
+        let page = response.text().await.expect("guest page body");
+        assert!(page.contains(&format!("var T=\"{token}\"")), "token not embedded");
 
         let response = client
             .get(format!("{base}/api/state"))
@@ -1094,6 +1127,13 @@ mod tests {
             .send()
             .await
             .expect("state with cookie");
+        assert_eq!(response.status(), 200);
+
+        let response = client
+            .get(format!("{base}/api/state?t={token}"))
+            .send()
+            .await
+            .expect("state with query token");
         assert_eq!(response.status(), 200);
 
         let response = client
