@@ -130,7 +130,7 @@
         </button>
         <button
           type="button"
-          class="h-11 px-5 rounded-full inline-flex items-center justify-center gap-2 font-bold text-[14px] text-white bg-[var(--accent)] hover:bg-[var(--accent-bright)] shadow-[0_6px_20px_rgba(16,185,129,0.36)] transition-all active:scale-95"
+          class="h-11 px-5 rounded-full inline-flex items-center justify-center gap-2 font-bold text-[14px] text-[var(--accent-ink)] bg-[var(--accent)] hover:bg-[var(--accent-bright)] shadow-[0_6px_20px_rgba(16,185,129,0.36)] transition-all active:scale-95"
           aria-label={isPlaying ? sg("now.pause") : sg("now.play")}
           onclick={() => onControl("play_pause")}
         >

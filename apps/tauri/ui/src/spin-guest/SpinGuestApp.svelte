@@ -233,7 +233,7 @@
             type="button"
             role="tab"
             aria-selected={mobileTab === "search"}
-            class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-[13px] font-bold transition-colors {mobileTab ==='search'?'bg-[var(--accent)] text-white shadow-sm':'text-[var(--text-muted)]'}"
+            class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-[13px] font-bold transition-colors {mobileTab ==='search'?'bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm':'text-[var(--text-muted)]'}"
             onclick={() => (mobileTab = "search")}
           >
             <Search size={14} />
@@ -243,7 +243,7 @@
             type="button"
             role="tab"
             aria-selected={mobileTab === "queue"}
-            class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-[13px] font-bold transition-colors {mobileTab ==='queue'?'bg-[var(--accent)] text-white shadow-sm':'text-[var(--text-muted)]'}"
+            class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-full text-[13px] font-bold transition-colors {mobileTab ==='queue'?'bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm':'text-[var(--text-muted)]'}"
             onclick={() => (mobileTab = "queue")}
           >
             <ListMusic size={14} />

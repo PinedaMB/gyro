@@ -140,7 +140,7 @@
     </div>
     <button
       type="submit"
-      class="h-11 px-5 rounded-full font-bold text-[14px] text-white bg-[var(--accent)] hover:bg-[var(--accent-bright)] shadow-[0_4px_14px_rgba(16,185,129,0.34)] transition-all active:scale-95 shrink-0"
+      class="h-11 px-5 rounded-full font-bold text-[14px] text-[var(--accent-ink)] bg-[var(--accent)] hover:bg-[var(--accent-bright)] shadow-[0_4px_14px_rgba(16,185,129,0.34)] transition-all active:scale-95 shrink-0"
     >
       {sg("search.submit")}
     </button>
@@ -194,7 +194,7 @@
           <button
             type="button"
             disabled={addState === "adding"}
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-semibold transition-all active:scale-95 shrink-0 {addState ==='added'?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--accent)] text-white hover:bg-[var(--accent-bright)]'}"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-semibold transition-all active:scale-95 shrink-0 {addState ==='added'?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-bright)]'}"
             onclick={() => void addTrack(track)}
           >
             {#if addState === "added"}
