@@ -9,6 +9,8 @@ use std::time::{Duration, Instant};
 #[cfg(feature = "js-solver")]
 const PLAYER_JS_TTL: Duration = Duration::from_secs(6 * 60 * 60);
 #[cfg(feature = "js-solver")]
+const MAX_PLAYER_JS_BYTES: u64 = 8 * 1024 * 1024;
+#[cfg(feature = "js-solver")]
 const WEB_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36";
 
 #[cfg(feature = "js-solver")]
@@ -78,23 +80,27 @@ impl JsChallengeSolver {
                     .find(|(k, _)| k == "n")
                     .map(|(_, v)| v.into_owned());
                 if let Some(n_input) = n_val {
-                    let solved = self.solve_n_param(http, &n_input).await;
-                    if let Ok(n_out) = solved
-                        && !n_out.is_empty()
-                        && n_out != n_input
-                    {
-                        let pairs: Vec<(String, String)> = parsed
-                            .query_pairs()
-                            .map(|(k, v)| {
-                                if k == "n" {
-                                    ("n".to_string(), n_out.clone())
-                                } else {
-                                    (k.into_owned(), v.into_owned())
-                                }
-                            })
-                            .collect();
-                        parsed.query_pairs_mut().clear().extend_pairs(pairs);
-                        url_str = parsed.into();
+                    match self.solve_n_param(http, &n_input).await {
+                        Ok(n_out) if !n_out.is_empty() && n_out != n_input => {
+                            let pairs: Vec<(String, String)> = parsed
+                                .query_pairs()
+                                .map(|(k, v)| {
+                                    if k == "n" {
+                                        ("n".to_string(), n_out.clone())
+                                    } else {
+                                        (k.into_owned(), v.into_owned())
+                                    }
+                                })
+                                .collect();
+                            parsed.query_pairs_mut().clear().extend_pairs(pairs);
+                            url_str = parsed.into();
+                        }
+                        Ok(_) => {}
+                        Err(err) => {
+                            eprintln!(
+                                "[gyro] no se pudo transformar el parámetro n, la URL se usará sin transformar: {err}"
+                            );
+                        }
                     }
                 }
             }
@@ -133,13 +139,20 @@ impl JsChallengeSolver {
             return Ok(cached.source.clone());
         }
 
-        let iframe_html = http
+        let iframe_response = http
             .get("https://www.youtube.com/iframe_api")
             .header("User-Agent", WEB_UA)
             .timeout(Duration::from_secs(6))
             .send()
             .await
-            .map_err(|e| format!("Failed to fetch YouTube iframe_api: {e}"))?
+            .map_err(|e| format!("Failed to fetch YouTube iframe_api: {e}"))?;
+        if !iframe_response.status().is_success() {
+            return Err(format!(
+                "YouTube iframe_api returned HTTP {}",
+                iframe_response.status()
+            ));
+        }
+        let iframe_html = iframe_response
             .text()
             .await
             .map_err(|e| format!("Failed to read iframe_api: {e}"))?;
@@ -147,16 +160,34 @@ impl JsChallengeSolver {
         let js_url = extract_base_js_url(&iframe_html)
             .ok_or_else(|| "Could not extract base.js URL from YouTube iframe_api".to_string())?;
 
-        let source = http
+        let js_response = http
             .get(&js_url)
             .header("User-Agent", WEB_UA)
             .timeout(Duration::from_secs(10))
             .send()
             .await
-            .map_err(|e| format!("Failed to fetch YouTube base.js: {e}"))?
+            .map_err(|e| format!("Failed to fetch YouTube base.js: {e}"))?;
+        if !js_response.status().is_success() {
+            return Err(format!(
+                "YouTube base.js returned HTTP {} for {js_url}",
+                js_response.status()
+            ));
+        }
+        if js_response
+            .content_length()
+            .is_some_and(|len| len > MAX_PLAYER_JS_BYTES)
+        {
+            return Err(format!("YouTube base.js exceeds {MAX_PLAYER_JS_BYTES} bytes"));
+        }
+        let source = js_response
             .text()
             .await
             .map_err(|e| format!("Failed to read YouTube base.js: {e}"))?;
+        if !looks_like_player_js(&source) {
+            return Err(format!(
+                "YouTube base.js at {js_url} is missing the decipher helpers"
+            ));
+        }
 
         if let Ok(mut guard) = self.player_js.write() {
             *guard = Some(CachedPlayerJs {
@@ -171,23 +202,28 @@ impl JsChallengeSolver {
     }
 }
 
+#[cfg(feature = "js-solver")]
+fn looks_like_player_js(source: &str) -> bool {
+    source.contains("enhanced_except_") || source.contains("a=a.split(")
+}
+
 #[cfg_attr(not(feature = "js-solver"), allow(dead_code))]
 pub(crate) fn extract_base_js_url(html: &str) -> Option<String> {
-    if let Some(pos) = html.find("/s/player/") {
-        let after = &html[pos..];
-        let end = after.find(['"', '\'', '\\', ' ', '\n', '\r'])?;
-        let path = &after[..end];
-        if path.ends_with(".js") {
-            return Some(format!("https://www.youtube.com{path}"));
-        }
-        let parts: Vec<&str> = path.split('/').collect();
-        if parts.len() >= 4 {
-            let player_hash = parts[3];
-            if !player_hash.is_empty() && player_hash.chars().all(|c| c.is_ascii_hexdigit()) {
+    for marker in ["/s/player/", r"s\/player\/"] {
+        let mut search_from = 0usize;
+        while let Some(relative) = html[search_from..].find(marker) {
+            let hash_start = search_from + relative + marker.len();
+            let hash: String = html[hash_start..]
+                .chars()
+                .take_while(|c| c.is_ascii_hexdigit())
+                .collect();
+            if hash.len() >= 8 {
                 return Some(format!(
-                    "https://www.youtube.com/s/player/{player_hash}/player_ias.vflset/en_US/base.js"
+                    "https://www.youtube.com/s/player/{}/player_ias.vflset/en_US/base.js",
+                    &hash[..8]
                 ));
             }
+            search_from = hash_start;
         }
     }
     None
@@ -260,29 +296,35 @@ pub(crate) fn extract_sig_decipher_script(base_js: &str, sig: &str) -> Option<St
     let open_brace = base_js[fn_start..].find('{')? + fn_start;
     let body = extract_balanced_block(base_js, open_brace)?;
 
-    let mut helper_def = String::new();
+    let mut helpers: Vec<String> = Vec::new();
     for stmt in body.split(';') {
-        if let Some(dot) = stmt.find('.') {
-            let obj = stmt[..dot].trim_start_matches(['{', '\n', ' ']);
-            if !obj.is_empty()
-                && obj != "a"
-                && obj.len() <= 6
-                && obj
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
-            {
-                let decl = format!("var {obj}={{");
-                if let Some(h_pos) = base_js.find(&decl)
-                    && let Some(h_brace) = base_js[h_pos..].find('{')
-                    && let Some(h_block) = extract_balanced_block(base_js, h_pos + h_brace)
-                {
-                    helper_def = format!("var {obj}={h_block};");
-                    break;
-                }
-            }
+        if helpers.len() >= 6 {
+            break;
+        }
+        let Some(dot) = stmt.find('.') else {
+            continue;
+        };
+        let obj = stmt[..dot].trim_start_matches(['{', '\n', ' ']);
+        if obj.is_empty()
+            || obj == "a"
+            || obj.len() > 6
+            || !obj
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+            || helpers.iter().any(|existing| existing.contains(&format!("var {obj}=")))
+        {
+            continue;
+        }
+        let decl = format!("var {obj}={{");
+        if let Some(h_pos) = base_js.find(&decl)
+            && let Some(h_brace) = base_js[h_pos..].find('{')
+            && let Some(h_block) = extract_balanced_block(base_js, h_pos + h_brace)
+        {
+            helpers.push(format!("var {obj}={h_block};"));
         }
     }
 
+    let helper_def = helpers.join("");
     let sig_json = serde_json::to_string(sig).ok()?;
     Some(format!(
         "{helper_def}var __decipher=function(a){body};__decipher({sig_json});"
@@ -293,7 +335,10 @@ pub(crate) fn extract_sig_decipher_script(base_js: &str, sig: &str) -> Option<St
 pub(crate) fn extract_n_transform_script(base_js: &str, n_val: &str) -> Option<String> {
     let marker = "enhanced_except_";
     let marker_pos = base_js.find(marker)?;
-    let window_start = marker_pos.saturating_sub(25_000);
+    let mut window_start = marker_pos.saturating_sub(25_000);
+    while window_start < marker_pos && !base_js.is_char_boundary(window_start) {
+        window_start += 1;
+    }
     let prefix = &base_js[window_start..marker_pos];
     let rel_fn = prefix.rfind("function(a){var b=a.split(\"\")")?;
     let abs_fn = window_start + rel_fn;
@@ -338,11 +383,20 @@ mod tests {
         assert_eq!(sig, "abc123");
         assert_eq!(sp, "sig");
 
-        let iframe = r#"var scriptUrl = 'https://www.youtube.com/s/player/a1b2c3d4/www-widgetapi.vflset/www-widgetapi.js';"#;
+        let escaped = r#"var scriptUrl = 'https:\/\/www.youtube.com\/s\/player\/65ba00d2\/www-widgetapi.vflset\/www-widgetapi.js';"#;
         assert_eq!(
-            extract_base_js_url(iframe).as_deref(),
-            Some("https://www.youtube.com/s/player/a1b2c3d4/www-widgetapi.vflset/www-widgetapi.js")
+            extract_base_js_url(escaped).as_deref(),
+            Some("https://www.youtube.com/s/player/65ba00d2/player_ias.vflset/en_US/base.js")
         );
+
+        let plain = r#"var scriptUrl = 'https://www.youtube.com/s/player/1c0e5a4b/www-widgetapi.vflset/www-widgetapi.js';"#;
+        assert_eq!(
+            extract_base_js_url(plain).as_deref(),
+            Some("https://www.youtube.com/s/player/1c0e5a4b/player_ias.vflset/en_US/base.js")
+        );
+
+        assert!(extract_base_js_url("var scriptUrl = 'https://example.com/app.js';").is_none());
+        assert!(extract_base_js_url(r#"\/s\/player\/zzzz\/x.js"#).is_none());
     }
 
     #[cfg(feature = "js-solver")]
@@ -359,5 +413,55 @@ mod tests {
 
         let err = eval_js_sandboxed("while(true){}", 40);
         assert!(err.is_err(), "infinite loop must be interrupted by timeout");
+    }
+
+    #[cfg(feature = "js-solver")]
+    #[test]
+    fn extracts_and_evaluates_signature_and_n_scripts_from_player_js() {
+        use super::{eval_js_sandboxed, extract_n_transform_script, extract_sig_decipher_script};
+
+        let legacy = r#"var XY={r:function(a){a.reverse()},s:function(a,b){a.splice(0,b)}};
+var P=function(a){a=a.split("");XY.s(a,2);XY.r(a,0);return a.join("")};
+var N=function(a){var b=a.split("");b.reverse();return b.join("")};
+var z="enhanced_except_";"#;
+
+        let sig_script = extract_sig_decipher_script(legacy, "abcdef").expect("sig script");
+        assert_eq!(eval_js_sandboxed(&sig_script, 500).unwrap(), "fedc");
+
+        let n_script = extract_n_transform_script(legacy, "abc").expect("n script");
+        assert_eq!(eval_js_sandboxed(&n_script, 500).unwrap(), "cba");
+    }
+
+    #[cfg(feature = "js-solver")]
+    #[test]
+    fn rejects_player_js_without_decipher_helpers() {
+        use super::looks_like_player_js;
+
+        assert!(looks_like_player_js(r#"var f=function(a){a=a.split("");return a};"#));
+        assert!(!looks_like_player_js("window.ytcfg={\"key\":\"value\"};"));
+    }
+
+    #[cfg(feature = "js-solver")]
+    #[tokio::test]
+    #[ignore = "requiere red: consulta YouTube en vivo"]
+    async fn live_player_js_is_reachable_from_the_iframe_api() {
+        use super::looks_like_player_js;
+
+        let client = reqwest::Client::new();
+        let iframe = client
+            .get("https://www.youtube.com/iframe_api")
+            .send()
+            .await
+            .expect("iframe_api")
+            .text()
+            .await
+            .expect("iframe body");
+        let url = extract_base_js_url(&iframe).expect("base.js url");
+        assert!(url.contains("/player_ias.vflset/"), "{url}");
+
+        let response = client.get(&url).send().await.expect("base.js request");
+        assert!(response.status().is_success(), "{}", response.status());
+        let js = response.text().await.expect("base.js body");
+        assert!(looks_like_player_js(&js), "player js sin marcadores conocidos");
     }
 }
