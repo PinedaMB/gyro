@@ -6,6 +6,19 @@ use crate::models::{LyricsSourceOption, LyricsSyncKind};
 
 impl Backend {
     pub async fn fetch_synced_lyrics(&self, track: &Track) -> Result<LyricsData, String> {
+        let key = self.lyrics_cache_key(track);
+        if let Some(cached) = self.cached_lyrics(&key).and_then(|entry| entry.best) {
+            return Ok(cached);
+        }
+        let result = self.fetch_synced_lyrics_uncached(track).await;
+        if let Ok(data) = &result {
+            let data = data.clone();
+            self.store_lyrics(key, move |entry| entry.best = Some(data));
+        }
+        result
+    }
+
+    async fn fetch_synced_lyrics_uncached(&self, track: &Track) -> Result<LyricsData, String> {
         let mut offline_fallback: Option<LyricsData> = None;
         if !track.id.is_empty()
             && validate_video_id(&track.id).is_ok()
@@ -195,6 +208,26 @@ impl Backend {
     }
 
     pub async fn fetch_lyrics_sources(&self, track: &Track) -> Result<Vec<LyricsSourceOption>, String> {
+        let key = self.lyrics_cache_key(track);
+        if let Some(cached) = self.cached_lyrics(&key).and_then(|entry| entry.sources) {
+            return Ok(cached);
+        }
+        let sources = self.fetch_lyrics_sources_uncached(track).await?;
+        let best = best_from_sources(&sources);
+        let cached_sources = sources.clone();
+        self.store_lyrics(key, move |entry| {
+            if entry.best.is_none() {
+                entry.best = best;
+            }
+            entry.sources = Some(cached_sources);
+        });
+        Ok(sources)
+    }
+
+    async fn fetch_lyrics_sources_uncached(
+        &self,
+        track: &Track,
+    ) -> Result<Vec<LyricsSourceOption>, String> {
         let artist_q = track
             .artist
             .split([',', '•', '·', '&'])
@@ -207,13 +240,6 @@ impl Backend {
         let bl_fut = self.fetch_better_lyrics_ttml_any(track, &artist_q, &clean_title);
         let lp_fut = self.fetch_lyricsplus_from_url(
             super::lyrics_word::LYRICSPLUS_URL,
-            track,
-            &artist_q,
-            &clean_title,
-            true,
-        );
-        let bini_fut = self.fetch_lyricsplus_from_url(
-            super::lyrics_word::BINILYRICS_URL,
             track,
             &artist_q,
             &clean_title,
@@ -339,8 +365,20 @@ impl Backend {
             }
         };
 
-        let (bl_res, lp_res, bini_res, ytm_res, lrc_res) =
-            tokio::join!(bl_fut, lp_fut, bini_fut, ytm_fut, lrclib_fut);
+        let (bl_res, lp_res, ytm_res, lrc_res) =
+            tokio::join!(bl_fut, lp_fut, ytm_fut, lrclib_fut);
+        let bini_res = if lp_res.is_none() {
+            self.fetch_lyricsplus_from_url(
+                super::lyrics_word::BINILYRICS_URL,
+                track,
+                &artist_q,
+                &clean_title,
+                true,
+            )
+            .await
+        } else {
+            None
+        };
         let mut options: Vec<LyricsSourceOption> = Vec::new();
 
         let push_synced_provider =
@@ -457,6 +495,30 @@ impl Backend {
         Err(String::from("No hay letras disponibles para esta pista."))
     }
 
+}
+
+pub(super) fn best_from_sources(sources: &[LyricsSourceOption]) -> Option<LyricsData> {
+    let mut line_fallback: Option<&LyricsData> = None;
+    let mut plain_fallback: Option<&LyricsData> = None;
+    for source in sources {
+        match (&source.data, &source.sync_kind) {
+            (LyricsData::Synced(lines), LyricsSyncKind::Word) if !lines.is_empty() => {
+                return Some(source.data.clone());
+            }
+            (LyricsData::Synced(lines), _)
+                if !lines.is_empty() && line_fallback.is_none() =>
+            {
+                line_fallback = Some(&source.data);
+            }
+            (LyricsData::Plain(text), _)
+                if !text.trim().is_empty() && plain_fallback.is_none() =>
+            {
+                plain_fallback = Some(&source.data);
+            }
+            _ => {}
+        }
+    }
+    line_fallback.or(plain_fallback).cloned()
 }
 
 fn find_ascii_case_insensitive(haystack: &str, needle: &str) -> Option<usize> {

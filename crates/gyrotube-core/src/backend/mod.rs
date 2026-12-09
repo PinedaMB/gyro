@@ -30,15 +30,17 @@ use crate::audio_cache;
 use crate::i18n::tr;
 use crate::innertube::{CatalogItem, InnerTubeClient, TrackKind};
 use crate::models::{
-    Album, AlbumExtras, Artist, ArtistDetails, Genre, LyricsData, Playlist, SearchResults,
-    SponsorSegment, StreamInfo, Track, VideoStreamInfo, cache_dir, clean_track_title, color_to_hex,
-    parse_lrc, pick_cover_thumbs,
+    Album, AlbumExtras, Artist, ArtistDetails, Genre, LyricsData, LyricsSourceOption, Playlist,
+    SearchResults, SponsorSegment, StreamInfo, Track, VideoStreamInfo, cache_dir, clean_track_title,
+    color_to_hex, parse_lrc, pick_cover_thumbs,
 };
 
 const MUSIC_PROOF_TTL: Duration = Duration::from_secs(15 * 60);
 const STREAM_CACHE_TTL: Duration = Duration::from_secs(15 * 60);
 const HOME_CACHE_TTL: Duration = Duration::from_secs(15 * 60);
 const HOME_CACHE_MAX_COUNTRIES: usize = 8;
+const LYRICS_CACHE_TTL: Duration = Duration::from_secs(30 * 60);
+const LYRICS_CACHE_MAX_ENTRIES: usize = 64;
 
 static RUNTIME: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
 
@@ -88,6 +90,14 @@ type GenresCacheSlot = Option<(Instant, Vec<Genre>)>;
 type SponsorBlockCacheMap = HashMap<String, (Instant, Vec<SponsorSegment>)>;
 type TranslationCacheMap = HashMap<(String, String), (Instant, Vec<String>)>;
 
+#[derive(Clone, Default)]
+pub(crate) struct CachedLyrics {
+    pub best: Option<LyricsData>,
+    pub sources: Option<Vec<LyricsSourceOption>>,
+}
+
+type LyricsCacheMap = HashMap<String, (Instant, CachedLyrics)>;
+
 #[derive(Clone)]
 pub struct Backend {
     ytm: Arc<tokio::sync::OnceCell<YtMusic<NoAuthToken>>>,
@@ -100,6 +110,7 @@ pub struct Backend {
     translation_cache: Arc<RwLock<TranslationCacheMap>>,
     animated_cover_cache: Arc<RwLock<HashMap<String, Option<AnimatedCoverUrls>>>>,
     music_proofs: Arc<RwLock<HashMap<String, (Instant, Track)>>>,
+    lyrics_cache: Arc<RwLock<LyricsCacheMap>>,
     audio_locks: Arc<AudioLocks>,
 }
 
@@ -133,6 +144,7 @@ impl Backend {
             translation_cache: Arc::new(RwLock::new(HashMap::new())),
             animated_cover_cache: Arc::new(RwLock::new(HashMap::new())),
             music_proofs: Arc::default(),
+            lyrics_cache: Arc::new(RwLock::new(HashMap::new())),
             audio_locks: Arc::default(),
         }
     }
@@ -156,6 +168,48 @@ impl Backend {
                     .map_err(|e| format!("Error inicializando ytmapi-rs: {e:?}"))
             })
             .await
+    }
+
+    fn lyrics_cache_key(&self, track: &Track) -> String {
+        if !track.id.is_empty() && validate_video_id(&track.id).is_ok() {
+            return track.id.clone();
+        }
+        format!(
+            "{}|{}|{}",
+            lyrics::normalize_lyrics_match(&track.title),
+            lyrics::normalize_lyrics_match(&track.artist),
+            track.duration_secs.unwrap_or(0)
+        )
+    }
+
+    pub(crate) fn cached_lyrics(&self, key: &str) -> Option<CachedLyrics> {
+        let mut cache = self.lyrics_cache.write().ok()?;
+        let (stored_at, entry) = cache.get(key)?;
+        if stored_at.elapsed() > LYRICS_CACHE_TTL {
+            cache.remove(key);
+            return None;
+        }
+        Some(entry.clone())
+    }
+
+    pub(crate) fn store_lyrics(&self, key: String, update: impl FnOnce(&mut CachedLyrics)) {
+        let Ok(mut cache) = self.lyrics_cache.write() else {
+            return;
+        };
+        if cache.len() >= LYRICS_CACHE_MAX_ENTRIES
+            && !cache.contains_key(&key)
+            && let Some(oldest) = cache
+                .iter()
+                .min_by_key(|(_, (stored_at, _))| *stored_at)
+                .map(|(cached_key, _)| cached_key.clone())
+        {
+            cache.remove(&oldest);
+        }
+        let entry = cache
+            .entry(key)
+            .or_insert_with(|| (Instant::now(), CachedLyrics::default()));
+        entry.0 = Instant::now();
+        update(&mut entry.1);
     }
 
 }

@@ -661,3 +661,95 @@ fn strips_featured_artists_without_breaking_unicode_titles() {
         "Plain Title"
     );
 }
+fn lyrics_track(id: &str, title: &str, artist: &str, duration: Option<u32>) -> crate::models::Track {
+    crate::models::Track {
+        is_music: true,
+        is_video: false,
+        id: id.to_string(),
+        title: title.to_string(),
+        artist: artist.to_string(),
+        artist_id: None,
+        album: None,
+        album_id: None,
+        duration_secs: duration,
+        view_count: None,
+        cover_url: None,
+        cover_large_url: None,
+    }
+}
+
+#[test]
+fn lyrics_cache_reuses_results_for_the_same_track() {
+    let backend = Backend::new();
+    let track = lyrics_track("dQw4w9WgXcQ", "Blinding Lights", "The Weeknd", Some(200));
+    let key = backend.lyrics_cache_key(&track);
+    assert_eq!(key, "dQw4w9WgXcQ");
+    assert!(backend.cached_lyrics(&key).is_none());
+
+    backend.store_lyrics(key.clone(), |entry| {
+        entry.best = Some(LyricsData::Plain(String::from("hola")));
+    });
+    let cached = backend.cached_lyrics(&key).expect("cache hit");
+    assert!(matches!(cached.best, Some(LyricsData::Plain(ref text)) if text == "hola"));
+}
+
+#[test]
+fn lyrics_cache_falls_back_to_a_normalized_key_without_a_video_id() {
+    let backend = Backend::new();
+    let track = lyrics_track("", "  Song (feat. X) ", "Artist", Some(180));
+    let key = backend.lyrics_cache_key(&track);
+    assert_eq!(key, "song|artist|180");
+}
+
+#[test]
+fn best_lyrics_source_prefers_word_then_line_then_plain() {
+    use crate::models::{LyricWord, LyricsSourceOption, LyricsSyncKind, SyncedLyricLine};
+
+    let line = SyncedLyricLine {
+        time_secs: 1.0,
+        end_secs: None,
+        text: String::from("line"),
+        words: Vec::new(),
+        romanized: None,
+        is_bg: false,
+        bg_text: None,
+        bg_words: Vec::new(),
+        agent: None,
+        song_part: None,
+        translation: None,
+    };
+    let mut word_line = line.clone();
+    word_line.words = vec![LyricWord {
+        start_secs: 1.0,
+        end_secs: 2.0,
+        text: String::from("word"),
+    }];
+
+    let plain = LyricsSourceOption {
+        id: String::from("plain"),
+        label: String::from("Plain"),
+        sync_kind: LyricsSyncKind::Plain,
+        data: LyricsData::Plain(String::from("plain text")),
+    };
+    let synced = LyricsSourceOption {
+        id: String::from("line"),
+        label: String::from("Line"),
+        sync_kind: LyricsSyncKind::Line,
+        data: LyricsData::Synced(vec![line]),
+    };
+    let worded = LyricsSourceOption {
+        id: String::from("word"),
+        label: String::from("Word"),
+        sync_kind: LyricsSyncKind::Word,
+        data: LyricsData::Synced(vec![word_line]),
+    };
+
+    let best = super::lyrics::best_from_sources(&[plain.clone(), synced.clone(), worded.clone()]);
+    assert!(matches!(best, Some(LyricsData::Synced(ref lines)) if !lines[0].words.is_empty()));
+
+    let best = super::lyrics::best_from_sources(&[plain.clone(), synced.clone()]);
+    assert!(matches!(best, Some(LyricsData::Synced(ref lines)) if lines[0].words.is_empty()));
+
+    let best = super::lyrics::best_from_sources(&[plain]);
+    assert!(matches!(best, Some(LyricsData::Plain(ref text)) if text == "plain text"));
+}
