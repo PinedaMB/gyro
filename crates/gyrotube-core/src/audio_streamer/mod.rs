@@ -21,7 +21,7 @@ use std::sync::{Arc, OnceLock, RwLock};
 use std::time::Duration;
 
 #[cfg(not(target_os = "android"))]
-use tokio::io::AsyncReadExt;
+use tokio::io::{AsyncBufReadExt, AsyncReadExt};
 use tokio::io::AsyncWriteExt;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
@@ -34,6 +34,9 @@ const INITIAL_HTTP_BLOCK_BYTES: u64 = 256 * 1024;
 const SUBSEQUENT_HTTP_BLOCK_BYTES: u64 = 512 * 1024;
 const READY_THRESHOLD_BYTES: u64 = 32 * 1024;
 pub(super) const FALLBACK_SEEKABLE_BYTES: u64 = 32 * 1024 * 1024;
+const YTDLP_READY_TIMEOUT_SECS: u64 = 30;
+const YTDLP_EXIT_TIMEOUT_SECS: u64 = 15;
+const YTDLP_STDERR_TAIL_BYTES: usize = 8 * 1024;
 
 #[derive(Clone, Debug)]
 pub struct ChunkProgress {
@@ -682,6 +685,30 @@ impl AudioStreamer {
             .take()
             .ok_or_else(|| "Failed to capture yt-dlp stdout pipe".to_string())?;
 
+        let stderr_tail = Arc::new(std::sync::Mutex::new(String::new()));
+        if let Some(stderr) = child.stderr.take() {
+            let tail = Arc::clone(&stderr_tail);
+            tokio::spawn(async move {
+                let mut reader = tokio::io::BufReader::new(stderr);
+                let mut line = String::new();
+                loop {
+                    match reader.read_line(&mut line).await {
+                        Ok(0) => break,
+                        Ok(_) => {
+                            if let Ok(mut buffer) = tail.lock() {
+                                if buffer.len() + line.len() > YTDLP_STDERR_TAIL_BYTES {
+                                    buffer.clear();
+                                }
+                                buffer.push_str(&line);
+                            }
+                            line.clear();
+                        }
+                        Err(_) => break,
+                    }
+                }
+            });
+        }
+
         let initial_total = expected_total_bytes.filter(|&sz| sz > 0);
         let (progress_tx, mut progress_rx) = watch::channel(ChunkProgress {
             written: 0,
@@ -709,6 +736,7 @@ impl AudioStreamer {
         let session_key_for_cleanup = session_key.clone();
         let session_key_for_inflight = session_key.clone();
         let video_id_for_inflight = video_id.to_string();
+        let stderr_for_task = Arc::clone(&stderr_tail);
 
         let join = tokio::spawn(async move {
             let mut buf = vec![0u8; 32 * 1024];
@@ -739,17 +767,33 @@ impl AudioStreamer {
             }
 
             let _ = file.flush().await;
-            let status_ok = child
-                .wait()
-                .await
-                .map(|s| s.success())
-                .unwrap_or(false);
+            let status_ok = match tokio::time::timeout(
+                Duration::from_secs(YTDLP_EXIT_TIMEOUT_SECS),
+                child.wait(),
+            )
+            .await
+            {
+                Ok(Ok(status)) => status.success(),
+                Ok(Err(_)) => false,
+                Err(_) => {
+                    let _ = child.start_kill();
+                    false
+                }
+            };
+
+            let stderr_hint = stderr_for_task
+                .lock()
+                .ok()
+                .map(|buffer| buffer.trim().to_string())
+                .filter(|text| !text.is_empty())
+                .map(|text| format!(": {text}"))
+                .unwrap_or_default();
 
             if fatal_err.is_none() {
                 if !status_ok {
-                    fatal_err = Some("yt-dlp pipe exited unsuccessfully".to_string());
+                    fatal_err = Some(format!("yt-dlp pipe exited unsuccessfully{stderr_hint}"));
                 } else if written == 0 {
-                    fatal_err = Some("yt-dlp pipe produced 0 bytes".to_string());
+                    fatal_err = Some(format!("yt-dlp pipe produced 0 bytes{stderr_hint}"));
                 }
             }
 
@@ -767,7 +811,19 @@ impl AudioStreamer {
             if fatal_err.is_none() && status_ok && written > 0 {
                 let final_cache_path =
                     streams_dir_owned.join(format!("{video_id_owned}.ytdlp.{ext_owned}"));
-                let _ = tokio::fs::copy(&staging_file_path, &final_cache_path).await;
+                let partial_cache_path =
+                    streams_dir_owned.join(format!("{video_id_owned}.ytdlp.{ext_owned}.part"));
+                let cache_result = async {
+                    tokio::fs::copy(&staging_file_path, &partial_cache_path).await?;
+                    tokio::fs::rename(&partial_cache_path, &final_cache_path).await
+                }
+                .await;
+                if let Err(err) = cache_result {
+                    let _ = tokio::fs::remove_file(&partial_cache_path).await;
+                    eprintln!(
+                        "GyroTube: no se pudo guardar el audio en caché {final_cache_path:?}: {err}"
+                    );
+                }
             }
 
             tokio::time::sleep(Duration::from_secs(600)).await;
@@ -783,7 +839,36 @@ impl AudioStreamer {
             );
         }
 
-        wait_until_initial_chunk_ready(&mut progress_rx).await?;
+        match tokio::time::timeout(
+            Duration::from_secs(YTDLP_READY_TIMEOUT_SECS),
+            wait_until_initial_chunk_ready(&mut progress_rx),
+        )
+        .await
+        {
+            Ok(Ok(())) => {}
+            Ok(Err(err)) => {
+                join.abort();
+                if let Ok(mut map) = self.sessions.write() {
+                    map.remove(&session_key);
+                }
+                if let Ok(mut inflight) = self.in_flight.write() {
+                    inflight.remove(&session_key);
+                }
+                return Err(err);
+            }
+            Err(_) => {
+                join.abort();
+                if let Ok(mut map) = self.sessions.write() {
+                    map.remove(&session_key);
+                }
+                if let Ok(mut inflight) = self.in_flight.write() {
+                    inflight.remove(&session_key);
+                }
+                return Err(format!(
+                    "yt-dlp no entregó audio en {YTDLP_READY_TIMEOUT_SECS}s"
+                ));
+            }
+        }
 
         Ok(StreamInfo {
             url: self.local_url(&session_key, &ext),
