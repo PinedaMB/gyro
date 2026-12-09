@@ -59,7 +59,7 @@
           </div>
           <button
             type="button"
-            class="w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--accent)] text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 shadow-md transition-all active:scale-95"
+            class="w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--accent)] text-[var(--accent-ink)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 shadow-md transition-all active:scale-95"
             title={t("home.play")}
             onclick={(e) => {
               e.stopPropagation();
@@ -106,7 +106,7 @@
           {#if pl.tracks.length > 0}
             <button
               type="button"
-              class="w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--accent)] text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 shadow-md transition-all active:scale-95"
+              class="w-7 h-7 sm:w-8 sm:h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--accent)] text-[var(--accent-ink)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 shadow-md transition-all active:scale-95"
               title={t("home.play")}
               onclick={(e) => {
                 e.stopPropagation();

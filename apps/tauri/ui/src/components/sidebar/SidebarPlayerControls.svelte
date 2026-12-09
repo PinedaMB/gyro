@@ -422,7 +422,7 @@
       />
       <div class="flex items-center justify-between font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
         <span>{formatDuration(displayPos)}</span>
-        <span class="font-sans px-3 py-0.5 rounded-full text-2xs font-semibold bg-[var(--gold-soft)] text-[var(--gold)]">
+        <span class="font-sans px-3 py-0.5 rounded-full text-2xs font-semibold bg-[var(--accent-soft)] text-[var(--accent-bright)]">
           {player.qualityLabel}
         </span>
         <span>{formatDuration(player.durationSecs)}</span>

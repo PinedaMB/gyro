@@ -221,7 +221,7 @@
 
         <button
           type="button"
-          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-white shadow-[0_6px_18px_rgba(16,185,129,0.34)] transition-[transform,background-color] active:scale-95"
+          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink)] shadow-[0_6px_18px_rgba(16,185,129,0.34)] transition-[transform,background-color] active:scale-95"
           title={player.isPlaying ? t("player.paused") : t("home.continue_resume")}
           aria-label={player.isPlaying ? t("player.paused") : t("home.continue_resume")}
           onclick={() => void player.togglePlay()}

@@ -349,7 +349,7 @@
       {#if selecting}
         <button
           type="button"
-          class="w-7 h-7 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-white transition-[transform,background-color,border-color,color,opacity] active:scale-95"
+          class="w-7 h-7 rounded-full inline-flex items-center justify-center bg-[var(--accent)] text-[var(--accent-ink)] transition-[transform,background-color,border-color,color,opacity] active:scale-95"
           title={t("lyrics.cancel")}
           aria-label={t("lyrics.cancel")}
           onclick={cancelSelecting}
@@ -441,7 +441,7 @@
           >
             {#if selecting && selectable}
               <span
-                class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked ?'bg-[var(--accent)] border-[var(--accent)] text-white scale-100':'border-[var(--border-strong)] scale-95'}"
+                class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked ?'bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-ink)] scale-100':'border-[var(--border-strong)] scale-95'}"
               >
                 {#if picked}
                   <Check size={10} strokeWidth={3} />
@@ -473,7 +473,7 @@
         <button
           type="button"
           transition:scale={{ start: 0.9, duration: 150, easing: cubicOut }}
-          class="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-white shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors active:scale-95"
+          class="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink)] shadow-[0_8px_24px_rgba(0,0,0,0.45)] transition-colors active:scale-95"
           onclick={resumeSync}
         >
           <LocateFixed size={14} />
@@ -517,7 +517,7 @@
                   onclick={() => toggleLineSelection(sIndex)}
                 >
                   <span
-                    class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked ?'bg-[var(--accent)] border-[var(--accent)] text-white scale-100':'border-[var(--border-strong)] scale-95'}"
+                    class="mt-1.5 w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 transition-[transform,background-color,border-color,color,opacity] duration-150 {picked ?'bg-[var(--accent)] border-[var(--accent)] text-[var(--accent-ink)] scale-100':'border-[var(--border-strong)] scale-95'}"
                   >
                     {#if picked}
                       <Check size={10} strokeWidth={3} />
@@ -611,7 +611,7 @@
 
         <button
           type="button"
-          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-white shadow-[0_6px_18px_rgba(16,185,129,0.38)] transition-[transform,background-color,border-color,color,opacity] active:scale-95"
+          class="w-10 h-10 rounded-full inline-flex items-center justify-center bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink)] shadow-[0_6px_18px_rgba(16,185,129,0.38)] transition-[transform,background-color,border-color,color,opacity] active:scale-95"
           title={player.isPlaying ? t("player.paused") : t("home.play")}
           aria-label={player.isPlaying ? t("player.paused") : t("home.play")}
           onclick={() => void player.togglePlay()}

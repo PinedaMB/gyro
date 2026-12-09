@@ -141,7 +141,7 @@
             {#snippet trailing()}
               <button
                 type="button"
-                class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--accent)] text-[var(--text-muted)] hover:text-white shrink-0 transition-all active:scale-95"
+                class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] font-semibold bg-[var(--surface)] hover:bg-[var(--accent)] text-[var(--text-muted)] hover:text-[var(--accent-ink)] shrink-0 transition-all active:scale-95"
                 title={mode === "favorites" ? t("player.favorite_add") : t("collection.enhance_add")}
                 onclick={() => {
                   if (mode === "favorites") {

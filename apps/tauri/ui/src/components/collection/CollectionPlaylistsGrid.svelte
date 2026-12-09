@@ -91,7 +91,7 @@
         </span>
       </div>
       <button
-        class="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--surface-hover)] text-[var(--text)] group-hover:bg-[var(--accent)] group-hover:text-white transition-all active:scale-95 disabled:opacity-35"
+        class="w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--surface-hover)] text-[var(--text)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)] transition-all active:scale-95 disabled:opacity-35"
         disabled={player.favorites.length === 0}
         title={t("home.play")}
         onclick={(e) => {
@@ -164,7 +164,7 @@
             <Pencil size={14} />
           </button>
           <button
-            class="w-9 h-9 rounded-full inline-flex items-center justify-center bg-[var(--surface-hover)] text-[var(--text)] group-hover:bg-[var(--accent)] group-hover:text-white transition-all active:scale-95 disabled:opacity-35"
+            class="w-9 h-9 rounded-full inline-flex items-center justify-center bg-[var(--surface-hover)] text-[var(--text)] group-hover:bg-[var(--accent)] group-hover:text-[var(--accent-ink)] transition-all active:scale-95 disabled:opacity-35"
             disabled={pl.tracks.length === 0}
             title={t("home.play")}
             onclick={(e) => {

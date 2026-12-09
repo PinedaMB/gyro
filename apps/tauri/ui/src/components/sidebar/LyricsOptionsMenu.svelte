@@ -335,7 +335,7 @@
             {@const active = player.lyricsFontSize === fs.id}
             <button
               type="button"
-              class="w-10 h-8 rounded-[9px] text-[12.5px] font-bold inline-flex items-center justify-center transition-colors {active ?'bg-[var(--accent)] text-white shadow-sm':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+              class="w-10 h-8 rounded-[9px] text-[12.5px] font-bold inline-flex items-center justify-center transition-colors {active ?'bg-[var(--accent)] text-[var(--accent-ink)] shadow-sm':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
               onclick={() => player.setLyricsFontSize(fs.id)}
             >{fs.label}</button>
           {/each}
@@ -579,7 +579,7 @@
         {@const active = player.lyricsFontSize === fs.id}
         <button
           type="button"
-          class="w-8 h-6 rounded-[7px] text-2xs font-bold inline-flex items-center justify-center transition-colors {active ?'bg-[var(--accent)] text-white':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
+          class="w-8 h-6 rounded-[7px] text-2xs font-bold inline-flex items-center justify-center transition-colors {active ?'bg-[var(--accent)] text-[var(--accent-ink)]':'text-[var(--text-muted)] hover:text-[var(--text)]'}"
           onclick={() => player.setLyricsFontSize(fs.id)}
         >{fs.label}</button>
       {/each}
