@@ -33,10 +33,10 @@ use crate::models::StreamInfo;
 const INITIAL_HTTP_BLOCK_BYTES: u64 = 256 * 1024;
 const SUBSEQUENT_HTTP_BLOCK_BYTES: u64 = 512 * 1024;
 const READY_THRESHOLD_BYTES: u64 = 32 * 1024;
-pub(super) const FALLBACK_SEEKABLE_BYTES: u64 = 32 * 1024 * 1024;
 const YTDLP_READY_TIMEOUT_SECS: u64 = 30;
 const YTDLP_EXIT_TIMEOUT_SECS: u64 = 15;
 const YTDLP_STDERR_TAIL_BYTES: usize = 8 * 1024;
+const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 
 #[derive(Clone, Debug)]
 pub struct ChunkProgress {
@@ -140,15 +140,20 @@ impl AudioStreamer {
         let sessions_for_loop = sessions.clone();
         let proxies_for_loop = proxies.clone();
         let client_for_loop = client.clone();
+        let conn_limit = Arc::new(tokio::sync::Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
         tokio::spawn(async move {
             loop {
                 let Ok((socket, _)) = listener.accept().await else {
                     break;
                 };
+                let Ok(permit) = Arc::clone(&conn_limit).try_acquire_owned() else {
+                    continue;
+                };
                 let sessions_ref = sessions_for_loop.clone();
                 let proxies_ref = proxies_for_loop.clone();
                 let client_ref = client_for_loop.clone();
                 tokio::spawn(async move {
+                    let _permit = permit;
                     let _ = handle_client(socket, sessions_ref, proxies_ref, client_ref).await;
                 });
             }
@@ -585,7 +590,19 @@ impl AudioStreamer {
             if completed_cleanly {
                 let final_cache_path =
                     streams_dir_owned.join(format!("{video_id_owned}.ytdlp.{ext_owned}"));
-                let _ = tokio::fs::copy(&staging_file_path, &final_cache_path).await;
+                let partial_cache_path = streams_dir_owned
+                    .join(format!("{video_id_owned}.ytdlp.{ext_owned}.part"));
+                let cache_result = async {
+                    tokio::fs::copy(&staging_file_path, &partial_cache_path).await?;
+                    tokio::fs::rename(&partial_cache_path, &final_cache_path).await
+                }
+                .await;
+                if let Err(err) = cache_result {
+                    let _ = tokio::fs::remove_file(&partial_cache_path).await;
+                    eprintln!(
+                        "GyroTube: no se pudo guardar el audio en caché {final_cache_path:?}: {err}"
+                    );
+                }
             }
 
             tokio::time::sleep(Duration::from_secs(600)).await;

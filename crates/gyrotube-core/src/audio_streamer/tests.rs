@@ -1,6 +1,7 @@
 use super::*;
 use super::http::*;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use tokio::net::TcpStream;
 
 async fn spawn_slow_range_origin(payload: Arc<Vec<u8>>, cutoff: Option<u64>) -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -277,4 +278,114 @@ async fn chunked_proxy_live_throughput_and_integrity() {
         assert_eq!(&seek_body[..n], &reference[5_000_000..5_000_000 + n], "seek bytes differ");
         println!("seek integrity OK over {n} bytes");
     }
+}
+
+async fn serve_raw_session(
+    total: Option<u64>,
+    written: u64,
+    done: bool,
+    request: &str,
+) -> Vec<u8> {
+    let temp = tempfile::tempdir().unwrap();
+    let file_path = temp.path().join("session.webm");
+    let data: Vec<u8> = (0..written).map(|i| (i % 251) as u8).collect();
+    tokio::fs::write(&file_path, &data).await.unwrap();
+
+    let (_tx, rx) = tokio::sync::watch::channel(ChunkProgress {
+        written,
+        total_bytes: total,
+        done,
+        error: None,
+    });
+    let session = Arc::new(StreamSession {
+        file_path,
+        mime_type: "audio/webm".to_string(),
+        progress_rx: rx,
+        loudness_db: None,
+    });
+    let mut sessions_map = HashMap::new();
+    sessions_map.insert(String::from("session"), session);
+    let sessions = Arc::new(RwLock::new(sessions_map));
+    let proxies = Arc::new(RwLock::new(HashMap::new()));
+    let client = reqwest::Client::new();
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let (socket, _) = listener.accept().await.unwrap();
+        let _ = handle_client(socket, sessions, proxies, client).await;
+    });
+
+    let mut stream = TcpStream::connect(addr).await.unwrap();
+    stream.write_all(request.as_bytes()).await.unwrap();
+    let mut response = Vec::new();
+    stream.read_to_end(&mut response).await.unwrap();
+    server.await.unwrap();
+    response
+}
+
+#[tokio::test]
+async fn ignores_inverted_byte_ranges_instead_of_overflowing() {
+    let response = serve_raw_session(
+        Some(1024),
+        1024,
+        true,
+        "GET /stream/session.webm HTTP/1.1\r\nHost: 127.0.0.1\r\nRange: bytes=500-100\r\n\r\n",
+    )
+    .await;
+    let text = String::from_utf8_lossy(&response);
+    assert!(text.starts_with("HTTP/1.1 200 OK"), "{text}");
+    assert!(text.contains("Content-Length: 1024"), "{text}");
+}
+
+#[tokio::test]
+async fn rejects_ranges_beyond_the_known_total() {
+    let response = serve_raw_session(
+        Some(1024),
+        1024,
+        true,
+        "GET /stream/session.webm HTTP/1.1\r\nHost: 127.0.0.1\r\nRange: bytes=4000-5000\r\n\r\n",
+    )
+    .await;
+    let text = String::from_utf8_lossy(&response);
+    assert!(
+        text.starts_with("HTTP/1.1 416 Range Not Satisfiable"),
+        "{text}"
+    );
+}
+
+#[tokio::test]
+async fn open_range_without_known_total_streams_without_a_fake_length() {
+    let response = serve_raw_session(
+        None,
+        512,
+        true,
+        "GET /stream/session.webm HTTP/1.1\r\nHost: 127.0.0.1\r\nRange: bytes=0-\r\n\r\n",
+    )
+    .await;
+    let text = String::from_utf8_lossy(&response);
+    assert!(text.starts_with("HTTP/1.1 200 OK"), "{text}");
+    assert!(
+        !text
+            .lines()
+            .any(|line| line.to_ascii_lowercase().starts_with("content-length:")),
+        "{text}"
+    );
+    assert!(response.len() > 512);
+}
+
+#[tokio::test]
+async fn partial_range_without_known_total_is_not_satisfiable() {
+    let response = serve_raw_session(
+        None,
+        512,
+        true,
+        "GET /stream/session.webm HTTP/1.1\r\nHost: 127.0.0.1\r\nRange: bytes=100-\r\n\r\n",
+    )
+    .await;
+    let text = String::from_utf8_lossy(&response);
+    assert!(
+        text.starts_with("HTTP/1.1 416 Range Not Satisfiable"),
+        "{text}"
+    );
 }

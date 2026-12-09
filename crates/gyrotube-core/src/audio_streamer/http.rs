@@ -5,7 +5,9 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncSeekExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 
-use super::{FALLBACK_SEEKABLE_BYTES, ProxyTarget, StreamSession};
+use super::{ProxyTarget, StreamSession};
+
+const WRITE_STALL_TIMEOUT: Duration = Duration::from_secs(20);
 
 const PROXY_CHUNK_BYTES: u64 = 1024 * 1024;
 
@@ -392,6 +394,13 @@ pub(super) async fn handle_client(
                 return Ok(());
             }
             let end = end_opt.map(|e| e.min(total - 1)).unwrap_or(total - 1);
+            if end < start {
+                let hdr = format!(
+                    "HTTP/1.1 416 Range Not Satisfiable\r\n{CORS_HEADERS}Content-Range: bytes */{total}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                );
+                write_half.write_all(hdr.as_bytes()).await?;
+                return Ok(());
+            }
             let len = end - start + 1;
             let hdr = format!(
                 "HTTP/1.1 206 Partial Content\r\n{CORS_HEADERS}Content-Type: {}\r\nAccept-Ranges: bytes\r\nContent-Range: bytes {start}-{end}/{total}\r\nContent-Length: {len}\r\nConnection: close\r\n\r\n",
@@ -399,15 +408,19 @@ pub(super) async fn handle_client(
             );
             ("206", start, Some(end), hdr)
         }
-        (Some((start, end_opt)), None) => {
-            let synth_total = FALLBACK_SEEKABLE_BYTES.max(start + 1024 * 1024);
-            let end = end_opt.map(|e| e.min(synth_total - 1)).unwrap_or(synth_total - 1);
-            let len = end - start + 1;
+        (Some((0, None)), None) => {
             let hdr = format!(
-                "HTTP/1.1 206 Partial Content\r\n{CORS_HEADERS}Content-Type: {}\r\nAccept-Ranges: bytes\r\nContent-Range: bytes {start}-{end}/{synth_total}\r\nContent-Length: {len}\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 200 OK\r\n{CORS_HEADERS}Content-Type: {}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n\r\n",
                 session.mime_type
             );
-            ("206", start, end_opt, hdr)
+            ("200", 0, None, hdr)
+        }
+        (Some(_), None) => {
+            let hdr = format!(
+                "HTTP/1.1 416 Range Not Satisfiable\r\n{CORS_HEADERS}Content-Length: 0\r\nConnection: close\r\n\r\n"
+            );
+            write_half.write_all(hdr.as_bytes()).await?;
+            return Ok(());
         }
         (None, Some(total)) if total > 0 => {
             let hdr = format!(
@@ -464,7 +477,14 @@ pub(super) async fn handle_client(
             let to_read = max_to_read.min(buf.len());
             let n = file.read(&mut buf[..to_read]).await?;
             if n > 0 {
-                write_half.write_all(&buf[..n]).await?;
+                tokio::time::timeout(WRITE_STALL_TIMEOUT, write_half.write_all(&buf[..n]))
+                    .await
+                    .map_err(|_| {
+                        std::io::Error::new(
+                            std::io::ErrorKind::TimedOut,
+                            "client stopped reading the audio stream",
+                        )
+                    })??;
                 pos += n as u64;
                 continue;
             }
@@ -508,6 +528,9 @@ pub(super) fn parse_total_bytes_from_headers(
 
 pub(super) fn parse_range_header(header_val: &str) -> Option<(u64, Option<u64>)> {
     let range_spec = header_val.strip_prefix("bytes=")?.trim();
+    if range_spec.contains(',') {
+        return None;
+    }
     let (start_str, end_str) = range_spec.split_once('-')?;
     let start = start_str.trim().parse::<u64>().ok()?;
     let end = if end_str.trim().is_empty() {
@@ -515,6 +538,11 @@ pub(super) fn parse_range_header(header_val: &str) -> Option<(u64, Option<u64>)>
     } else {
         Some(end_str.trim().parse::<u64>().ok()?)
     };
+    if let Some(end) = end
+        && end < start
+    {
+        return None;
+    }
     Some((start, end))
 }
 
