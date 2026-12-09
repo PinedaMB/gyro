@@ -121,7 +121,7 @@ impl Backend {
                     .get_playlist_tracks(playlist_browse_id(playlist_id.get_raw()))
                     .await
             {
-                let mut tracks = tracks_from_ytm_playlist(items);
+                let mut tracks = tracks_from_ytm_playlist_with_videos(items);
                 for track in &mut tracks {
                     track.album = Some(album_name.clone());
                     if track.artist.is_empty() {
@@ -705,7 +705,7 @@ impl Backend {
             .map_err(|e| format!("Error iniciando radio de playlist: {e}"))?;
         Ok(items
             .into_iter()
-            .filter(|t| t.kind == TrackKind::Track && !t.unavailable)
+            .filter(|t| !t.unavailable)
             .map(|t| t.track)
             .collect())
     }

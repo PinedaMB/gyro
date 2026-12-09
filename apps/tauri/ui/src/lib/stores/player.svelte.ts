@@ -98,7 +98,6 @@ import type {
   LyricsSourceOption,
   MainTab,
   RecentSearchEntry,
-  RelatedFeed,
   SearchResults,
   SessionState,
   SettingsSection,
@@ -145,11 +144,8 @@ class PlayerStore {
   activeView = $state<ActiveView>({ kind: "home" });
   sidebarOpen = $state(readInitialSidebarOpen());
   navCollapsed = $state(readNavCollapsed());
-  sidebarTab = $state<"player" | "lyrics" | "queue" | "related">("player");
+  sidebarTab = $state<"player" | "lyrics" | "queue">("player");
   chartCountry = $state<string | null>(readChartCountry());
-  relatedFeed = $state.raw<RelatedFeed | null>(null);
-  relatedTrackId = $state<string | null>(null);
-  relatedLoading = $state(false);
   spinOpen = $state(false);
   spinCardOpen = $state(false);
   partyMode = $state(false);
@@ -373,6 +369,8 @@ class PlayerStore {
   private routerBound = false;
   private engine: AudioEngineBackend;
   private audioDuckFactor = 1.0;
+  private audioDuckTarget = 1.0;
+  private audioDuckTimer: number | null = null;
 
   currentTrack = $derived(
     this.currentIndex != null && this.currentIndex >= 0 && this.currentIndex < this.queue.length
@@ -941,6 +939,7 @@ class PlayerStore {
           this.currentIndex = null;
           this.queue = [];
           this.unshuffledQueue = [];
+          this.suggestedTracks = [];
           this.isLoadingAudio = false;
           this.engine.stop();
           this.lyrics = { type: "None" };
@@ -971,6 +970,10 @@ class PlayerStore {
           if (queueIdsChanged) {
             this.queue = syncedQueue;
             this.unshuffledQueue = syncedQueue;
+            if (this.suggestedTracks.length > 0) {
+              const queuedIds = new Set(syncedQueue.map((item) => item.id));
+              this.suggestedTracks = this.suggestedTracks.filter((item) => !queuedIds.has(item.id));
+            }
           }
           if (!this.isLoadingAudio) {
             const deck = this.engine.activeDeck;
@@ -1302,12 +1305,39 @@ class PlayerStore {
     void this.syncMprisState();
   }
 
+  private cancelAudioDuckRamp(): void {
+    if (this.audioDuckTimer !== null) {
+      window.clearInterval(this.audioDuckTimer);
+      this.audioDuckTimer = null;
+    }
+  }
+
   private setAudioDucking(ducked: boolean): void {
-    const next = ducked ? 0.25 : 1.0;
-    if (this.audioDuckFactor === next) return;
-    this.audioDuckFactor = next;
-    const base = device.isAndroid ? 1.0 : this.volume;
-    this.engine.setVolume(Math.max(0, Math.min(1, base * this.audioDuckFactor)));
+    const target = ducked ? 0.3 : 1.0;
+    if (this.audioDuckTarget === target && this.audioDuckFactor === target) return;
+    this.audioDuckTarget = target;
+    this.cancelAudioDuckRamp();
+
+    const start = this.audioDuckFactor;
+    const durationMs = ducked ? 220 : 450;
+    const startedAt = performance.now();
+
+    const applyCurrent = () => {
+      const base = device.isAndroid ? 1.0 : this.volume;
+      this.engine.setVolume(Math.max(0, Math.min(1, base * this.audioDuckFactor)));
+    };
+
+    this.audioDuckTimer = window.setInterval(() => {
+      const p = Math.min(1, (performance.now() - startedAt) / durationMs);
+      const eased = ducked ? 1 - Math.pow(1 - p, 2) : 0.5 - 0.5 * Math.cos(p * Math.PI);
+      this.audioDuckFactor = start + (target - start) * eased;
+      applyCurrent();
+      if (p >= 1) {
+        this.audioDuckFactor = target;
+        applyCurrent();
+        this.cancelAudioDuckRamp();
+      }
+    }, 16);
   }
 
   private toastTimers = new Map<number, number>();
@@ -1948,7 +1978,7 @@ class PlayerStore {
       this.openArtist(artistId, artistName);
       return;
     }
-    const cleanName = artistName.split(/[,&]|feat\.?|ft\.?/i)[0]?.trim() || artistName.trim();
+    const cleanName = artistName.split(/[,•·]|\bfeat\.?|\bft\.?|\bfeaturing\b/i)[0]?.trim() || artistName.trim();
     if (!cleanName) return;
     if (!isTauriRuntime()) return;
     try {
@@ -2010,32 +2040,6 @@ class PlayerStore {
       this.showToast(String(err));
     } finally {
       this.homeLoading = false;
-    }
-  }
-
-  public async loadRelatedForCurrent(force = false): Promise<void> {
-    const cur = this.currentTrack;
-    if (!cur || !isTauriRuntime()) {
-      this.relatedFeed = null;
-      this.relatedTrackId = null;
-      return;
-    }
-    if (!force && this.relatedTrackId === cur.id && this.relatedFeed) return;
-    this.relatedLoading = true;
-    this.relatedTrackId = cur.id;
-    try {
-      const feed = await api.getRelatedForTrack(cur.id);
-      if (this.currentTrack?.id === cur.id) {
-        this.relatedFeed = feed;
-      }
-    } catch {
-      if (this.currentTrack?.id === cur.id) {
-        this.relatedFeed = { tracks: [], albums: [], playlists: [], artists: [] };
-      }
-    } finally {
-      if (this.currentTrack?.id === cur.id) {
-        this.relatedLoading = false;
-      }
     }
   }
 
@@ -2989,10 +2993,6 @@ class PlayerStore {
         }
       }
       this.loadSponsorBlockForCurrent(gen);
-      if (this.sidebarTab === "related") {
-        void this.loadRelatedForCurrent(true);
-      }
-      if (this.spinStatus.remote_role === "guest") return;
       void api
         .getRadioTracks(track.id)
         .then((tracks) => {
@@ -3000,8 +3000,10 @@ class PlayerStore {
           const existing = new Set(this.queue.map((t) => t.id));
           const related = tracks.filter((t) => !existing.has(t.id));
           this.suggestedTracks = related.slice(0, 15);
-          this.schedulePrefetchNext(gen);
-          void this.syncMprisState();
+          if (this.spinStatus.remote_role !== "guest") {
+            this.schedulePrefetchNext(gen);
+            void this.syncMprisState();
+          }
         })
         .catch(() => {
         });

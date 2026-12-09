@@ -25,6 +25,7 @@
     compact = false,
     variant,
     showAlbum = true,
+    showFavorite = true,
     showPlaylistAction = true,
   }: {
     track: Track;
@@ -40,6 +41,7 @@
     compact?: boolean;
     variant?: "row" | "compact" | "card";
     showAlbum?: boolean;
+    showFavorite?: boolean;
     showPlaylistAction?: boolean;
   } = $props();
 
@@ -148,7 +150,7 @@
         </span>
       {/if}
 
-      {#if favorite}
+      {#if showFavorite && favorite}
         <span class="md:hidden text-[var(--coral)] shrink-0" aria-hidden="true">
           <Heart size={14} fill="currentColor" />
         </span>

@@ -1,7 +1,7 @@
 {
   "name": "gyrotube-ui",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.5.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,20 +11,20 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
-    "@fontsource-variable/rubik": "^5.3.0",
-    "@fontsource-variable/spline-sans-mono": "^5.3.0",
-    "@tauri-apps/api": "^2.5.0",
-    "hls.js": "^1.7.4",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@fontsource-variable/rubik": "5.3.1",
+    "@fontsource-variable/spline-sans-mono": "5.3.1",
+    "@tauri-apps/api": "2.13.0",
+    "hls.js": "1.7.5",
     "lucide-svelte": "^1.0.1"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^5.0.3",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@tailwindcss/vite": "^4.3.5",
-    "svelte": "^5.28.0",
-    "svelte-check": "^4.1.6",
+    "svelte": "5.60.2",
+    "svelte-check": "4.7.9",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.8.3",
-    "vite": "^6.3.5"
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
   }
 }

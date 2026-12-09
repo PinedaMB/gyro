@@ -63,6 +63,11 @@
     <keyword>player</keyword>
   </keywords>
   <releases>
+    <release version="1.5.1" date="2026-12-08">
+      <description>
+        <p>Windows Media Controls, Android Audio Focus &amp; Mobile Polish release: added native Windows SMTC (System Media Transport Controls) support so headphones, media keys, and the Windows media flyout control playback with metadata, artwork, and timeline; implemented Android AudioFocusRequest management with smooth volume ducking ramps for notifications and automatic pause/resume on phone calls; removed the YouTube Music-only catalog playback restriction so music videos, live tracks, and remixes play directly; enabled thread-safe parallel QuickJS execution off Tokio worker threads; redesigned Moods &amp; Genres into split 2-row gradient cards with lazy compact thumbnails; replaced mobile Explore with a floating glass Search tab with inline back and attached filter pills; refined the floating player tabs, persistent blurred dynamic backdrop across tabs/collapse, shimmer skeleton loaders, SPIN guest queue suggestions, desktop header drag/double-click, and artist name splitting.</p>
+      </description>
+    </release>
     <release version="1.5.0" date="2026-12-06">
       <description>
         <p>Pulse Visual Identity, Redesigned Player, Complete Artist Discography &amp; Windows Audio release: adopted the Pulse minimalist design system (Obsidian dark &amp; Alabaster light palettes, Emerald Jade / Ruby Crimson / Warm Gold accents, borderless tonal surfaces, and self-hosted Rubik, Plus Jakarta Sans, and Spline Sans Mono typography); redesigned the sidebar player without bottom tabs, featuring a header Song/Video toggle, overflow menu, asymmetric metadata, and a live expandable Peek Card for Lyrics, Queue, and Related tracks, plus a floating mobile mini-player card; expanded artist views with complete Albums and Singles/EPs loading and a dedicated YouTube Music-style discography grid with filters and sorting; enriched album views with year, expandable description, Other Versions, and Releases for You; stabilized the Windows WASAPI audio engine (100ms buffer, MMCSS Pro Audio priority, lock-free command queue, stream reopen, and accurate crossfade); and hardened queue persistence across app restarts.</p>

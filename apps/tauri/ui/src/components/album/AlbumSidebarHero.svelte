@@ -106,6 +106,9 @@
 <MediaDetailHero
   {title}
   eyebrow={artistLabel || null}
+  onEyebrowClick={artistLabel && !player.isOffline
+    ? () => void player.openArtistByNameOrId(tracks[0]?.artist_id, artistLabel)
+    : undefined}
   badge={isPlaylist ? t("album.badge_playlist") : t("album.badge_album")}
   badgeTone="accent"
   {metaText}
@@ -221,7 +224,7 @@
       </h1>
 
       {#if loading && tracks.length === 0}
-        <div class="h-4 w-48 rounded bg-[var(--skeleton)] animate-pulse"></div>
+        <div class="h-4 w-48 rounded-md skeleton"></div>
       {:else}
         <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[14px] text-[var(--text-muted)] tabular-nums">
           {#if artistLabel}

@@ -1,17 +1,13 @@
 <script lang="ts">
-  import { ArrowDownCircle, CheckCircle2, Heart, Pause, Play } from "lucide-svelte";
+  import { CheckCircle2, Heart, Play } from "lucide-svelte";
   import { t } from "../../lib/i18n.svelte";
-  import { contextMenu } from "../../lib/stores/contextMenu.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import type { Track, UserPlaylist } from "../../lib/types";
-  import CoverImage from "../CoverImage.svelte";
   import PlaylistIcon from "../collection/PlaylistIcon.svelte";
-  import EqBars from "../ui/EqBars.svelte";
 
   type ShortcutItem =
     | { kind: "favorites"; tracks: Track[] }
-    | { kind: "playlist"; playlist: UserPlaylist }
-    | { kind: "track"; track: Track };
+    | { kind: "playlist"; playlist: UserPlaylist };
 
   let items = $derived.by<ShortcutItem[]>(() => {
     const out: ShortcutItem[] = [];
@@ -21,13 +17,6 @@
     for (const pl of player.sortedUserPlaylists) {
       if (out.length >= 6) break;
       out.push({ kind: "playlist", playlist: pl });
-    }
-    const seenTrackIds = new Set<string>();
-    for (const tr of player.recentTracks) {
-      if (out.length >= 6) break;
-      if (seenTrackIds.has(tr.id)) continue;
-      seenTrackIds.add(tr.id);
-      out.push({ kind: "track", track: tr });
     }
     return out;
   });
@@ -39,7 +28,7 @@
 
 {#if items.length > 0}
   <section class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 mb-5 md:mb-6">
-    {#each items as item, idx (item.kind === "favorites" ? "fav" : item.kind === "playlist" ? item.playlist.id : `tr:${item.track.id}:${idx}`)}
+    {#each items as item (item.kind === "favorites" ? "fav" : item.playlist.id)}
       {#if item.kind === "favorites"}
         <div
           role="button"
@@ -80,7 +69,7 @@
             <Play size={13} fill="currentColor" class="translate-x-[1px]" />
           </button>
         </div>
-      {:else if item.kind === "playlist"}
+      {:else}
         {@const pl = item.playlist}
         {@const accent = pl.color_hex || "#10b981"}
         <div
@@ -128,56 +117,6 @@
             </button>
           {/if}
         </div>
-      {:else}
-        {@const tr = item.track}
-        {@const active = player.currentTrack?.id === tr.id}
-        {@const playing = active && player.isPlaying}
-        <button
-          type="button"
-          class="group flex items-center gap-3 p-2.5 rounded-2xl text-left transition-all duration-150 hover:-translate-y-0.5 {active ?'bg-[var(--accent-soft)]':'bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)]'}"
-          style="box-shadow: var(--card-shadow);"
-          onclick={() => player.replaceQueueAndPlay([tr], 0, tr.title)}
-          oncontextmenu={(e) => {
-            contextMenu.openTrackMenu(e, tr, {
-              onPlay: () => player.replaceQueueAndPlay([tr], 0, tr.title),
-            });
-          }}
-        >
-          <CoverImage
-            class="w-11 h-11 shrink-0 rounded-xl shadow-sm"
-            src={player.trackCoverUrl(tr, false)}
-            fallbackSrc={player.offlineCoverUrl(tr.id)}
-            alt={tr.title}
-          />
-          <div class="min-w-0 flex-1 py-1.5">
-            <strong class="block text-[13px] sm:text-[13.5px] font-bold truncate {active ?'text-[var(--accent-bright)]':''}">
-              {tr.title}
-            </strong>
-            <span class="flex items-center gap-1 text-[11.5px] text-[var(--text-muted)]">
-              {#if player.isTrackDownloading(tr.id)}
-                <span
-                  class="w-2.5 h-2.5 rounded-full border-[1.5px] border-[var(--accent-bright)]/35 border-t-[var(--accent-bright)] animate-spin shrink-0"
-                  aria-hidden="true"
-                ></span>
-              {:else if player.isTrackDownloaded(tr.id)}
-                <ArrowDownCircle size={11} class="text-[var(--accent-bright)] shrink-0" aria-hidden="true" />
-              {/if}
-              <span class="truncate">{tr.artist}</span>
-            </span>
-          </div>
-          <span
-            class="{active ?'inline-flex opacity-100':'hidden sm:inline-flex opacity-0 group-hover:opacity-100'} w-7 h-7 sm:w-8 sm:h-8 rounded-full items-center justify-center shrink-0 bg-[var(--accent)] text-white shadow-md transition-all"
-            aria-hidden="true"
-          >
-            {#if playing}
-              <EqBars size="sm" />
-            {:else if active}
-              <Pause size={13} fill="currentColor" />
-            {:else}
-              <Play size={13} fill="currentColor" class="translate-x-[1px]" />
-            {/if}
-          </span>
-        </button>
       {/if}
     {/each}
   </section>

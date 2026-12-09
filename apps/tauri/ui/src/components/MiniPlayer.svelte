@@ -3,6 +3,7 @@
     ChevronUp,
     Heart,
     ListMusic,
+    PanelRight,
     PartyPopper,
     Pause,
     Play,
@@ -58,13 +59,13 @@
 
   <div
     transition:miniDock
-    class="relative z-30 shrink-0 w-full px-3 pb-2 pt-1 md:p-0"
+    class="absolute inset-x-0 bottom-0 pointer-events-none z-30 w-full px-3 pb-2 pt-1 md:static md:inset-auto md:pointer-events-auto md:shrink-0 md:p-0"
   >
     <div
       role="region"
       aria-label={t("player.tab_player")}
       oncontextmenu={(e) => contextMenu.openTrackMenu(e, track)}
-      class="relative w-full overflow-hidden rounded-[22px] bg-[var(--bg-sidebar)]/95 backdrop-blur-md shadow-popover md:rounded-none md:border-t md:border-[var(--border-hairline)] md:shadow-none"
+      class="pointer-events-auto relative w-full overflow-hidden rounded-[22px] bg-[var(--bg-elevated)] ring-1 ring-[var(--border-strong)]/60 shadow-modal md:rounded-none md:bg-[var(--bg-sidebar)]/95 md:backdrop-blur-md md:ring-0 md:border-t md:border-[var(--border-hairline)] md:shadow-none"
       style="background-image: linear-gradient(95deg, rgba(var(--ambient-rgb), var(--ambient-mini-a)) 0%, rgba(var(--ambient-rgb), var(--ambient-mini-b)) 42%, transparent 100%);"
     >
       <div
@@ -330,6 +331,19 @@
           }}
         >
           <ListMusic size={17} />
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn w-9 h-9"
+          title={t("header.toggle_sidebar")}
+          aria-label={t("header.toggle_sidebar")}
+          onclick={() => {
+            player.sidebarTab = "player";
+            player.openPlayerSheet();
+          }}
+        >
+          <PanelRight size={17} />
         </button>
       </div>
     </div>

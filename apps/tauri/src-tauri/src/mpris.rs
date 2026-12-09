@@ -1,8 +1,10 @@
 use serde::Deserialize;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use serde::Serialize;
 use tauri::State;
 
 #[derive(Debug, Clone, Deserialize)]
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "linux", target_os = "windows")), allow(dead_code))]
 pub struct MprisStatePayload {
     pub track_id: Option<String>,
     pub title: Option<String>,
@@ -16,13 +18,43 @@ pub struct MprisStatePayload {
     pub can_go_previous: bool,
     pub shuffle: bool,
     pub repeat: bool,
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     pub volume: f64,
     #[serde(default)]
     pub seeked: bool,
 }
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[derive(Clone, Serialize)]
+#[serde(tag = "kind")]
+#[cfg_attr(target_os = "windows", allow(dead_code))]
+enum MprisCommandEvent {
+    #[serde(rename = "play")]
+    Play,
+    #[serde(rename = "pause")]
+    Pause,
+    #[serde(rename = "play_pause")]
+    PlayPause,
+    #[serde(rename = "stop")]
+    Stop,
+    #[serde(rename = "next")]
+    Next,
+    #[serde(rename = "previous")]
+    Previous,
+    #[serde(rename = "seek_to")]
+    SeekTo { position_secs: f64 },
+    #[serde(rename = "seek_by")]
+    SeekBy { offset_secs: f64 },
+    #[serde(rename = "set_shuffle")]
+    SetShuffle { shuffle: bool },
+    #[serde(rename = "set_repeat")]
+    SetRepeat { repeat: bool },
+    #[serde(rename = "set_volume")]
+    SetVolume { volume: f64 },
+}
+
 #[cfg(target_os = "linux")]
-mod linux {
+mod platform {
     use std::sync::atomic::Ordering;
     use std::sync::{Arc, RwLock};
     use std::time::Instant;
@@ -32,38 +64,10 @@ mod linux {
         LoopStatus, Metadata, PlaybackRate, PlaybackStatus, PlayerInterface, Property,
         RootInterface, Server, Signal, Time, TrackId, Volume,
     };
-    use serde::Serialize;
     use tauri::{AppHandle, Emitter, Manager};
 
-    use super::MprisStatePayload;
+    use super::{MprisCommandEvent, MprisStatePayload};
     use crate::commands::AppCoreState;
-
-    #[derive(Clone, Serialize)]
-    #[serde(tag = "kind")]
-    enum MprisCommandEvent {
-        #[serde(rename = "play")]
-        Play,
-        #[serde(rename = "pause")]
-        Pause,
-        #[serde(rename = "play_pause")]
-        PlayPause,
-        #[serde(rename = "stop")]
-        Stop,
-        #[serde(rename = "next")]
-        Next,
-        #[serde(rename = "previous")]
-        Previous,
-        #[serde(rename = "seek_to")]
-        SeekTo { position_secs: f64 },
-        #[serde(rename = "seek_by")]
-        SeekBy { offset_secs: f64 },
-        #[serde(rename = "set_shuffle")]
-        SetShuffle { shuffle: bool },
-        #[serde(rename = "set_repeat")]
-        SetRepeat { repeat: bool },
-        #[serde(rename = "set_volume")]
-        SetVolume { volume: f64 },
-    }
 
     #[derive(Clone)]
     struct SharedState {
@@ -567,8 +571,366 @@ mod linux {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
-mod linux {
+#[cfg(target_os = "windows")]
+mod platform {
+    use std::time::{Duration, Instant};
+
+    use tauri::{AppHandle, Emitter, Manager};
+    use windows::Foundation::{TimeSpan, TypedEventHandler, Uri};
+    use windows::Media::{
+        AutoRepeatModeChangeRequestedEventArgs, MediaPlaybackAutoRepeatMode, MediaPlaybackStatus,
+        MediaPlaybackType, PlaybackPositionChangeRequestedEventArgs,
+        ShuffleEnabledChangeRequestedEventArgs, SystemMediaTransportControls,
+        SystemMediaTransportControlsButton, SystemMediaTransportControlsButtonPressedEventArgs,
+        SystemMediaTransportControlsTimelineProperties,
+    };
+    use windows::Storage::Streams::RandomAccessStreamReference;
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
+    use windows::Win32::System::WinRT::ISystemMediaTransportControlsInterop;
+    use windows::core::{HSTRING, Ref};
+
+    use super::{MprisCommandEvent, MprisStatePayload};
+
+    const TICKS_PER_SEC: f64 = 10_000_000.0;
+
+    fn secs_to_timespan(secs: f64) -> TimeSpan {
+        let clamped = if secs.is_finite() && secs > 0.0 {
+            secs
+        } else {
+            0.0
+        };
+        TimeSpan {
+            duration: (clamped * TICKS_PER_SEC).round() as i64,
+        }
+    }
+
+    #[derive(Default)]
+    struct SmtcSnapshot {
+        track_id: Option<String>,
+        title: Option<String>,
+        artist: Option<String>,
+        album: Option<String>,
+        art_url: Option<String>,
+        has_track: bool,
+        is_playing: bool,
+        can_go_next: bool,
+        can_go_previous: bool,
+        shuffle: bool,
+        repeat: bool,
+        duration_secs: f64,
+        base_position_secs: f64,
+        synced_at: Option<Instant>,
+    }
+
+    impl SmtcSnapshot {
+        fn estimated_position_secs(&self) -> f64 {
+            let base = self.base_position_secs;
+            let pos = if self.is_playing
+                && let Some(at) = self.synced_at
+            {
+                base + at.elapsed().as_secs_f64()
+            } else {
+                base
+            };
+            if self.duration_secs > 0.0 {
+                pos.clamp(0.0, self.duration_secs)
+            } else {
+                pos.max(0.0)
+            }
+        }
+    }
+
+    fn apply_payload(
+        smtc: &SystemMediaTransportControls,
+        prev: &mut SmtcSnapshot,
+        payload: &MprisStatePayload,
+    ) {
+        let has_track = payload.track_id.is_some();
+        let duration_secs = if payload.duration_secs.is_finite() && payload.duration_secs > 0.0 {
+            payload.duration_secs
+        } else {
+            0.0
+        };
+        let position_secs = if payload.position_secs.is_finite() && payload.position_secs >= 0.0 {
+            if duration_secs > 0.0 {
+                payload.position_secs.min(duration_secs)
+            } else {
+                payload.position_secs
+            }
+        } else {
+            0.0
+        };
+
+        if !has_track {
+            if prev.has_track || prev.synced_at.is_none() {
+                let _ = smtc.SetPlaybackStatus(MediaPlaybackStatus::Stopped);
+                let _ = smtc.SetIsPlayEnabled(false);
+                let _ = smtc.SetIsPauseEnabled(false);
+                let _ = smtc.SetIsStopEnabled(false);
+                let _ = smtc.SetIsNextEnabled(false);
+                let _ = smtc.SetIsPreviousEnabled(false);
+                let _ = smtc.SetIsEnabled(false);
+                if let Ok(updater) = smtc.DisplayUpdater() {
+                    let _ = updater.ClearAll();
+                    let _ = updater.Update();
+                }
+                *prev = SmtcSnapshot {
+                    synced_at: Some(Instant::now()),
+                    ..SmtcSnapshot::default()
+                };
+            }
+            return;
+        }
+
+        let first_or_track_changed = prev.synced_at.is_none() || prev.track_id != payload.track_id;
+        let metadata_changed = first_or_track_changed
+            || prev.title != payload.title
+            || prev.artist != payload.artist
+            || prev.album != payload.album
+            || prev.art_url != payload.art_url;
+        let status_changed = prev.synced_at.is_none()
+            || !prev.has_track
+            || prev.is_playing != payload.is_playing;
+
+        if !prev.has_track || prev.synced_at.is_none() {
+            let _ = smtc.SetIsEnabled(true);
+            let _ = smtc.SetIsPlayEnabled(true);
+            let _ = smtc.SetIsPauseEnabled(true);
+            let _ = smtc.SetIsStopEnabled(true);
+        }
+
+        if status_changed {
+            let status = if payload.is_playing {
+                MediaPlaybackStatus::Playing
+            } else {
+                MediaPlaybackStatus::Paused
+            };
+            let _ = smtc.SetPlaybackStatus(status);
+        }
+
+        if prev.synced_at.is_none() || prev.can_go_next != payload.can_go_next {
+            let _ = smtc.SetIsNextEnabled(payload.can_go_next);
+        }
+        if prev.synced_at.is_none() || prev.can_go_previous != payload.can_go_previous {
+            let _ = smtc.SetIsPreviousEnabled(payload.can_go_previous);
+        }
+        if prev.synced_at.is_none() || prev.shuffle != payload.shuffle {
+            let _ = smtc.SetShuffleEnabled(payload.shuffle);
+        }
+        if prev.synced_at.is_none() || prev.repeat != payload.repeat {
+            let mode = if payload.repeat {
+                MediaPlaybackAutoRepeatMode::List
+            } else {
+                MediaPlaybackAutoRepeatMode::None
+            };
+            let _ = smtc.SetAutoRepeatMode(mode);
+        }
+
+        if metadata_changed && let Ok(updater) = smtc.DisplayUpdater() {
+            let _ = updater.SetType(MediaPlaybackType::Music);
+            if let Ok(music) = updater.MusicProperties() {
+                let title = payload.title.as_deref().unwrap_or("");
+                let artist = payload.artist.as_deref().unwrap_or("");
+                let album = payload.album.as_deref().unwrap_or("");
+                let _ = music.SetTitle(&HSTRING::from(title));
+                let _ = music.SetArtist(&HSTRING::from(artist));
+                let _ = music.SetAlbumTitle(&HSTRING::from(album));
+            }
+            if prev.art_url != payload.art_url || first_or_track_changed {
+                match payload.art_url.as_deref() {
+                    Some(url) if url.starts_with("http://") || url.starts_with("https://") => {
+                        if let Ok(uri) = Uri::CreateUri(&HSTRING::from(url))
+                            && let Ok(stream_ref) = RandomAccessStreamReference::CreateFromUri(&uri)
+                        {
+                            let _ = updater.SetThumbnail(&stream_ref);
+                        }
+                    }
+                    _ => {
+                        let _ = updater.SetThumbnail(None);
+                    }
+                }
+            }
+            let _ = updater.Update();
+        }
+
+        let estimated = prev.estimated_position_secs();
+        let pos_jumped = !first_or_track_changed && (position_secs - estimated).abs() > 1.5;
+        let dur_changed = (prev.duration_secs - duration_secs).abs() > 0.5;
+        let stale = prev
+            .synced_at
+            .is_none_or(|at| at.elapsed() >= Duration::from_secs(5));
+
+        if (first_or_track_changed || status_changed || dur_changed || pos_jumped || payload.seeked || stale)
+            && duration_secs > 0.0
+            && let Ok(timeline) = SystemMediaTransportControlsTimelineProperties::new()
+        {
+            let zero = TimeSpan { duration: 0 };
+            let end = secs_to_timespan(duration_secs);
+            let pos = secs_to_timespan(position_secs);
+            let _ = timeline.SetStartTime(zero);
+            let _ = timeline.SetMinSeekTime(zero);
+            let _ = timeline.SetEndTime(end);
+            let _ = timeline.SetMaxSeekTime(end);
+            let _ = timeline.SetPosition(pos);
+            let _ = smtc.UpdateTimelineProperties(&timeline);
+        }
+
+        prev.track_id = payload.track_id.clone();
+        prev.title = payload.title.clone();
+        prev.artist = payload.artist.clone();
+        prev.album = payload.album.clone();
+        prev.art_url = payload.art_url.clone();
+        prev.has_track = true;
+        prev.is_playing = payload.is_playing;
+        prev.can_go_next = payload.can_go_next;
+        prev.can_go_previous = payload.can_go_previous;
+        prev.shuffle = payload.shuffle;
+        prev.repeat = payload.repeat;
+        prev.duration_secs = duration_secs;
+        prev.base_position_secs = position_secs;
+        prev.synced_at = Some(Instant::now());
+    }
+
+    fn run_smtc_loop(app: AppHandle, hwnd_raw: isize, rx: async_channel::Receiver<MprisStatePayload>) {
+        let com_ok = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+
+        let smtc_result = (|| -> windows::core::Result<SystemMediaTransportControls> {
+            let interop: ISystemMediaTransportControlsInterop =
+                windows::core::factory::<SystemMediaTransportControls, ISystemMediaTransportControlsInterop>()?;
+            unsafe { interop.GetForWindow(HWND(hwnd_raw as _)) }
+        })();
+
+        let Ok(smtc) = smtc_result else {
+            if com_ok {
+                unsafe { CoUninitialize() };
+            }
+            return;
+        };
+
+        let app_btn = app.clone();
+        let btn_handler = TypedEventHandler::<
+            SystemMediaTransportControls,
+            SystemMediaTransportControlsButtonPressedEventArgs,
+        >::new(move |_, args: Ref<'_, SystemMediaTransportControlsButtonPressedEventArgs>| {
+            if let Some(args) = args.as_ref()
+                && let Ok(button) = args.Button()
+            {
+                let cmd = match button {
+                    SystemMediaTransportControlsButton::Play => Some(MprisCommandEvent::Play),
+                    SystemMediaTransportControlsButton::Pause => Some(MprisCommandEvent::Pause),
+                    SystemMediaTransportControlsButton::Stop => Some(MprisCommandEvent::Stop),
+                    SystemMediaTransportControlsButton::Next => Some(MprisCommandEvent::Next),
+                    SystemMediaTransportControlsButton::Previous => {
+                        Some(MprisCommandEvent::Previous)
+                    }
+                    _ => None,
+                };
+                if let Some(cmd) = cmd {
+                    let _ = app_btn.emit("mpris:command", cmd);
+                }
+            }
+            Ok(())
+        });
+        let btn_token = smtc.ButtonPressed(&btn_handler).ok();
+
+        let app_pos = app.clone();
+        let pos_handler = TypedEventHandler::<
+            SystemMediaTransportControls,
+            PlaybackPositionChangeRequestedEventArgs,
+        >::new(move |_, args: Ref<'_, PlaybackPositionChangeRequestedEventArgs>| {
+            if let Some(args) = args.as_ref()
+                && let Ok(span) = args.RequestedPlaybackPosition()
+            {
+                let position_secs = (span.duration as f64 / TICKS_PER_SEC).max(0.0);
+                let _ = app_pos.emit("mpris:command", MprisCommandEvent::SeekTo { position_secs });
+            }
+            Ok(())
+        });
+        let pos_token = smtc.PlaybackPositionChangeRequested(&pos_handler).ok();
+
+        let app_shuf = app.clone();
+        let shuf_handler = TypedEventHandler::<
+            SystemMediaTransportControls,
+            ShuffleEnabledChangeRequestedEventArgs,
+        >::new(move |_, args: Ref<'_, ShuffleEnabledChangeRequestedEventArgs>| {
+            if let Some(args) = args.as_ref()
+                && let Ok(shuffle) = args.RequestedShuffleEnabled()
+            {
+                let _ = app_shuf.emit("mpris:command", MprisCommandEvent::SetShuffle { shuffle });
+            }
+            Ok(())
+        });
+        let shuf_token = smtc.ShuffleEnabledChangeRequested(&shuf_handler).ok();
+
+        let app_rep = app.clone();
+        let rep_handler = TypedEventHandler::<
+            SystemMediaTransportControls,
+            AutoRepeatModeChangeRequestedEventArgs,
+        >::new(move |_, args: Ref<'_, AutoRepeatModeChangeRequestedEventArgs>| {
+            if let Some(args) = args.as_ref()
+                && let Ok(mode) = args.RequestedAutoRepeatMode()
+            {
+                let repeat = mode != MediaPlaybackAutoRepeatMode::None;
+                let _ = app_rep.emit("mpris:command", MprisCommandEvent::SetRepeat { repeat });
+            }
+            Ok(())
+        });
+        let rep_token = smtc.AutoRepeatModeChangeRequested(&rep_handler).ok();
+
+        let mut snapshot = SmtcSnapshot::default();
+        while let Ok(payload) = rx.recv_blocking() {
+            apply_payload(&smtc, &mut snapshot, &payload);
+        }
+
+        if let Some(token) = btn_token {
+            let _ = smtc.RemoveButtonPressed(token);
+        }
+        if let Some(token) = pos_token {
+            let _ = smtc.RemovePlaybackPositionChangeRequested(token);
+        }
+        if let Some(token) = shuf_token {
+            let _ = smtc.RemoveShuffleEnabledChangeRequested(token);
+        }
+        if let Some(token) = rep_token {
+            let _ = smtc.RemoveAutoRepeatModeChangeRequested(token);
+        }
+        let _ = smtc.SetIsEnabled(false);
+
+        if com_ok {
+            unsafe { CoUninitialize() };
+        }
+    }
+
+    pub struct MprisHandle {
+        tx: async_channel::Sender<MprisStatePayload>,
+    }
+
+    impl MprisHandle {
+        pub fn start(app: AppHandle) -> Self {
+            let (tx, rx) = async_channel::unbounded::<MprisStatePayload>();
+            let hwnd_raw = app
+                .get_webview_window("main")
+                .and_then(|win| win.hwnd().ok())
+                .map(|hwnd| hwnd.0 as isize);
+
+            if let Some(hwnd_raw) = hwnd_raw {
+                let _ = std::thread::Builder::new()
+                    .name("gyro-win-smtc".into())
+                    .spawn(move || run_smtc_loop(app, hwnd_raw, rx));
+            }
+
+            Self { tx }
+        }
+
+        pub fn sync(&self, payload: MprisStatePayload) {
+            let _ = self.tx.try_send(payload);
+        }
+    }
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+mod platform {
     use tauri::AppHandle;
 
     use super::MprisStatePayload;
@@ -584,7 +946,7 @@ mod linux {
     }
 }
 
-pub use linux::MprisHandle;
+pub use platform::MprisHandle;
 
 #[tauri::command]
 pub fn mpris_sync_state(state: State<'_, MprisHandle>, payload: MprisStatePayload) {

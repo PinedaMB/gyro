@@ -2,10 +2,10 @@ import { isTauriRuntime } from "./api";
 import { DEFAULT_EQ_SETTINGS, EQ_FREQUENCIES, type EqSettings } from "./equalizer";
 import type { Track } from "./types";
 
-function usesNativeLinuxMpris(): boolean {
+function usesNativeDesktopMediaControls(): boolean {
   if (!isTauriRuntime() || typeof navigator === "undefined") return false;
   const ua = navigator.userAgent || "";
-  return /Linux/i.test(ua) && !/Android/i.test(ua);
+  return /Linux|Windows/i.test(ua) && !/Android/i.test(ua);
 }
 
 export interface AudioCallbacks {
@@ -585,7 +585,7 @@ export class DualDeckAudioEngine {
   }
 
   private setMediaSessionPlaybackState(state: MediaSessionPlaybackState): void {
-    if (usesNativeLinuxMpris()) return;
+    if (usesNativeDesktopMediaControls()) return;
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     try {
       navigator.mediaSession.playbackState = state;
@@ -594,7 +594,7 @@ export class DualDeckAudioEngine {
   }
 
   private syncMediaSessionPosition(position: number, duration: number, playbackRate: number): void {
-    if (usesNativeLinuxMpris()) return;
+    if (usesNativeDesktopMediaControls()) return;
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     if (typeof navigator.mediaSession.setPositionState !== "function") return;
     if (!Number.isFinite(duration) || duration <= 0) return;
@@ -614,7 +614,7 @@ export class DualDeckAudioEngine {
     action: MediaSessionAction,
     handler: MediaSessionActionHandler | null,
   ): void {
-    if (usesNativeLinuxMpris()) return;
+    if (usesNativeDesktopMediaControls()) return;
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     try {
       navigator.mediaSession.setActionHandler(action, handler);
@@ -632,7 +632,7 @@ export class DualDeckAudioEngine {
       onSeek: (secs: number) => void;
     },
   ): void {
-    if (usesNativeLinuxMpris()) return;
+    if (usesNativeDesktopMediaControls()) return;
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     if (!track) {
       navigator.mediaSession.metadata = null;

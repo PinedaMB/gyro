@@ -376,9 +376,9 @@
   {/if}
 
   {#if player.lyricsLoading && player.currentTrack}
-    <div class="flex-1 flex flex-col gap-3.5 pt-8 px-1.5 animate-pulse" aria-busy="true">
-      {#each [72, 58, 84, 66, 48, 78, 62, 52] as w}
-        <div class="h-4 rounded-md bg-[var(--skeleton)]" style="width: {w}%;"></div>
+    <div class="flex-1 flex flex-col gap-3.5 pt-8 px-1.5" aria-busy="true">
+      {#each [72, 58, 84, 66, 48, 78, 62, 52] as w, i (i)}
+        <div class="h-4 rounded-md skeleton" style="width: {w}%;"></div>
       {/each}
     </div>
   {:else if player.lyrics.type === "Synced"}

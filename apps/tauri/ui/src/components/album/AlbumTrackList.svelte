@@ -44,15 +44,15 @@
 
 <section class="min-w-0 flex flex-col gap-3">
   {#if loading}
-    <div class="rounded-2xl bg-[var(--surface-panel)] p-2.5 divide-y divide-[var(--border-hairline)] animate-pulse" aria-busy="true">
-      {#each [0, 1, 2, 3, 4, 5, 6, 7] as _}
+    <div class="rounded-2xl bg-[var(--surface-panel)] p-2 divide-y divide-[var(--border-hairline)]" aria-busy="true">
+      {#each [48, 64, 40, 56, 70, 46, 60, 52] as w, i (i)}
         <div class="flex items-center gap-4 py-3.5 px-3">
-          <div class="w-6 h-4 rounded bg-[var(--skeleton-soft)]"></div>
-          <div class="flex-1 space-y-2">
-            <div class="h-3.5 w-48 rounded bg-[var(--skeleton)]"></div>
-            <div class="h-3 w-28 rounded bg-[var(--skeleton-soft)]"></div>
+          <div class="w-6 h-3.5 rounded skeleton-soft shrink-0"></div>
+          <div class="flex-1 min-w-0 space-y-2">
+            <div class="h-3.5 rounded-md skeleton" style="width: {w}%;"></div>
+            <div class="h-3 w-28 rounded-md skeleton-soft"></div>
           </div>
-          <div class="h-3 w-10 rounded bg-[var(--skeleton-soft)]"></div>
+          <div class="h-3 w-10 rounded skeleton-soft shrink-0"></div>
         </div>
       {/each}
     </div>

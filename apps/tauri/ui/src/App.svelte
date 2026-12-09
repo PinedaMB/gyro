@@ -185,27 +185,8 @@
     };
   });
 
-  function playerFly(node: Element) {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return { duration: 0 };
-    const phone = window.matchMedia("(width < 48rem)").matches;
-    if (phone) {
-      return fly(node, { x: 0, y: "100%", duration: 240, easing: cubicOut });
-    }
-    const docked = window.matchMedia("(width >= 64rem)").matches;
-    if (!docked) {
-      return fly(node, { x: "100%", y: 0, duration: 220, easing: cubicOut });
-    }
-    const targetWidth = (node as HTMLElement).offsetWidth || 360;
-    return {
-      duration: 240,
-      easing: cubicOut,
-      css: (t: number) =>
-        `width: ${(t * targetWidth).toFixed(1)}px; opacity: ${Math.min(1, t * 1.35).toFixed(3)}; overflow: hidden;`,
-    };
-  }
-
   let collectionMounted = $state(false);
+  let sidebarMounted = $state(false);
 
   let miniPlayerVisible = $derived(!player.sidebarOpen && Boolean(player.currentTrack));
 
@@ -241,11 +222,9 @@
     }
   });
 
-  let sidebarPreloaded = false;
   $effect(() => {
-    if (!sidebarPreloaded && player.currentTrack) {
-      sidebarPreloaded = true;
-      void import("./components/SidebarPlayer.svelte");
+    if (player.sidebarOpen || player.currentTrack) {
+      sidebarMounted = true;
     }
   });
 
@@ -304,7 +283,7 @@
         <div class="pointer-events-none absolute inset-0 ambient-surface" aria-hidden="true"></div>
         <main id="main-content" tabindex="-1" class="relative z-10 w-full h-full overflow-hidden focus:outline-none">
         {#if player.activeView.kind === "explore"}
-          <div class="w-full h-full overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y pt-[calc(3.5rem+var(--safe-top))] md:pt-0">
             {#await import("./components/ExploreView.svelte") then { default: ExploreView }}
               <ExploreView />
             {/await}
@@ -336,7 +315,7 @@
         {/if}
 
         <div
-          class="w-full h-full overflow-x-hidden scroll-y"
+          class="w-full h-full overflow-x-hidden scroll-y pt-[calc(3.5rem+var(--safe-top))] md:pt-0"
           class:hidden={player.activeView.kind !== "home"}
         >
           <HomeView />
@@ -344,7 +323,9 @@
 
         {#if collectionMounted}
           <div
-            class="w-full h-full overflow-x-hidden scroll-y"
+            class="w-full h-full overflow-x-hidden scroll-y {player.activeView.kind === 'collection' && player.activeView.sub
+              ? ''
+              : 'pt-[calc(3.5rem+var(--safe-top))] md:pt-0'}"
             class:hidden={player.activeView.kind !== "collection"}
           >
             {#await import("./components/CollectionView.svelte") then { default: CollectionView }}
@@ -362,7 +343,7 @@
         {/if}
 
         {#if player.activeView.kind === "settings"}
-          <div class="w-full h-full overflow-x-hidden scroll-y">
+          <div class="w-full h-full overflow-x-hidden scroll-y pt-[calc(3.5rem+var(--safe-top))] md:pt-0">
             {#await import("./components/SettingsView.svelte") then { default: SettingsView }}
               <SettingsView />
             {/await}
@@ -383,9 +364,15 @@
           player.closePlayerSheet();
         }}
       ></div>
+    {/if}
+
+    {#if sidebarMounted}
       <div
-        class="h-full shrink-0 {isDesktopTauri ?'absolute':'fixed'} inset-0 z-[var(--z-drawer-panel)] md:inset-y-0 md:left-auto md:right-0 lg:static lg:inset-auto lg:z-auto"
-        transition:playerFly
+        aria-hidden={!player.sidebarOpen}
+        inert={!player.sidebarOpen}
+        class="h-full shrink-0 overflow-hidden {isDesktopTauri ?'absolute':'fixed'} inset-0 z-[var(--z-drawer-panel)] md:inset-y-0 md:left-auto md:right-0 lg:static lg:inset-auto lg:z-auto transition-[transform,width,opacity] duration-250 ease-out {player.sidebarOpen
+          ? 'translate-y-0 md:translate-x-0 lg:w-[360px] xl:w-[388px] opacity-100 pointer-events-auto'
+          : 'translate-y-full md:translate-y-0 md:translate-x-full lg:translate-x-0 lg:w-0 opacity-0 pointer-events-none'}"
       >
         {#await import("./components/SidebarPlayer.svelte") then { default: SidebarPlayer }}
           <SidebarPlayer />

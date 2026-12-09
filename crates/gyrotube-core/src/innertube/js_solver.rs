@@ -61,7 +61,7 @@ impl JsChallengeSolver {
                 let js = self.get_player_js(http).await?;
                 let script = extract_sig_decipher_script(&js, &sig)
                     .ok_or_else(|| "Could not locate signature decipher function in base.js".to_string())?;
-                let decoded_sig = eval_js_sandboxed(&script, 500)?;
+                let decoded_sig = eval_js_sandboxed_async(script, 500).await?;
                 let mut parsed = reqwest::Url::parse(&base_url)
                     .map_err(|e| format!("Invalid cipher URL: {e}"))?;
                 parsed.query_pairs_mut().append_pair(&sp, &decoded_sig);
@@ -114,7 +114,7 @@ impl JsChallengeSolver {
         let js = self.get_player_js(http).await?;
         let script = extract_n_transform_script(&js, n_input)
             .ok_or_else(|| "Could not locate n-transform function in base.js".to_string())?;
-        let out = eval_js_sandboxed(&script, 500)?;
+        let out = eval_js_sandboxed_async(script, 500).await?;
         if let Ok(mut cache) = self.n_cache.write() {
             if cache.len() > 256 {
                 cache.clear();
@@ -301,6 +301,13 @@ pub(crate) fn extract_n_transform_script(base_js: &str, n_val: &str) -> Option<S
     let body = extract_balanced_block(base_js, open_brace)?;
     let n_json = serde_json::to_string(n_val).ok()?;
     Some(format!("var __ntrans=function(a){body};__ntrans({n_json});"))
+}
+
+#[cfg(feature = "js-solver")]
+async fn eval_js_sandboxed_async(script: String, timeout_ms: u64) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || eval_js_sandboxed(&script, timeout_ms))
+        .await
+        .map_err(|e| format!("QuickJS worker join failed: {e}"))?
 }
 
 #[cfg(feature = "js-solver")]

@@ -171,6 +171,8 @@
           <TrackRow
             {track}
             variant="compact"
+            showAlbum={false}
+            showFavorite={false}
             active={isCurrent}
             metaBadge={addedByName ? t("spin.added_by", { name: addedByName }) : null}
             onPlay={() => player.selectQueueIndex(i)}
@@ -204,42 +206,47 @@
     </div>
   {/if}
 
-  {#if !player.isSpinGuest}
-    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface)]">
-      <div class="min-w-0">
-        <label for="queue-autoplay-switch" class="block text-[13px] font-bold cursor-pointer">
-          {t("queue.autoplay")}
-        </label>
-        <p class="text-[11.5px] text-[var(--text-muted)] leading-snug">
-          {t("queue.autoplay_desc")}
-        </p>
-      </div>
-      <ToggleSwitch
-        id="queue-autoplay-switch"
-        checked={player.autoplayRelated}
-        ariaLabel={t("queue.autoplay")}
-        onchange={(next) => player.setAutoplay(next)}
-      />
-    </div>
-  {/if}
-
-  {#if player.suggestedTracks.length > 0}
+  {#if !player.isSpinGuest || player.suggestedTracks.length > 0}
     {@const atQueueEnd = player.currentIndex == null || player.currentIndex >= player.queue.length - 1}
-    <h4 class="text-[11.5px] font-bold uppercase tracking-wider text-[var(--text-muted)] mt-1">
-      {t("queue.suggestions")}
-    </h4>
-    <div class="track-list">
-      {#each player.suggestedTracks as track, idx (track.id)}
-        <TrackRow
-          {track}
-          variant="compact"
-          metaBadge={idx === 0 && player.autoplayRelated && !player.isSpinGuest && atQueueEnd
-            ? t("queue.up_next_auto")
-            : null}
-          onAddToQueue={() => player.enqueueSuggestedTrack(track)}
-          onPlay={() => player.playSingleTrack(track, t("queue.suggestions"))}
-        />
-      {/each}
+    <div class="pt-3.5 mt-1 border-t border-[var(--border-hairline)] space-y-2.5">
+      <div class="flex items-center justify-between gap-3 px-0.5">
+        <div class="min-w-0">
+          <h4 class="text-[11.5px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+            {player.suggestedTracks.length > 0 ? t("queue.suggestions") : t("queue.autoplay")}
+          </h4>
+          {#if !player.isSpinGuest}
+            <label for="queue-autoplay-switch" class="block text-[11.5px] text-[var(--text-muted)]/75 leading-snug cursor-pointer truncate">
+              {t("queue.autoplay")}
+            </label>
+          {/if}
+        </div>
+        {#if !player.isSpinGuest}
+          <ToggleSwitch
+            id="queue-autoplay-switch"
+            checked={player.autoplayRelated}
+            ariaLabel={t("queue.autoplay")}
+            onchange={(next) => player.setAutoplay(next)}
+          />
+        {/if}
+      </div>
+
+      {#if player.suggestedTracks.length > 0}
+        <div class="track-list">
+          {#each player.suggestedTracks as track, idx (track.id)}
+            <TrackRow
+              {track}
+              variant="compact"
+              showAlbum={false}
+              showFavorite={false}
+              metaBadge={idx === 0 && player.autoplayRelated && !player.isSpinGuest && atQueueEnd
+                ? t("queue.up_next_auto")
+                : null}
+              onAddToQueue={() => player.enqueueSuggestedTrack(track)}
+              onPlay={() => player.playSingleTrack(track, t("queue.suggestions"))}
+            />
+          {/each}
+        </div>
+      {/if}
     </div>
   {/if}
 </div>

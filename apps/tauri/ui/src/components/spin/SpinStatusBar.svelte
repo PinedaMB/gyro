@@ -87,7 +87,7 @@
     transition:fly={{ y: 12, duration: 180, easing: cubicOut }}
     role="status"
     aria-live="polite"
-    class="relative z-30 shrink-0 w-full px-3 sm:px-5 h-10 flex items-center justify-between gap-2.5 text-[12px] font-medium select-none transition-colors backdrop-blur-md border-t {isReconnecting ?'bg-[var(--gold-soft)] text-[var(--text)]':'bg-[var(--bg-sidebar)]/95 text-[var(--text)] border-transparent'}"
+    class="relative z-30 shrink-0 w-full px-3 sm:px-5 h-10 flex items-center justify-between gap-2 text-[12px] font-medium select-none transition-colors backdrop-blur-md border-t {isReconnecting ? 'bg-[var(--gold-soft)] text-[var(--text)] border-transparent' : 'bg-[var(--bg-sidebar)]/95 text-[var(--text)] border-[var(--border-hairline)]'}"
     style={isReconnecting
       ? undefined
       : "background-image: linear-gradient(90deg, rgba(var(--accent-rgb), 0.16) 0%, rgba(var(--accent-rgb), 0.05) 48%, transparent 100%);"}
@@ -151,64 +151,68 @@
       {#if player.currentTrack && !isReconnecting}
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors"
+          class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-2xs sm:text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors"
           title={t("spin.card_title")}
           aria-label={t("spin.card_title")}
           onclick={() => player.openSpinCard()}
         >
-          <Share2 size={12} class="text-[var(--accent-bright)]" />
-          <span class="hidden sm:inline">{t("spin.card_btn")}</span>
+          <Share2 size={12} class="text-[var(--accent-bright)] shrink-0" />
+          <span>{t("spin.card_btn")}</span>
         </button>
       {/if}
       {#if player.isSpinGuest}
         {#if player.spinRemoteConn.status === "connected"}
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors"
+            class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-2xs sm:text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors"
             title={t("spin.resync")}
             aria-label={t("spin.resync")}
             onclick={() => void player.requestSpinResync()}
           >
-            <RefreshCw size={12} />
-            <span class="hidden sm:inline">{t("spin.resync_short")}</span>
+            <RefreshCw size={12} class="shrink-0" />
+            <span>{t("spin.resync_short")}</span>
           </button>
         {/if}
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--danger)]/15 hover:text-[var(--danger-text)] text-[var(--text-muted)] transition-colors"
+          class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-2xs sm:text-[11.5px] font-semibold bg-[var(--danger)]/18 hover:bg-[var(--danger)]/28 text-[var(--danger-text)] transition-colors"
           title={t("spin.leave_room")}
           aria-label={t("spin.leave_room")}
           onclick={() => void handleStopOrLeave()}
         >
-          <LogOut size={12} />
-          <span class="hidden sm:inline">{t("spin.disconnect_btn")}</span>
+          <LogOut size={12} class="shrink-0" />
+          <span>{t("spin.disconnect_btn")}</span>
         </button>
       {:else}
         <button
           type="button"
           disabled={togglingControls}
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)] transition-colors disabled:opacity-50"
+          class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-2xs sm:text-[11.5px] font-semibold transition-colors disabled:opacity-50 {player.spinStatus.allow_controls
+            ? 'bg-[var(--accent-soft)] text-[var(--accent-bright)]'
+            : 'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)]'}"
           title={t("spin.allow_controls")}
           aria-label={t("spin.allow_controls")}
           onclick={() => void toggleAllowControls()}
         >
           {#if player.spinStatus.allow_controls}
-            <Unlock size={12} class="text-[var(--accent-bright)]" />
+            <Unlock size={12} class="shrink-0" />
+            <span class="sm:hidden">Control</span>
             <span class="hidden sm:inline">{t("spin.controls_shared")}</span>
           {:else}
-            <Lock size={12} class="text-[var(--text-muted)]" />
+            <Lock size={12} class="shrink-0" />
+            <span class="sm:hidden">Control</span>
             <span class="hidden sm:inline">{t("spin.controls_off")}</span>
           {/if}
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11.5px] font-bold bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] transition-colors"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full text-2xs sm:text-[11.5px] font-bold bg-[var(--danger)]/18 hover:bg-[var(--danger)]/28 text-[var(--danger-text)] transition-colors"
           title={t("spin.stop_btn")}
           aria-label={t("spin.stop_btn")}
           onclick={() => void handleStopOrLeave()}
         >
-          <LogOut size={12} />
-          <span class="hidden sm:inline">{t("spin.stop_btn")}</span>
+          <LogOut size={12} class="shrink-0" />
+          <span>{t("spin.stop_btn")}</span>
         </button>
       {/if}
     </div>

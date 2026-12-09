@@ -159,29 +159,54 @@
         </div>
       {/if}
       {#if loading}
-        <div class="space-y-6 animate-pulse pt-2" aria-busy="true">
-          <div class="h-5 w-40 rounded bg-[var(--skeleton)]"></div>
-          <div class="divide-y divide-[var(--border)]">
-            {#each [0, 1, 2, 3, 4] as _}
-              <div class="flex items-center gap-4 py-3">
-                <div class="w-9 h-9 rounded-[6px] bg-[var(--skeleton)]"></div>
-                <div class="flex-1 space-y-2">
-                  <div class="h-3.5 w-48 rounded bg-[var(--skeleton)]"></div>
-                  <div class="h-3 w-32 rounded bg-[var(--skeleton-soft)]"></div>
-                </div>
-                <div class="h-3 w-28 rounded bg-[var(--skeleton-soft)] hidden lg:block"></div>
-                <div class="h-3 w-10 rounded bg-[var(--skeleton-soft)]"></div>
+        <div class="space-y-8 pt-2" aria-busy="true">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-7 items-stretch">
+            <div class="lg:col-span-7 space-y-3">
+              <div class="h-5 w-36 rounded-lg skeleton"></div>
+              <div class="rounded-2xl bg-[var(--surface-panel)] p-2 divide-y divide-[var(--border-hairline)]">
+                {#each [58, 44, 68, 52, 62] as w, i (i)}
+                  <div class="flex items-center gap-3.5 px-2.5 py-2.5">
+                    <div class="w-4 h-3.5 rounded skeleton-soft shrink-0"></div>
+                    <div class="w-10 h-10 rounded-[9px] skeleton shrink-0"></div>
+                    <div class="flex-1 min-w-0 space-y-2">
+                      <div class="h-3.5 rounded-md skeleton" style="width: {w}%;"></div>
+                      <div class="h-3 w-28 rounded-md skeleton-soft"></div>
+                    </div>
+                    <div class="h-3 w-10 rounded skeleton-soft shrink-0"></div>
+                  </div>
+                {/each}
               </div>
-            {/each}
+            </div>
+
+            <div class="lg:col-span-5 flex flex-col gap-3">
+              <div class="h-5 w-40 rounded-lg skeleton"></div>
+              <div class="flex-1 rounded-2xl bg-[var(--surface-panel)] p-6 flex flex-col justify-between gap-6">
+                <div class="flex items-center gap-5">
+                  <div class="w-24 h-24 rounded-xl skeleton shrink-0"></div>
+                  <div class="flex-1 space-y-2.5">
+                    <div class="h-5 w-16 rounded-full skeleton-soft"></div>
+                    <div class="h-5 w-4/5 rounded-lg skeleton"></div>
+                    <div class="h-3.5 w-24 rounded-md skeleton-soft"></div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <div class="h-10 w-32 rounded-full skeleton"></div>
+                  <div class="h-10 w-24 rounded-full skeleton-soft"></div>
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="pt-4 space-y-3">
-            <div class="h-5 w-36 rounded bg-[var(--skeleton)]"></div>
+
+          <div class="space-y-3.5">
+            <div class="h-5 w-36 rounded-lg skeleton"></div>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">
-              {#each [0, 1, 2, 3, 4] as _}
+              {#each [76, 62, 82, 68, 72] as w, i (i)}
                 <div class="space-y-2.5">
-                  <div class="aspect-square w-full rounded-xl bg-[var(--skeleton)]"></div>
-                  <div class="h-3.5 w-4/5 rounded bg-[var(--skeleton)]"></div>
-                  <div class="h-3 w-1/2 rounded bg-[var(--skeleton-soft)]"></div>
+                  <div class="aspect-square w-full rounded-2xl skeleton"></div>
+                  <div class="space-y-1.5 px-0.5">
+                    <div class="h-3.5 rounded-md skeleton" style="width: {w}%;"></div>
+                    <div class="h-3 w-1/2 rounded-md skeleton-soft"></div>
+                  </div>
                 </div>
               {/each}
             </div>

@@ -10,8 +10,15 @@
 
   type FilterTab = "all" | "songs" | "albums" | "artists" | "playlists";
 
-  let { results }: { results: SearchResults } = $props();
-  let filter = $state<FilterTab>("all");
+  let {
+    results,
+    filter = $bindable<FilterTab>("all"),
+    hideMobileFilterBar = false,
+  }: {
+    results: SearchResults;
+    filter?: FilterTab;
+    hideMobileFilterBar?: boolean;
+  } = $props();
   let filterBarEl = $state<HTMLDivElement | null>(null);
   let lastResults: SearchResults | null = null;
 
@@ -50,7 +57,7 @@
   });
 </script>
 
-<div bind:this={filterBarEl} class="flex flex-wrap items-center gap-2 mb-6">
+<div bind:this={filterBarEl} class="{hideMobileFilterBar ? 'hidden md:flex' : 'flex'} flex-wrap items-center gap-2 mb-6">
   <button
     type="button"
     class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors active:scale-95"

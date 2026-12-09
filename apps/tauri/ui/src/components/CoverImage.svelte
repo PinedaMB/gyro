@@ -206,7 +206,15 @@
   .cover-skeleton {
     position: absolute;
     inset: 0;
-    background: var(--skeleton);
+    background-color: var(--skeleton);
+    background-image: linear-gradient(
+      100deg,
+      var(--skeleton) 30%,
+      var(--skeleton-highlight) 50%,
+      var(--skeleton) 70%
+    );
+    background-size: 240% 100%;
+    animation: skeleton-shimmer 1.65s ease-in-out infinite;
   }
 
   .cover-fallback {

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PanelRight, PartyPopper, Search, Settings } from "lucide-svelte";
+  import { PartyPopper, Settings } from "lucide-svelte";
   import { t } from "../../lib/i18n.svelte";
   import { player } from "../../lib/stores/player.svelte";
   import SpinIcon from "../icons/SpinIcon.svelte";
@@ -18,29 +18,18 @@
 </script>
 
 <div class="justify-self-end flex items-center gap-2 shrink-0">
-  <button
-    type="button"
-    disabled={player.isOffline}
-    class="icon-btn w-9 h-9 md:hidden"
-    title={t("header.search_placeholder")}
-    aria-label={t("header.search_placeholder")}
-    onclick={() => player.openSearch()}
-  >
-    <Search size={19} />
-  </button>
-
   <div class="flex items-center gap-1.5 sm:gap-2">
     <button
       type="button"
       disabled={player.isOffline && !spinLive}
-      class="relative inline-flex items-center justify-center gap-1.5 h-9 md:h-8 px-2.5 md:px-3 rounded-full text-[12.5px] font-semibold transition-[transform,background-color,border-color,color] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed {player.spinOpen || spinLive ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
+      class="relative inline-flex items-center justify-center gap-1.5 h-9 md:h-8 px-2.5 md:px-3 rounded-full text-[12.5px] font-semibold transition-[transform,background-color,border-color,color] active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed {player.spinOpen || spinLive ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-[var(--bg-elevated)]/80 backdrop-blur-md ring-1 ring-[var(--border-strong)]/40 md:ring-0 md:backdrop-blur-none md:bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text)]'}"
       title={spinTitle}
       aria-label={spinTitle}
       aria-pressed={player.spinOpen}
       onclick={() => player.toggleSpin()}
     >
       <SpinIcon size={15} spinning={spinLive} />
-      <span class="hidden sm:inline">SPIN</span>
+      <span>SPIN</span>
       {#if spinLive}
         <span
           class="w-2 h-2 rounded-full bg-[var(--gold-bright)] ring-2 ring-[var(--bg-elevated)] absolute -top-0.5 -right-0.5 animate-pulse"
@@ -64,7 +53,7 @@
 
   <button
     type="button"
-    class="icon-btn w-9 h-9 md:hidden"
+    class="icon-btn w-9 h-9 md:hidden bg-[var(--bg-elevated)]/80 backdrop-blur-md ring-1 ring-[var(--border-strong)]/40"
     class:active={player.activeView.kind === "settings"}
     title={t("header.settings")}
     aria-label={t("header.settings")}
@@ -72,21 +61,6 @@
     onclick={() => player.openSettings()}
   >
     <Settings size={18} />
-  </button>
-
-  <span class="hidden md:block w-px h-4 bg-[var(--border-strong)]/60 mx-0.5" aria-hidden="true"></span>
-
-  <button
-    type="button"
-    class="hidden md:inline-flex items-center justify-center w-8 h-8 rounded-lg transition-[transform,background-color,border-color,color] active:scale-95 {player.sidebarOpen ?'bg-[var(--accent-soft)] text-[var(--accent-bright)]':'bg-transparent text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]'}"
-    title={t("header.toggle_sidebar")}
-    aria-label={t("header.toggle_sidebar")}
-    aria-expanded={player.sidebarOpen}
-    onclick={() => {
-      player.togglePlayerSheet();
-    }}
-  >
-    <PanelRight size={17} />
   </button>
 
   <WindowControls />

@@ -112,18 +112,6 @@
     return out;
   });
 
-  let shortcutTrackIds = $derived.by<Set<string>>(() => {
-    let usedSlots = (player.favorites.length > 0 ? 1 : 0) + player.sortedUserPlaylists.length;
-    const ids = new Set<string>();
-    for (const tr of player.recentTracks) {
-      if (usedSlots >= 6) break;
-      if (ids.has(tr.id)) continue;
-      ids.add(tr.id);
-      usedSlots += 1;
-    }
-    return ids;
-  });
-
   let hasPersonalLibrary = $derived(
     player.recentTracks.length > 0 ||
       player.favorites.length > 0 ||
@@ -178,7 +166,8 @@
   });
 
   let quickPickTracks = $derived.by<Track[]>(() => {
-    const seen = new Set<string>(shortcutTrackIds);
+    const seen = new Set<string>();
+    if (player.currentTrack?.id) seen.add(player.currentTrack.id);
     const out: Track[] = [];
     const add = (tr: Track) => {
       if (out.length >= 9 || seen.has(tr.id)) return;
@@ -344,14 +333,16 @@
         <HomeOnRepeat />
 
         {#if seedTrack && relatedLoading && !relatedFeed}
-          <section class="mt-6 space-y-3 animate-pulse" aria-busy="true">
-            <div class="h-5 w-56 rounded-md bg-[var(--skeleton)]"></div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              {#each [0, 1, 2, 3, 4] as k (k)}
-                <div class="space-y-2 p-2">
-                  <div class="aspect-square rounded-xl bg-[var(--skeleton)]"></div>
-                  <div class="h-3.5 w-4/5 rounded bg-[var(--skeleton)]"></div>
-                  <div class="h-3 w-3/5 rounded bg-[var(--skeleton)]"></div>
+          <section class="mt-6 space-y-3.5" aria-busy="true">
+            <div class="h-5 w-56 rounded-lg skeleton"></div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+              {#each [78, 64, 82, 70, 74] as w, k (k)}
+                <div class="space-y-2.5">
+                  <div class="aspect-square rounded-2xl skeleton"></div>
+                  <div class="space-y-1.5 px-0.5">
+                    <div class="h-3.5 rounded-md skeleton" style="width: {w}%;"></div>
+                    <div class="h-3 w-3/5 rounded-md skeleton-soft"></div>
+                  </div>
                 </div>
               {/each}
             </div>

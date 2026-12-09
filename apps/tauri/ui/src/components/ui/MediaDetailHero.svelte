@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { ArrowLeft, Play } from "lucide-svelte";
+  import { ArrowLeft, ChevronRight, Play } from "lucide-svelte";
   import type { Snippet } from "svelte";
   import { t } from "../../lib/i18n.svelte";
 
   interface Props {
     title: string;
     eyebrow?: string | null;
+    onEyebrowClick?: () => void;
     description?: string | null;
     badge: string;
     badgeTone?: "accent" | "neutral";
@@ -25,6 +26,7 @@
   let {
     title,
     eyebrow = null,
+    onEyebrowClick,
     description = null,
     badge,
     badgeTone = "accent",
@@ -60,9 +62,21 @@
   </div>
 
   {#if eyebrow}
-    <span class="text-[12.5px] sm:text-[13px] font-semibold text-[var(--text-muted)] truncate max-w-full">
-      {eyebrow}
-    </span>
+    {#if onEyebrowClick}
+      <button
+        type="button"
+        class="inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full text-[13px] font-semibold text-[var(--text)]/90 hover:text-[var(--accent-bright)] active:scale-95 transition-colors max-w-full"
+        title={t("ctx.go_artist")}
+        onclick={onEyebrowClick}
+      >
+        <span class="truncate">{eyebrow}</span>
+        <ChevronRight size={14} class="shrink-0 opacity-60" />
+      </button>
+    {:else}
+      <span class="text-[12.5px] sm:text-[13px] font-semibold text-[var(--text-muted)] truncate max-w-full">
+        {eyebrow}
+      </span>
+    {/if}
   {/if}
 
   {@render artwork()}
@@ -84,7 +98,7 @@
       </span>
       {#if loadingMeta}
         <span>·</span>
-        <span class="inline-block h-3.5 w-20 rounded bg-[var(--skeleton)] animate-pulse" aria-hidden="true"></span>
+        <span class="inline-block h-3.5 w-20 rounded-md skeleton" aria-hidden="true"></span>
       {:else if metaText}
         <span>·</span>
         <span class="numeric">{metaText}</span>

@@ -124,13 +124,15 @@
       <h2 class="section-title">{t("home.stations_title")}</h2>
       {#if player.activeView.kind !== "explore"}
         <button
-          class="shrink-0 text-[12.5px] font-semibold text-[var(--accent-bright)] hover:underline"
+          type="button"
+          class="shrink-0 inline-flex items-center gap-1 text-[12.5px] font-semibold text-[var(--accent-bright)] hover:underline"
           onclick={() => {
             player.clearSearch();
             player.navigateTab("explore");
           }}
         >
-          {t("home.see_all")}
+          <span>{t("home.see_all")}</span>
+          <ArrowRight size={14} aria-hidden="true" />
         </button>
       {/if}
     </div>

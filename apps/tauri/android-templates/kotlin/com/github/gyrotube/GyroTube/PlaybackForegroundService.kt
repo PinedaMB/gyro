@@ -13,6 +13,8 @@ import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.MediaSession
@@ -30,6 +32,11 @@ import java.util.concurrent.Executors
 class PlaybackForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var mediaSession: MediaSession? = null
+    private var audioManager: AudioManager? = null
+    private var audioFocusRequest: AudioFocusRequest? = null
+    private var hasAudioFocus = false
+    private var isDucked = false
+    private var resumeOnFocusGain = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private val artExecutor = Executors.newSingleThreadExecutor()
 
@@ -46,7 +53,52 @@ class PlaybackForegroundService : Service() {
     private val becomingNoisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && currentPlaying) {
+                resumeOnFocusGain = false
                 onMediaAction?.invoke("pause")
+            }
+        }
+    }
+
+    private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_LOSS -> {
+                hasAudioFocus = false
+                resumeOnFocusGain = false
+                if (isDucked) {
+                    isDucked = false
+                    onMediaAction?.invoke("unduck")
+                }
+                if (currentPlaying) {
+                    onMediaAction?.invoke("pause")
+                }
+                abandonAudioFocus()
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                if (currentPlaying) {
+                    resumeOnFocusGain = true
+                    onMediaAction?.invoke("pause")
+                }
+            }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                if (currentPlaying && !isDucked) {
+                    isDucked = true
+                    onMediaAction?.invoke("duck")
+                }
+            }
+            AudioManager.AUDIOFOCUS_GAIN -> {
+                hasAudioFocus = true
+                if (isDucked) {
+                    isDucked = false
+                    onMediaAction?.invoke("unduck")
+                }
+                if (resumeOnFocusGain) {
+                    resumeOnFocusGain = false
+                    if (!currentPlaying) {
+                        cancelPendingDetach()
+                        isPlaybackActive = true
+                        onMediaAction?.invoke("play")
+                    }
+                }
             }
         }
     }
@@ -82,6 +134,7 @@ class PlaybackForegroundService : Service() {
         super.onCreate()
         isRunning = true
         createNotificationChannel()
+        audioManager = getSystemService(AudioManager::class.java)
         val pm = getSystemService(PowerManager::class.java)
         wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Gyro::PlaybackWakeLock")?.apply {
             setReferenceCounted(false)
@@ -100,6 +153,12 @@ class PlaybackForegroundService : Service() {
 
                 override fun onStop() {
                     cancelPendingDetach()
+                    resumeOnFocusGain = false
+                    if (isDucked) {
+                        isDucked = false
+                        onMediaAction?.invoke("unduck")
+                    }
+                    abandonAudioFocus()
                     isPlaybackActive = false
                     onMediaAction?.invoke("pause")
                     stopForeground(STOP_FOREGROUND_REMOVE)
@@ -190,11 +249,17 @@ class PlaybackForegroundService : Service() {
 
         if (currentPlaying) {
             cancelPendingDetach()
+            resumeOnFocusGain = false
             isPlaybackActive = true
+            requestAudioFocus()
             if (wakeLock?.isHeld == false) {
                 wakeLock?.acquire(4 * 60 * 60 * 1000L)
             }
         } else {
+            if (isDucked) {
+                isDucked = false
+                onMediaAction?.invoke("unduck")
+            }
             scheduleDetach()
         }
 
@@ -206,11 +271,51 @@ class PlaybackForegroundService : Service() {
         pendingDetachRunnable = null
     }
 
+    private fun requestAudioFocus() {
+        if (hasAudioFocus) return
+        val am = audioManager ?: return
+        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val attrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attrs)
+                .setAcceptsDelayedFocusGain(true)
+                .setWillPauseWhenDucked(true)
+                .setOnAudioFocusChangeListener(audioFocusListener, mainHandler)
+                .build()
+            audioFocusRequest = req
+            am.requestAudioFocus(req)
+        } else {
+            @Suppress("DEPRECATION")
+            am.requestAudioFocus(
+                audioFocusListener,
+                AudioManager.STREAM_MUSIC,
+                AudioManager.AUDIOFOCUS_GAIN
+            )
+        }
+        hasAudioFocus = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    }
+
+    private fun abandonAudioFocus() {
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            audioFocusRequest?.let { am.abandonAudioFocusRequest(it) }
+            audioFocusRequest = null
+        } else {
+            @Suppress("DEPRECATION")
+            am.abandonAudioFocus(audioFocusListener)
+        }
+        hasAudioFocus = false
+    }
+
     private fun scheduleDetach() {
         cancelPendingDetach()
         val r = Runnable {
             pendingDetachRunnable = null
-            if (!currentPlaying) {
+            if (!currentPlaying && !resumeOnFocusGain) {
+                abandonAudioFocus()
                 isPlaybackActive = false
                 if (wakeLock?.isHeld == true) {
                     wakeLock?.release()
@@ -374,6 +479,12 @@ class PlaybackForegroundService : Service() {
 
     override fun onDestroy() {
         cancelPendingDetach()
+        resumeOnFocusGain = false
+        if (isDucked) {
+            isDucked = false
+            onMediaAction?.invoke("unduck")
+        }
+        abandonAudioFocus()
         isPlaybackActive = false
         isRunning = false
         if (noisyReceiverRegistered) {

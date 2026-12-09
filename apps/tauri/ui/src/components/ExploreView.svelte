@@ -11,7 +11,6 @@
   import ExploreGenresGrid from "./explore/ExploreGenresGrid.svelte";
   import HomeFeaturedHero from "./home/HomeFeaturedHero.svelte";
   import HomeSkeleton from "./home/HomeSkeleton.svelte";
-  import HomeStationsGrid from "./home/HomeStationsGrid.svelte";
   import HomeTrendingCharts from "./home/HomeTrendingCharts.svelte";
 
   const POPULAR_COUNTRIES: { code: string; label: string }[] = [
@@ -48,7 +47,6 @@
       : [],
   );
   let topArtists = $derived(player.homeFeed?.top_artists ?? []);
-  let stations = $derived(player.genres.slice(0, 6));
 
   onMount(() => {
     if (player.genres.length === 0 && !player.genresLoading && !player.isOffline) {
@@ -142,8 +140,6 @@
         </Carousel>
       </div>
     {/if}
-
-    <HomeStationsGrid {stations} />
 
     <ExploreGenresGrid genres={player.genres} showHeader={false} />
   {/if}

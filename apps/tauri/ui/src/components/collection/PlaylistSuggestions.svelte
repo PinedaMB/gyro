@@ -116,15 +116,15 @@
     </div>
 
     {#if loadingSuggestions && visibleSuggestions.length === 0}
-      <div class="flex flex-col gap-1">
-        {#each [0, 1, 2, 3] as idx (idx)}
-          <div class="flex items-center gap-2.5 px-2 py-1.5 animate-pulse">
-            <div class="w-10 h-10 md:w-11 md:h-11 rounded-[8px] bg-[var(--surface)] shrink-0"></div>
+      <div class="flex flex-col gap-1" aria-busy="true">
+        {#each [58, 44, 66, 52] as w, idx (idx)}
+          <div class="flex items-center gap-2.5 px-2 py-1.5">
+            <div class="w-10 h-10 md:w-11 md:h-11 rounded-[10px] skeleton shrink-0"></div>
             <div class="flex-1 min-w-0 space-y-1.5">
-              <div class="h-3.5 w-40 max-w-[60%] rounded bg-[var(--surface)]"></div>
-              <div class="h-3 w-28 max-w-[40%] rounded bg-[var(--surface)]/70"></div>
+              <div class="h-3.5 rounded-md skeleton" style="width: {w}%;"></div>
+              <div class="h-3 w-28 max-w-[40%] rounded-md skeleton-soft"></div>
             </div>
-            <div class="w-8 h-8 rounded-full bg-[var(--surface)] shrink-0"></div>
+            <div class="w-8 h-8 rounded-full skeleton-soft shrink-0"></div>
           </div>
         {/each}
       </div>

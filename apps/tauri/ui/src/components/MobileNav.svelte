@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { Compass, Home, Library } from "lucide-svelte";
+  import { Home, Library, Search } from "lucide-svelte";
   import { t } from "../lib/i18n.svelte";
   import { player } from "../lib/stores/player.svelte";
 
   let isSettings = $derived(player.activeView.kind === "settings");
-  let homeActive = $derived(!isSettings && player.activeTab === "home");
-  let exploreActive = $derived(!isSettings && player.activeTab === "explore");
-  let collectionActive = $derived(!isSettings && player.activeTab === "collection");
+  let searchActive = $derived(player.activeView.kind === "search");
+  let homeActive = $derived(!isSettings && !searchActive && player.activeTab === "home");
+  let collectionActive = $derived(!isSettings && !searchActive && player.activeTab === "collection");
 </script>
 
 <nav
@@ -31,17 +31,17 @@
 
   <button
     type="button"
-    aria-current={exploreActive ? "page" : undefined}
-    class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-2xs font-semibold transition-colors {exploreActive ?'text-[var(--accent-bright)]':'text-[var(--text-muted)]'}"
-    onclick={() => player.navigateTab("explore")}
+    aria-current={searchActive ? "page" : undefined}
+    class="flex flex-col items-center justify-center gap-0.5 min-h-[52px] py-1.5 text-2xs font-semibold transition-colors {searchActive ?'text-[var(--accent-bright)]':'text-[var(--text-muted)]'}"
+    onclick={() => player.openSearch()}
   >
     <span
       aria-hidden="true"
-      class="inline-flex items-center justify-center w-14 h-7 rounded-full transition-colors {exploreActive ?'bg-[var(--accent-soft)]':''}"
+      class="inline-flex items-center justify-center w-14 h-7 rounded-full transition-colors {searchActive ?'bg-[var(--accent-soft)]':''}"
     >
-      <Compass size={19} />
+      <Search size={19} />
     </span>
-    <span>{t("nav.explore")}</span>
+    <span>{t("nav.search")}</span>
   </button>
 
   <button

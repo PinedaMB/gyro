@@ -2,23 +2,22 @@
   import { ArrowLeft, ArrowUpLeft, Clock, Play, Search, X } from "lucide-svelte";
   import { onMount } from "svelte";
   import { api, isTauriRuntime } from "../lib/api";
-  import { colorForGenre } from "../lib/genrePalette";
   import { t } from "../lib/i18n.svelte";
   import { player } from "../lib/stores/player.svelte";
-  import type { Genre, SearchSuggestions } from "../lib/types";
+  import type { SearchSuggestions } from "../lib/types";
   import CoverImage from "./CoverImage.svelte";
   import OfflineState from "./OfflineState.svelte";
+  import ExploreGenresGrid from "./explore/ExploreGenresGrid.svelte";
   import ExploreSearchResults from "./explore/ExploreSearchResults.svelte";
   import ExploreSkeleton from "./explore/ExploreSkeleton.svelte";
 
   const EMPTY_SUGGESTIONS: SearchSuggestions = { terms: [], tracks: [], artists: [], albums: [] };
 
-  function genreColor(g: Genre): string {
-    return colorForGenre(g.name);
-  }
+  type FilterTab = "all" | "songs" | "albums" | "artists" | "playlists";
 
   let query = $state(player.searchQuery);
   let suggestions = $state<SearchSuggestions>(EMPTY_SUGGESTIONS);
+  let resultsFilter = $state<FilterTab>("all");
   let hasRichEntities = $derived(
     suggestions.artists.length > 0 ||
       suggestions.tracks.length > 0 ||
@@ -28,6 +27,21 @@
   let inputEl = $state<HTMLInputElement | null>(null);
   let debounceTimer: number | undefined;
   let suggestionReq = 0;
+
+  let showingResults = $derived(!editing && !player.searchLoading && Boolean(player.searchResults));
+  let hasActiveSearch = $derived(showingResults || player.searchLoading || query.trim().length > 0);
+
+  let mobileFilterTabs = $derived.by(() => {
+    const res = player.searchResults;
+    if (!res) return [];
+    return [
+      { id: "all" as FilterTab, label: t("explore.all"), count: 0 },
+      { id: "songs" as FilterTab, label: t("explore.songs"), count: res.tracks.length },
+      { id: "albums" as FilterTab, label: t("explore.albums"), count: res.albums.length },
+      { id: "artists" as FilterTab, label: t("explore.artists"), count: res.artists.length },
+      { id: "playlists" as FilterTab, label: t("explore.playlists"), count: res.playlists.length },
+    ];
+  });
 
   $effect(() => {
     const storeQ = player.searchQuery;
@@ -46,9 +60,6 @@
   onMount(() => {
     if (player.genres.length === 0 && !player.genresLoading && !player.isOffline) {
       void player.loadGenres();
-    }
-    if (!player.searchQuery && !player.isOffline) {
-      requestAnimationFrame(() => inputEl?.focus());
     }
     return () => {
       window.clearTimeout(debounceTimer);
@@ -108,22 +119,34 @@
 
 <div class="w-full min-h-full flex flex-col">
   <div
-    class="md:hidden sticky top-0 z-20 flex items-center gap-2 px-3 pt-[calc(0.5rem+var(--safe-top))] pb-2.5 bg-[var(--bg-elevated)] border-b border-[var(--border-hairline)]"
+    class="md:hidden pointer-events-none sticky top-0 z-20 px-3.5 pt-[calc(0.625rem+var(--safe-top))] pb-2.5"
   >
-    <button
-      type="button"
-      class="icon-btn shrink-0"
-      title={t("nav.back")}
-      aria-label={t("nav.back")}
-      onclick={() => player.goBack()}
-    >
-      <ArrowLeft size={19} />
-    </button>
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-x-0 top-0 -bottom-5 -z-10"
+      style="background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 86%, transparent) 66%, transparent 100%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);"
+    ></div>
 
     <div
-      class="flex-1 min-w-0 flex items-center gap-2 h-10 px-3.5 rounded-full bg-[var(--surface)] border border-transparent focus-within:border-[var(--accent-border)] focus-within:bg-[var(--bg)] focus-within:ring-2 focus-within:ring-[var(--accent-soft)] transition-[transform,background-color,border-color,color,box-shadow]"
+      class="pointer-events-auto w-full flex items-center gap-2 h-11 px-3.5 rounded-full bg-[var(--bg-elevated)]/88 backdrop-blur-md ring-1 ring-[var(--border-strong)]/45 shadow-card focus-within:ring-[var(--accent-border)] focus-within:bg-[var(--bg-elevated)] transition-[background-color,box-shadow]"
     >
-      <Search size={15} class="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+      {#if hasActiveSearch}
+        <button
+          type="button"
+          class="w-7 h-7 -ml-1 rounded-full inline-flex items-center justify-center text-[var(--text)] hover:bg-[var(--surface-hover)] active:scale-95 shrink-0 transition-colors"
+          title={t("nav.back")}
+          aria-label={t("nav.back")}
+          onmousedown={(e) => e.preventDefault()}
+          onclick={() => {
+            clearInput();
+            inputEl?.blur();
+          }}
+        >
+          <ArrowLeft size={17} />
+        </button>
+      {:else}
+        <Search size={16} class="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+      {/if}
       <input
         bind:this={inputEl}
         type="text"
@@ -156,6 +179,23 @@
         </button>
       {/if}
     </div>
+
+    {#if showingResults && mobileFilterTabs.length > 0}
+      <div class="pointer-events-auto search-pills-scroller flex items-center gap-1.5 overflow-x-auto pt-2.5 -mx-3.5 px-3.5">
+        {#each mobileFilterTabs as tab (tab.id)}
+          <button
+            type="button"
+            aria-pressed={resultsFilter === tab.id}
+            class="shrink-0 px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold tabular-nums transition-colors active:scale-95 {resultsFilter === tab.id
+              ? 'bg-[var(--text)] text-[var(--bg)] shadow-sm'
+              : 'bg-[var(--bg-elevated)]/85 backdrop-blur-md text-[var(--text)] ring-1 ring-[var(--border-strong)]/40 hover:bg-[var(--surface-hover)]'}"
+            onclick={() => (resultsFilter = tab.id)}
+          >
+            {tab.label}{#if tab.count}&nbsp;· {tab.count}{/if}
+          </button>
+        {/each}
+      </div>
+    {/if}
   </div>
 
   <div class="page-clamp">
@@ -164,7 +204,11 @@
     {:else if !editing && player.searchLoading}
       <ExploreSkeleton />
     {:else if !editing && player.searchResults}
-      <ExploreSearchResults results={player.searchResults} />
+      <ExploreSearchResults
+        results={player.searchResults}
+        bind:filter={resultsFilter}
+        hideMobileFilterBar={true}
+      />
     {:else if query.trim().length > 0}
       <section class="space-y-1.5">
         <h2 class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] px-1">
@@ -409,26 +453,8 @@
           </section>
         {/if}
 
-        {#if player.genres.length > 0}
-          <section class="space-y-2.5">
-            <h2 class="text-[11.5px] font-bold uppercase tracking-[0.08em] text-[var(--text-muted)] px-1">
-              {t("explore.moods_genres")}
-            </h2>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-              {#each player.genres.slice(0, 12) as g (g.id)}
-                {@const c = genreColor(g)}
-                <button
-                  type="button"
-                  class="h-11 rounded-xl overflow-hidden bg-[var(--surface-panel)] hover:bg-[var(--surface-hover)] flex items-center text-left transition-colors duration-150 active:scale-[0.98]"
-                  style="box-shadow: var(--card-shadow);"
-                  onclick={() => submit(g.name)}
-                >
-                  <span class="w-[6px] self-stretch shrink-0" style="background: {c};"></span>
-                  <span class="flex-1 px-3 text-[13px] font-semibold truncate">{g.name}</span>
-                </button>
-              {/each}
-            </div>
-          </section>
+        {#if player.genres.length > 0 || player.genresLoading}
+          <ExploreGenresGrid genres={player.genres} showHeader={false} />
         {:else if player.recentSearches.length === 0}
           <div class="min-h-[42vh] flex flex-col items-center justify-center text-center gap-3 text-[var(--text-muted)]">
             <span class="w-14 h-14 rounded-2xl bg-[var(--surface)] inline-flex items-center justify-center">
@@ -441,3 +467,12 @@
     {/if}
   </div>
 </div>
+
+<style>
+  .search-pills-scroller {
+    scrollbar-width: none;
+  }
+  .search-pills-scroller::-webkit-scrollbar {
+    display: none;
+  }
+</style>

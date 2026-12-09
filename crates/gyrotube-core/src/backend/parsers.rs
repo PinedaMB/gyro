@@ -33,10 +33,12 @@ pub(super) fn verified_music_track(
     video_id: &str,
     item: &CatalogItem,
 ) -> Result<Track, String> {
-    if item.track.id != video_id || item.kind != TrackKind::Track || item.unavailable {
-        return Err(String::from(
-            "Solo se reproducen canciones disponibles del catálogo de YouTube Music.",
-        ));
+    if item.track.id != video_id || item.unavailable {
+        return Err(tr(
+            "La pista no está disponible para reproducción.",
+            "This track is unavailable for playback.",
+        )
+        .to_owned());
     }
     Ok(item.track.clone())
 }
@@ -502,6 +504,7 @@ pub(super) fn playlist_browse_id(id: &str) -> PlaylistID<'static> {
     PlaylistID::from_raw(format!("VL{}", id.strip_prefix("VL").unwrap_or(id)))
 }
 
+#[cfg(test)]
 pub(super) fn tracks_from_ytm_playlist(items: Vec<PlaylistItem>) -> Vec<Track> {
     tracks_from_ytm_playlist_inner(items, false)
 }

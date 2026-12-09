@@ -1,2 +1,5 @@
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - hls.js@1.7.5
+  - vite@8.4.2

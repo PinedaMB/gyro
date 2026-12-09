@@ -497,9 +497,9 @@
       </div>
 
       {#if player.lyricsLoading && player.currentTrack}
-        <div class="flex-1 flex flex-col justify-center gap-5 lg:gap-6 py-8 lg:py-10 lg:pr-8 animate-pulse" aria-busy="true">
-          {#each [68, 52, 80, 60, 44, 74] as w}
-            <div class="h-6 lg:h-7 rounded-lg bg-[var(--skeleton)]" style="width: {w}%;"></div>
+        <div class="flex-1 flex flex-col justify-center gap-5 lg:gap-6 py-8 lg:py-10 lg:pr-8" aria-busy="true">
+          {#each [68, 52, 80, 60, 44, 74] as w, i (i)}
+            <div class="h-6 lg:h-7 rounded-lg skeleton" style="width: {w}%;"></div>
           {/each}
         </div>
       {:else if player.lyrics.type === "Synced"}

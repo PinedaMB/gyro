@@ -20,9 +20,6 @@ impl Backend {
     pub fn cached_track_stream(&self, track: &Track) -> Option<StreamInfo> {
         let video_id = &track.id;
         validate_video_id(video_id).ok()?;
-        if !track.is_music && self.cached_music_proof(video_id).is_none() {
-            return None;
-        }
         self.cached_url(video_id).or_else(|| self.cached_stream(video_id))
     }
 
@@ -341,25 +338,6 @@ impl Backend {
             && let Some(downloaded) = audio_cache::find(&track.id, &dl_dir)
         {
             return Ok(downloaded);
-        }
-        if !track.is_music && self.cached_music_proof(&track.id).is_none() {
-            let has_cached =
-                self.cached_stream(&track.id).is_some() || self.cached_url(&track.id).is_some();
-            if has_cached {
-                self.verify_music_track(&track.id).await?;
-            } else {
-                let (verify_res, stream_res) = tokio::join!(
-                    self.verify_music_track(&track.id),
-                    self.resolve_audio_stream(&track.id)
-                );
-                if let Err(err) = verify_res {
-                    if let Ok(mut cache) = self.stream_cache.write() {
-                        cache.remove(&track.id);
-                    }
-                    return Err(err);
-                }
-                return stream_res;
-            }
         }
         self.resolve_audio_stream(&track.id).await
     }

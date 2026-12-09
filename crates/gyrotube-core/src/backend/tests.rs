@@ -50,13 +50,13 @@ use super::parsers::*;
                 },
             ),
         );
-        assert!(backend.cached_track_stream(&track).is_none());
+        assert!(backend.cached_track_stream(&track).is_some());
         track.is_music = true;
         assert!(backend.cached_track_stream(&track).is_some());
     }
 
     #[test]
-    fn cached_url_for_a_search_result_requires_a_fresh_exact_id_proof() {
+    fn cached_url_for_a_search_result_is_reused_without_catalog_proof() {
         let backend = Backend::new();
         let track: Track = serde_json::from_value(serde_json::json!({
             "id": "timingTest_", "title": "Song", "artist": "Artist"
@@ -73,39 +73,18 @@ use super::parsers::*;
                 loudness_db: None,
             }),
         );
-        assert!(backend.cached_track_stream(&track).is_none());
-
-        let mut proof = track.clone();
-        proof.is_music = true;
-        let mut other = track.clone();
-        other.id = "anotherTest".into();
-        backend.music_proofs.write().unwrap().insert(
-            other.id.clone(),
-            (Instant::now(), other),
-        );
-        assert!(backend.cached_track_stream(&track).is_none());
-
-        backend.music_proofs.write().unwrap().insert(
-            track.id.clone(),
-            (Instant::now(), proof.clone()),
-        );
         assert_eq!(backend.cached_track_stream(&track).unwrap().url, url);
-        backend.music_proofs.write().unwrap().insert(
-            track.id.clone(),
-            (Instant::now() - MUSIC_PROOF_TTL, proof),
-        );
-        assert!(backend.cached_track_stream(&track).is_none());
     }
 
     #[tokio::test]
-    async fn cached_audio_cannot_bypass_failed_catalog_verification() {
+    async fn cached_audio_resolves_without_ytm_catalog_verification() {
         let mut backend = Backend::new();
         let dead_http = crate::tls::http_client_builder()
             .timeout(Duration::from_millis(1))
             .build()
             .unwrap();
         backend.innertube = InnerTubeClient::new(dead_http);
-        let mut track: Track = serde_json::from_value(serde_json::json!({
+        let track: Track = serde_json::from_value(serde_json::json!({
             "id":"video123456", "title":"Song", "artist":"Artist"
         }))
         .unwrap();
@@ -123,8 +102,6 @@ use super::parsers::*;
                 },
             ),
         );
-        assert!(backend.resolve_track_stream(&track).await.is_err());
-        track.is_music = true;
         assert_eq!(
             backend.resolve_track_stream(&track).await.unwrap().url,
             "https://example.com/audio"
@@ -156,9 +133,9 @@ use super::parsers::*;
             kind: TrackKind::Video,
             unavailable: false,
         };
-        assert!(verified_music_track(&claimed.id, &item).is_err());
+        assert!(verified_music_track(&claimed.id, &item).is_ok());
         item.kind = TrackKind::Episode;
-        assert!(verified_music_track(&claimed.id, &item).is_err());
+        assert!(verified_music_track(&claimed.id, &item).is_ok());
         item.kind = TrackKind::Track;
         item.unavailable = true;
         assert!(verified_music_track(&claimed.id, &item).is_err());

@@ -9,20 +9,16 @@
     MessageSquareQuote,
     Music,
     PartyPopper,
-    Pause,
-    Play,
     Radio,
-    Sparkles,
     Timer,
   } from "lucide-svelte";
   import { onDestroy } from "svelte";
   import { cubicOut } from "svelte/easing";
-  import { fly, scale } from "svelte/transition";
+  import { scale } from "svelte/transition";
   import { t } from "../lib/i18n.svelte";
   import { player } from "../lib/stores/player.svelte";
   import { formatDuration } from "../lib/types";
   import AnimatedCover from "./AnimatedCover.svelte";
-  import CoverImage from "./CoverImage.svelte";
   import SegmentedControl, { type SegmentedOption } from "./SegmentedControl.svelte";
   import SidebarPlayerControls from "./sidebar/SidebarPlayerControls.svelte";
 
@@ -34,11 +30,14 @@
   let menuOpen = $state(false);
   let startingRadio = $state(false);
 
-  let showTallBackdrop = $derived(
-    player.sidebarTab === "player" &&
-      !player.videoMode &&
-      Boolean(player.animatedCoverTallUrl),
+  let hasTallBackdrop = $derived(
+    !player.videoMode && Boolean(player.animatedCoverTallUrl),
   );
+
+  $effect(() => {
+    void player.animatedCoverTallUrl;
+    tallCoverReady = false;
+  });
 
   let modeOptions = $derived<SegmentedOption<MediaMode>[]>([
     {
@@ -114,11 +113,7 @@
     swipeTracking = false;
     swipeDownY = 0;
     if (dy > 90 || (dy > 48 && velocity > 0.45)) {
-      if (player.sidebarTab !== "player") {
-        player.sidebarTab = "player";
-      } else {
-        player.closePlayerSheet();
-      }
+      player.closePlayerSheet();
     }
   }
 
@@ -159,9 +154,11 @@
   ontouchend={handleTouchEnd}
   ontouchcancel={handleTouchEnd}
 >
-  {#if showTallBackdrop}
+  {#if hasTallBackdrop}
     <div
-      class="pointer-events-none absolute inset-x-0 top-0 h-[72%] z-0 overflow-hidden"
+      class="pointer-events-none absolute inset-x-0 top-0 h-[72%] z-0 overflow-hidden transition-[opacity,filter,transform] duration-300 {player.sidebarTab === 'player'
+        ? 'opacity-100 blur-0 scale-100'
+        : 'opacity-35 blur-xl scale-105'}"
       style="transform: translateZ(0);"
     >
       <div
@@ -172,7 +169,7 @@
         <AnimatedCover
           showStaticFallback={false}
           videoUrl={player.animatedCoverTallUrl}
-          playing={player.isPlaying && !player.partyMode}
+          playing={player.isPlaying && !player.partyMode && player.sidebarOpen}
           onReadyChange={(r) => (tallCoverReady = r)}
           class="w-full h-full"
         />
@@ -196,75 +193,29 @@
     <button
       type="button"
       class="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--surface)] hover:bg-[var(--surface-hover)] text-[var(--text-muted)] hover:text-[var(--text)] transition-all duration-[120ms] ease-out active:scale-[0.97]"
-      title={player.sidebarTab !== "player" ? t("player.tab_player") : t("player.collapse")}
-      aria-label={player.sidebarTab !== "player" ? t("player.tab_player") : t("player.collapse")}
-      onclick={() => {
-        if (player.sidebarTab !== "player") {
-          player.sidebarTab = "player";
-        } else {
-          player.closePlayerSheet();
-        }
-      }}
+      title={t("player.collapse")}
+      aria-label={t("player.collapse")}
+      onclick={() => player.closePlayerSheet()}
     >
-      {#if player.sidebarTab !== "player"}
-        <ChevronDown size={18} />
-      {:else}
-        <ChevronDown size={18} class="md:hidden" />
-        <ChevronRight size={17} class="hidden md:block" />
-      {/if}
+      <ChevronDown size={18} class="md:hidden" />
+      <ChevronRight size={17} class="hidden md:block" />
     </button>
 
     <div class="min-w-0 flex-1 flex justify-center">
-      {#if player.sidebarTab === "player"}
-        {#if player.currentTrack && player.videoFeatureEnabled}
-          <SegmentedControl
-            options={modeOptions}
-            value={player.videoMode ? "video" : "song"}
-            size="sm"
-            ariaLabel={t("player.mode_song")}
-            onchange={(mode) => player.setVideoMode(mode === "video")}
-          />
-        {:else}
-          <div class="min-w-0 flex flex-col leading-tight text-center">
-            <span class="text-2xs font-medium text-[var(--text-muted)]">{t("player.playing_from")}</span>
-            <span class="text-[12.5px] font-semibold truncate">
-              {player.sourceName === "Not playing" ? t("player.not_playing") : player.sourceName}
-            </span>
-          </div>
-        {/if}
+      {#if player.currentTrack && player.videoFeatureEnabled}
+        <SegmentedControl
+          options={modeOptions}
+          value={player.videoMode ? "video" : "song"}
+          size="sm"
+          ariaLabel={t("player.mode_song")}
+          onchange={(mode) => player.setVideoMode(mode === "video")}
+        />
       {:else}
-        <div class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-[var(--segmented-bg)]">
-          <button
-            type="button"
-            disabled={player.videoMode}
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition-colors disabled:opacity-35 {player.sidebarTab === 'lyrics'
-              ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-            onclick={() => !player.videoMode && (player.sidebarTab = "lyrics")}
-          >
-            <MessageSquareQuote size={12} />
-            <span>{t("player.tab_lyrics")}</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition-colors {player.sidebarTab === 'queue'
-              ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-            onclick={() => (player.sidebarTab = "queue")}
-          >
-            <ListMusic size={12} />
-            <span>{t("player.tab_queue")}</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold transition-colors {player.sidebarTab === 'related'
-              ? 'bg-[var(--surface-hover)] text-[var(--accent-bright)]'
-              : 'text-[var(--text-muted)] hover:text-[var(--text)]'}"
-            onclick={() => (player.sidebarTab = "related")}
-          >
-            <Sparkles size={12} />
-            <span>{t("player.tab_related")}</span>
-          </button>
+        <div class="min-w-0 flex flex-col leading-tight text-center">
+          <span class="text-2xs font-medium text-[var(--text-muted)]">{t("player.playing_from")}</span>
+          <span class="text-[12.5px] font-semibold truncate">
+            {player.sourceName === "Not playing" ? t("player.not_playing") : player.sourceName}
+          </span>
         </div>
       {/if}
     </div>
@@ -328,12 +279,8 @@
               }
             }}
           >
-            {#if startingRadio}
-              <span class="w-3.5 h-3.5 rounded-full border-2 border-current/30 border-t-current animate-spin shrink-0"></span>
-            {:else}
-              <Radio size={15} class="text-[var(--text-muted)] shrink-0" />
-            {/if}
-            <span>{t("player.start_radio")}</span>
+            <Radio size={15} class="text-[var(--text-muted)] shrink-0" />
+            <span>{t("ctx.start_radio")}</span>
           </button>
 
           <button
@@ -384,75 +331,22 @@
     </div>
   </div>
 
-  {#if (player.sidebarTab === "queue" || player.sidebarTab === "related") && player.currentTrack}
-    <div
-      transition:fly={{ y: -8, duration: 180, easing: cubicOut }}
-      class="relative z-10 shrink-0 mx-5 mb-2 px-2.5 py-2 rounded-2xl bg-[var(--surface-panel)] shadow-card flex items-center gap-2.5"
-    >
-      <button
-        type="button"
-        class="flex items-center gap-2.5 min-w-0 flex-1 text-left"
-        onclick={() => (player.sidebarTab = "player")}
-      >
-        <CoverImage
-          class="w-10 h-10 rounded-[9px] shrink-0"
-          src={player.trackCoverUrl(player.currentTrack, false)}
-          fallbackSrc={player.offlineCoverUrl(player.currentTrack.id)}
-          alt=""
-        />
-        <div class="min-w-0 flex-1">
-          <div class="text-[13px] font-bold truncate leading-tight">
-            {player.currentTrack.title}
-          </div>
-          <div class="text-[11.5px] text-[var(--text-muted)] truncate">
-            {player.currentTrack.artist}
-          </div>
-        </div>
-      </button>
-
-      <button
-        type="button"
-        class="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-[var(--accent)] hover:bg-[var(--accent-bright)] text-[var(--accent-ink,#ffffff)] transition-all duration-[120ms] ease-out active:scale-[0.97] disabled:opacity-40"
-        disabled={player.spinControlsLocked}
-        aria-label={t("player.play_pause")}
-        onclick={() => void player.togglePlay()}
-      >
-        {#if player.isPlaying}
-          <Pause size={14} fill="currentColor" />
-        {:else}
-          <Play size={14} fill="currentColor" class="translate-x-[1px]" />
-        {/if}
-      </button>
-
-      <button
-        type="button"
-        class="icon-btn w-7 h-7 shrink-0 text-[var(--text-muted)] hover:text-[var(--text)]"
-        title={t("player.tab_player")}
-        aria-label={t("player.tab_player")}
-        onclick={() => (player.sidebarTab = "player")}
-      >
-        <ChevronDown size={16} />
-      </button>
-    </div>
-  {/if}
-
   <div
     bind:this={scrollPaneEl}
-    class="relative z-10 flex-1 min-h-0 px-5 pb-4 flex flex-col {player.sidebarTab === 'lyrics' ? 'overflow-hidden' : 'scroll-y'}"
-    style="padding-bottom: calc(1rem + var(--safe-bottom));"
+    class="relative z-10 flex-1 min-h-0 px-5 flex flex-col {player.sidebarTab === 'lyrics'
+      ? 'overflow-visible pb-2'
+      : 'scroll-y'}"
+    style={player.sidebarTab === "lyrics"
+      ? undefined
+      : player.sidebarTab === "queue"
+        ? "padding-bottom: calc(5.25rem + var(--safe-bottom)); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 76px), transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 76px), transparent 100%);"
+        : "padding-bottom: calc(4.75rem + var(--safe-bottom));"}
   >
     {#if player.sidebarTab === "player"}
-      <SidebarPlayerControls
-        tallBackdropActive={showTallBackdrop && tallCoverReady}
-        onExpandTab={(tab) => (player.sidebarTab = tab)}
-      />
+      <SidebarPlayerControls tallBackdropActive={hasTallBackdrop && tallCoverReady} />
     {:else if player.sidebarTab === "lyrics"}
       {#await import("./sidebar/SidebarLyricsPane.svelte") then { default: SidebarLyricsPane }}
         <SidebarLyricsPane />
-      {/await}
-    {:else if player.sidebarTab === "related"}
-      {#await import("./sidebar/SidebarRelatedPane.svelte") then { default: SidebarRelatedPane }}
-        <SidebarRelatedPane />
       {/await}
     {:else}
       {#await import("./sidebar/SidebarQueuePane.svelte") then { default: SidebarQueuePane }}
@@ -460,4 +354,51 @@
       {/await}
     {/if}
   </div>
+
+  <nav
+    class="flex justify-center px-4 {player.sidebarTab === 'lyrics'
+      ? 'relative z-20 shrink-0 pt-2'
+      : 'pointer-events-none absolute inset-x-0 bottom-0 z-20'}"
+    style="padding-bottom: calc(0.875rem + var(--safe-bottom));"
+    aria-label={t("a11y.player_tabs")}
+  >
+    <div
+      class="pointer-events-auto w-full max-w-[336px] grid grid-cols-3 items-center gap-0.5 p-1 rounded-full bg-[var(--surface)]/78 backdrop-blur-md ring-1 ring-[var(--border-strong)]/45 shadow-card"
+    >
+      <button
+        type="button"
+        aria-current={player.sidebarTab === "player" ? "page" : undefined}
+        class="h-8 px-1.5 rounded-full inline-flex items-center justify-center gap-1 text-[11.5px] transition-all duration-150 {player.sidebarTab === 'player'
+          ? 'bg-[var(--bg-elevated)] text-[var(--text)] font-semibold shadow-sm'
+          : 'font-medium text-[var(--text-muted)]/75 hover:text-[var(--text)]'}"
+        onclick={() => (player.sidebarTab = "player")}
+      >
+        <Music size={13} class="shrink-0 {player.sidebarTab === 'player' ? 'text-[var(--accent-bright)]' : ''}" />
+        <span class="truncate">{t("player.tab_player")}</span>
+      </button>
+      <button
+        type="button"
+        aria-current={player.sidebarTab === "lyrics" ? "page" : undefined}
+        disabled={player.videoMode}
+        class="h-8 px-1.5 rounded-full inline-flex items-center justify-center gap-1 text-[11.5px] transition-all duration-150 disabled:opacity-35 {player.sidebarTab === 'lyrics'
+          ? 'bg-[var(--bg-elevated)] text-[var(--text)] font-semibold shadow-sm'
+          : 'font-medium text-[var(--text-muted)]/75 hover:text-[var(--text)]'}"
+        onclick={() => !player.videoMode && (player.sidebarTab = "lyrics")}
+      >
+        <MessageSquareQuote size={13} class="shrink-0 {player.sidebarTab === 'lyrics' ? 'text-[var(--accent-bright)]' : ''}" />
+        <span class="truncate">{t("player.tab_lyrics")}</span>
+      </button>
+      <button
+        type="button"
+        aria-current={player.sidebarTab === "queue" ? "page" : undefined}
+        class="h-8 px-1.5 rounded-full inline-flex items-center justify-center gap-1 text-[11.5px] transition-all duration-150 {player.sidebarTab === 'queue'
+          ? 'bg-[var(--bg-elevated)] text-[var(--text)] font-semibold shadow-sm'
+          : 'font-medium text-[var(--text-muted)]/75 hover:text-[var(--text)]'}"
+        onclick={() => (player.sidebarTab = "queue")}
+      >
+        <ListMusic size={13} class="shrink-0 {player.sidebarTab === 'queue' ? 'text-[var(--accent-bright)]' : ''}" />
+        <span class="truncate">{t("player.tab_queue")}</span>
+      </button>
+    </div>
+  </nav>
 </aside>

@@ -21,14 +21,12 @@
   import { player } from "../../lib/stores/player.svelte";
   import { formatDuration } from "../../lib/types";
   import AnimatedCover from "../AnimatedCover.svelte";
-  import SidebarPeekCard from "./SidebarPeekCard.svelte";
 
   interface Props {
     tallBackdropActive?: boolean;
-    onExpandTab: (tab: "lyrics" | "queue" | "related") => void;
   }
 
-  let { tallBackdropActive = false, onExpandTab }: Props = $props();
+  let { tallBackdropActive = false }: Props = $props();
 
   let seeking = $state(false);
   let seekDraft = $state(0);
@@ -56,7 +54,7 @@
     const raw = player.currentTrack?.artist?.trim();
     if (!raw) return [];
     return raw
-      .split(/\s*(?:,|•|·|&|\bfeat\.?|\bft\.?|\bfeaturing)\s+/i)
+      .split(/\s*(?:,|•|·|\bfeat\.?|\bft\.?|\bfeaturing)\s+/i)
       .map((s) => s.trim())
       .filter((s) => s.length > 0 && !ARTIST_NOISE.has(s.toLowerCase()));
   });
@@ -518,7 +516,5 @@
         {/if}
       </button>
     </div>
-
-    <SidebarPeekCard onExpand={onExpandTab} />
   </div>
 </div>

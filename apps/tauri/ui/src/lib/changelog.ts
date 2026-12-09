@@ -18,6 +18,55 @@ export interface ReleaseChangelog {
 
 export const CHANGELOG: ReleaseChangelog[] = [
   {
+    version: "1.5.1",
+    items: [
+      {
+        category: "new",
+        title: {
+          es: "Controles multimedia nativos en Windows (SMTC)",
+          en: "Native Windows media controls (SMTC)",
+        },
+        description: {
+          es: "Gyro ahora se registra en el panel multimedia de Windows con portada, metadatos y barra de progreso, permitiendo pausar, reanudar y cambiar canciones desde audífonos y teclas multimedia.",
+          en: "Gyro now registers with Windows System Media Transport Controls with artwork, metadata, and timeline, enabling headphones and media keys to control playback.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Audio Focus y ducking suave en Android",
+          en: "Android Audio Focus & smooth ducking",
+        },
+        description: {
+          es: "Gestión nativa de Audio Focus para pausar y reanudar con fade en llamadas telefónicas, y bajar/recuperar el volumen suavemente ante notificaciones sin cortes bruscos.",
+          en: "Native Audio Focus handling to smoothly pause/resume on phone calls and ease volume down and back up on notifications without abrupt drops.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Reproductor flotante, búsqueda móvil y tarjetas de géneros",
+          en: "Floating player tabs, mobile search & mood/genre cards",
+        },
+        description: {
+          es: "Barra flotante uniforme de 3 pestañas (Reproductor, Letra, Cola) con fondo dinámico persistente sin parpadeos, búsqueda móvil integrada en la barra inferior con header flotante y pills ligadas, tarjetas renovadas de Estados de ánimo y Géneros, y skeleton loaders con shimmer.",
+          en: "Uniform 3-tab floating player capsule (Player, Lyrics, Queue) with flicker-free persistent dynamic backdrop, mobile Search tab with floating blur header and attached filter pills, redesigned Moods & Genres cards, and shimmer skeleton loaders.",
+        },
+      },
+      {
+        category: "fixed",
+        title: {
+          es: "Reproducción sin restricción de catálogo, estabilidad y detalles",
+          en: "Unrestricted playback, stability & polish fixes",
+        },
+        description: {
+          es: "Eliminada la restricción exclusiva del catálogo ATV de YouTube Music, corregido el panic de QuickJS en hilos Tokio, arreglado el doble clic/arrastre de la barra superior en escritorio, habilitadas sugerencias de cola para invitados en SPIN, y corregida la separación de artistas con '&'.",
+          en: "Removed the YouTube Music ATV-only playback restriction, fixed a QuickJS panic on Tokio worker threads, fixed desktop titlebar double-click/drag conflicts, enabled queue suggestions for SPIN guests, and fixed splitting of artist names containing '&'.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.5.0",
     items: [
       {
