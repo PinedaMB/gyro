@@ -18,6 +18,55 @@ export interface ReleaseChangelog {
 
 export const CHANGELOG: ReleaseChangelog[] = [
   {
+    version: "1.5.2",
+    items: [
+      {
+        category: "new",
+        title: {
+          es: "Menú del reproductor como drawer en móvil",
+          en: "Mobile player menu bottom drawer",
+        },
+        description: {
+          es: "El menú de opciones del reproductor ahora se abre como un drawer deslizable en pantallas móviles, y los botones de la cabecera del reproductor usan fondo opaco para mejorar su legibilidad.",
+          en: "The player options menu now opens as a slide-up drawer on mobile screens, and player header buttons use an opaque background for clearer legibility.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Contraste en temas claros y paleta pulida",
+          en: "Light theme contrast & palette polish",
+        },
+        description: {
+          es: "Se mejoró el contraste de texto secundario, rellenos claros con tinta oscura sobre acentos, neutros propios por paleta, brillo ambiental alineado con el acento e insignia de calidad y web de invitados SPIN consistentes.",
+          en: "Improved secondary text contrast, light fills with dark ink on light accents, palette-specific neutrals, accent-matched ambient glow, and consistent accent ink on buttons, quality badges, and the SPIN guest web app.",
+        },
+      },
+      {
+        category: "improved",
+        title: {
+          es: "Letras más rápidas y seguras con Unicode",
+          en: "Faster lyrics caching & Unicode-safe matching",
+        },
+        description: {
+          es: "Ahora se cachean los resultados de letras evitando consultas a mirrors redundantes, y la limpieza de artistas invitados respeta correctamente títulos con caracteres Unicode.",
+          en: "Lyrics lookups are now cached while skipping redundant mirrors, and stripping featured artists safely preserves Unicode titles.",
+        },
+      },
+      {
+        category: "fixed",
+        title: {
+          es: "Estabilidad del motor de audio, streaming y seguridad en SPIN",
+          en: "Audio engine, streaming stability & SPIN LAN security",
+        },
+        description: {
+          es: "Se exigió token de sesión y validación de origen en el jukebox LAN de SPIN (con enlaces de invitación sin depender de cookies), se hicieron cancelables las esperas de datos y recuperación de seeks en audio nativo, se rechazaron rangos HTTP inválidos, se acotó la espera inicial de yt-dlp y se validó la resolución real de base.js de YouTube.",
+          en: "Required session tokens and origin checks on the SPIN LAN jukebox (with cookie-free invite links), made native-audio buffer waits cancellable with seek recovery, rejected invalid HTTP byte ranges, bounded yt-dlp startup with stderr draining, and validated real YouTube base.js resolution.",
+        },
+      },
+    ],
+  },
+  {
     version: "1.5.1",
     items: [
       {

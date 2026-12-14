@@ -63,6 +63,11 @@
     <keyword>player</keyword>
   </keywords>
   <releases>
+    <release version="1.5.2" date="2026-12-14">
+      <description>
+        <p>Core Reliability, Light Theme Contrast &amp; Mobile Player Polish release: hardened the SPIN LAN jukebox with session-token auth, origin validation, and cookie-free invite links; stabilized native audio seeks with cancellable buffering waits, strict HTTP range validation, drained yt-dlp stderr with bounded startup wait, and real YouTube base.js resolution; sped up lyrics loading with result caching, skipped redundant mirrors, and fixed Unicode-safe featured-artist stripping; improved contrast across all light themes (dark ink on light accents, stronger secondary text, palette-specific neutrals, and matching ambient glow) plus opaque player header buttons and SPIN guest accent ink; and turned the mobile player menu into a bottom drawer.</p>
+      </description>
+    </release>
     <release version="1.5.1" date="2026-12-08">
       <description>
         <p>Windows Media Controls, Android Audio Focus &amp; Mobile Polish release: added native Windows SMTC (System Media Transport Controls) support so headphones, media keys, and the Windows media flyout control playback with metadata, artwork, and timeline; implemented Android AudioFocusRequest management with smooth volume ducking ramps for notifications and automatic pause/resume on phone calls; removed the YouTube Music-only catalog playback restriction so music videos, live tracks, and remixes play directly; enabled thread-safe parallel QuickJS execution off Tokio worker threads; redesigned Moods &amp; Genres into split 2-row gradient cards with lazy compact thumbnails; replaced mobile Explore with a floating glass Search tab with inline back and attached filter pills; refined the floating player tabs, persistent blurred dynamic backdrop across tabs/collapse, shimmer skeleton loaders, SPIN guest queue suggestions, desktop header drag/double-click, and artist name splitting.</p>
